@@ -33,7 +33,8 @@ void main() {
   float r = sqrt(rr);
   float halo = exp(-max(r - 0.98, 0.0) * 13.0) * 0.12;
   if (rr > 1.0) {
-    gl_FragColor = vec4(vec3(0.035, 0.11, 0.43), halo * (1.0 - smoothstep(1.0, 1.24, r)));
+    float alpha = halo * (1.0 - smoothstep(1.0, 1.24, r));
+    gl_FragColor = vec4(vec3(0.035, 0.11, 0.43) * alpha, alpha);
     return;
   }
   vec3 n = vec3(p, sqrt(max(0.0, 1.0 - rr)));
@@ -53,7 +54,7 @@ void main() {
   float rim = exp(-abs(1.0 - r) / (u_pixel * 1.6));
   color += vec3(0.32, 0.50, 0.90) * rim * (0.12 + key * 1.2);
   float alpha = 1.0 - smoothstep(1.0 - u_pixel * 1.5, 1.0, r);
-  gl_FragColor = vec4(color, alpha);
+  gl_FragColor = vec4(color * alpha, alpha);
 }`;
 
 /** Decorative only: one GPU draw, no React updates or layout work per frame. */
@@ -63,7 +64,7 @@ export function startOrb(canvas: HTMLCanvasElement, dim: boolean) {
     antialias: false,
     depth: false,
     stencil: false,
-    premultipliedAlpha: false,
+    premultipliedAlpha: true,
     powerPreference: "low-power",
   });
   if (!gl) return;

@@ -126,6 +126,7 @@ body,
 }
 .ops .ops-orb canvas {
   opacity: 0;
+  clip-path: circle(50%);
 }
 .ops .ops-orb canvas[data-ready="true"],
 .ops .ops-orb-fallback {

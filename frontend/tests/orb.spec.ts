@@ -17,6 +17,50 @@ async function instrument(page: import("@playwright/test").Page) {
   });
 }
 
+test("orb has transparent black corners around its visible sphere", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const draw = WebGLRenderingContext.prototype.drawArrays;
+    WebGLRenderingContext.prototype.drawArrays = function (...args) {
+      const result = draw.apply(this, args);
+      const canvas = this.canvas;
+      if (canvas instanceof HTMLCanvasElement && !canvas.dataset.orbPixels) {
+        // Read immediately: the compositor may clear the drawing buffer later.
+        const points = [
+          [0, 0],
+          [this.drawingBufferWidth - 1, 0],
+          [0, this.drawingBufferHeight - 1],
+          [this.drawingBufferWidth - 1, this.drawingBufferHeight - 1],
+          [
+            Math.floor(this.drawingBufferWidth / 2),
+            Math.floor(this.drawingBufferHeight / 2),
+          ],
+        ];
+        const pixels = points.map(([x, y]) => {
+          const pixel = new Uint8Array(4);
+          this.readPixels(x, y, 1, 1, this.RGBA, this.UNSIGNED_BYTE, pixel);
+          return Array.from(pixel);
+        });
+        canvas.dataset.orbPixels = JSON.stringify(pixels);
+        canvas.dataset.premultiplied = String(
+          this.getContextAttributes()?.premultipliedAlpha,
+        );
+      }
+      return result;
+    };
+  });
+  await page.goto("/");
+  const canvas = page.locator(".ops-orb canvas");
+  await expect(canvas).toHaveAttribute("data-ready", "true");
+  await expect(canvas).toHaveAttribute("data-premultiplied", "true");
+  await expect(canvas).toHaveCSS("clip-path", "circle(50%)");
+  const pixels = JSON.parse((await canvas.getAttribute("data-orb-pixels"))!);
+  expect(pixels.slice(0, 4)).toEqual(Array(4).fill([0, 0, 0, 0]));
+  expect(pixels[4][3]).toBe(255);
+  expect(pixels[4].slice(0, 3).some((value: number) => value > 0)).toBe(true);
+});
+
 test("orb animates without changing its drawing-buffer size", async ({
   page,
 }) => {
