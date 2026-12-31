@@ -1,0 +1,24 @@
+{
+  "document_id": "POL-ADDENDUM",
+  "title": "Dated Refund Policy Addendum",
+  "version": "1.0",
+  "effective_date": "2026-12-15",
+  "fictional": true,
+  "sections": [
+    {
+      "section_id": "ADD-01",
+      "title": "Reduced late return restocking fee",
+      "text": "Effective 15 December 2026, eligible non-defective returns of orders purchased on or after 15 December 2026 in regions IN or US have a 5% restocking fee, represented as 500 basis points, when requested on calendar days 15 through 30 inclusive. In precisely that scope, this section supersedes POL-REFUND version 1.0 section RET-02's 10% fee. It does not supersede higher-priority cancellation, verified-defect or Enterprise fee waivers.",
+      "rule": {
+        "key": "restocking_fee_bps", "value": 500, "priority": 20,
+        "scope": {"regions": ["IN", "US"], "defective": false, "purchased_from": "2026-12-15", "min_age_days": 15, "max_age_days": 30},
+        "supersedes": ["POL-REFUND@1.0#RET-02"]
+      }
+    },
+    {
+      "section_id": "ADD-02",
+      "title": "Unchanged terms and historical settlements",
+      "text": "This addendum changes only the fee in ADD-01's exact scope. The early 0% fee, return and defect windows, DE rules, other purchase dates, warranty terms, fraud escalation, integer rounding, human confirmation and once-per-order refund limit remain unchanged. Completed historical refunds are not recalculated and never receive a second cash refund because a later policy is more generous."
+    }
+  ]
+}

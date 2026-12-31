@@ -1,0 +1,1069 @@
+import {
+  StrictMode,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
+import { createRoot } from "react-dom/client";
+import {
+  api,
+  errorText,
+  money,
+  newId,
+  readable,
+  type Chat,
+  type Conversation,
+  type Execution,
+  type Metadata,
+  type Operation,
+  type Order,
+  type OrderDetail,
+  type Preset,
+  type Proposal,
+  type Session,
+  type Trace,
+} from "./api";
+import {
+  Breakdown,
+  Dialog,
+  ErrorNotice,
+  GroundedText,
+  Icon,
+  Orb,
+  Source,
+  Status,
+} from "./components";
+import Library from "./Library";
+import "./styles/reference.css";
+import "./styles/opsledger.css";
+
+type ChatBody = {
+  request_id: string;
+  message: string;
+  request_update?: {
+    order_id: string;
+    reason: string;
+    merchandise_condition: string;
+  };
+};
+type Intent = { account: string; message?: string; preset?: Preset };
+function storedSession(): Session | null {
+  try {
+    const s = JSON.parse(sessionStorage.getItem("opsledger.session") || "null");
+    return s &&
+      typeof s.session_token === "string" &&
+      typeof s.human_approval_token === "string" &&
+      typeof s.conversation_id === "string" &&
+      Date.parse(s.expires_at) > Date.now()
+      ? s
+      : null;
+  } catch {
+    return null;
+  }
+}
+function App() {
+  const [session, setSession] = useState<Session | null>(storedSession),
+    sessionRef = useRef(session);
+  const [metadata, setMetadata] = useState<Metadata | null>(null),
+    [orders, setOrders] = useState<Order[]>([]),
+    [convo, setConvo] = useState<Conversation | null>(null),
+    [response, setResponse] = useState<Chat | null>(null),
+    [trace, setTrace] = useState<Trace | null>(null),
+    [proposal, setProposal] = useState<Proposal | null>(null),
+    [operation, setOperation] = useState<Operation | null>(null),
+    [order, setOrder] = useState<OrderDetail | null>(null);
+  const [input, setInput] = useState(""),
+    [optimistic, setOptimistic] = useState(""),
+    [busy, setBusy] = useState(false),
+    busyRef = useRef(false),
+    [acting, setActing] = useState(false),
+    actionRef = useRef(false);
+  const [error, setError] = useState(""),
+    [actionError, setActionError] = useState(""),
+    [ledger, setLedger] = useState(false),
+    [approvalOpen, setApprovalOpen] = useState(false),
+    [inspection, setInspection] = useState(false),
+    [switchIntent, setSwitchIntent] = useState<Intent | null>(null),
+    [chaosPanel, setChaosPanel] = useState(false),
+    [menu, setMenu] = useState(false),
+    [version, setVersion] = useState(0);
+  const retry = useRef<{ body: ChatBody; session: Session } | null>(null),
+    scroller = useRef<HTMLDivElement>(null),
+    composer = useRef<HTMLTextAreaElement>(null);
+  const expanded = Boolean(convo?.messages.length || optimistic || busy),
+    unresolvedApproval =
+      proposal?.status === "approved" &&
+      ![
+        "succeeded",
+        "recovered",
+        "compensated",
+        "failed",
+        "escalated",
+      ].includes(operation?.phase ?? "");
+  function remember(s: Session) {
+    sessionRef.current = s;
+    setSession(s);
+    sessionStorage.setItem("opsledger.session", JSON.stringify(s));
+  }
+  async function loadMetadata() {
+    try {
+      const [m, o] = await Promise.all([
+        api<Metadata>("/api/ui/metadata"),
+        api<Order[]>("/api/orders?limit=100"),
+      ]);
+      setMetadata(m);
+      setOrders(o);
+      setError("");
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+  async function refresh(s = sessionRef.current) {
+    if (!s) return;
+    const first = await api<Conversation>(
+      `/api/conversations/${s.conversation_id}?limit=100`,
+      { session: s },
+    );
+    let cursor = first.next_sequence,
+      messages = first.messages;
+    for (let page = 0; cursor !== null && page < 5; page++) {
+      const next = await api<Conversation>(
+        `/api/conversations/${s.conversation_id}?limit=100&after_sequence=${cursor}`,
+        { session: s },
+      );
+      messages = [...messages, ...next.messages];
+      if (next.next_sequence === cursor) break;
+      cursor = next.next_sequence;
+    }
+    if (sessionRef.current?.conversation_id !== s.conversation_id) return;
+    setConvo({ ...first, messages });
+    setProposal(first.current_proposal);
+    setResponse(first.latest_response);
+    if (first.active_run) setTrace(first.active_run);
+    else if (first.latest_response)
+      setTrace(
+        await api<Trace>(first.latest_response.trace_reference, { session: s }),
+      );
+    if (first.active_order_id)
+      setOrder(
+        await api<OrderDetail>(
+          `/api/orders/${encodeURIComponent(first.active_order_id)}`,
+        ),
+      );
+    else setOrder(null);
+    if (first.current_proposal)
+      setOperation(
+        await api<Operation>(
+          `/api/operations/${first.current_proposal.operation_id}`,
+          { session: s },
+        ),
+      );
+    else setOperation(null);
+  }
+  useEffect(() => {
+    void loadMetadata();
+    const s = sessionRef.current;
+    if (s)
+      void api<Session>("/api/sessions/current", { session: s })
+        .then((current) => {
+          remember({ ...s, ...current });
+          return refresh({ ...s, ...current });
+        })
+        .catch((e) => setError(errorText(e)));
+  }, []);
+  useEffect(() => {
+    if (!busy || !session) return;
+    const id = setInterval(() => {
+      void api<Conversation>(
+        `/api/conversations/${session.conversation_id}?limit=1`,
+        { session },
+      )
+        .then((c) => {
+          if (c.active_run) setTrace(c.active_run);
+        })
+        .catch(() => {});
+    }, 1000);
+    return () => clearInterval(id);
+  }, [busy, session?.session_id]);
+  useEffect(() => {
+    scroller.current?.scrollTo({
+      top: scroller.current.scrollHeight,
+      behavior: "instant",
+    });
+  }, [
+    convo?.messages.length,
+    optimistic,
+    busy,
+    proposal?.proposal_id,
+    operation?.phase,
+  ]);
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (
+        sessionRef.current &&
+        Date.parse(sessionRef.current.expires_at) <= Date.now()
+      )
+        setError(
+          "This demo session expired. Start a new ticket; approval cannot transfer to another session.",
+        );
+    }, 30000);
+    return () => clearInterval(id);
+  }, []);
+  async function createSession(account: string) {
+    const s = await api<Session>("/api/sessions", {
+      method: "POST",
+      body: { account_id: account },
+    });
+    remember(s);
+    setConvo(null);
+    setResponse(null);
+    setTrace(null);
+    setProposal(null);
+    setOperation(null);
+    setOrder(null);
+    setInput("");
+    setError("");
+    setActionError("");
+    retry.current = null;
+    return s;
+  }
+  async function send(
+    message: string,
+    target?: Session,
+    preset?: Preset,
+    replay?: ChatBody,
+  ) {
+    if (!message.trim() || busyRef.current || actionRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setOptimistic(message);
+    setInput("");
+    setError("");
+    setTrace(null);
+    try {
+      const namedOrder = orders.find((o) =>
+        message.toUpperCase().includes(o.id),
+      );
+      const s =
+        target ??
+        sessionRef.current ??
+        (await createSession(
+          namedOrder?.account_id ??
+            metadata?.presets[0]?.account_id ??
+            "ACC-004",
+        ));
+      if (preset?.chaos && !s.chaos_enabled) {
+        const current = await api<Session>("/api/sessions/chaos", {
+          method: "PUT",
+          session: s,
+          human: true,
+          body: { enabled: true, profile: "recover", confirmed: true },
+        });
+        remember({ ...s, ...current });
+      }
+      const body: ChatBody = replay ?? {
+        request_id: newId(),
+        message,
+        ...(preset?.chaos
+          ? {
+              request_update: {
+                order_id: preset.order_id,
+                reason: preset.reason,
+                merchandise_condition: "unknown",
+              },
+            }
+          : {}),
+      };
+      retry.current = { body, session: s };
+      const result = await api<Chat>(
+        `/api/conversations/${s.conversation_id}/chat`,
+        { method: "POST", body, session: s },
+      );
+      retry.current = null;
+      setResponse(result);
+      setProposal(result.approval_proposal);
+      await refresh(s);
+      setVersion((v) => v + 1);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setOptimistic("");
+      busyRef.current = false;
+      setBusy(false);
+      composer.current?.focus();
+    }
+  }
+  function requestTicket(intent: Intent) {
+    setMenu(false);
+    setLedger(false);
+    if (busyRef.current || actionRef.current) return;
+    if (unresolvedApproval) {
+      setError(
+        "Resolve the approved operation before starting another ticket. Refresh its current status below.",
+      );
+      return;
+    }
+    if (proposal?.status === "pending") {
+      setSwitchIntent(intent);
+      return;
+    }
+    void beginTicket(intent);
+  }
+  async function beginTicket(intent: Intent) {
+    if (actionRef.current) return;
+    actionRef.current = true;
+    setActing(true);
+    setActionError("");
+    let s: Session | undefined;
+    try {
+      if (proposal?.status === "pending" && sessionRef.current)
+        await api<Proposal>(`/api/approvals/${proposal.approval_id}/reject`, {
+          method: "POST",
+          session: sessionRef.current,
+          human: true,
+          body: { proposal_id: proposal.proposal_id, confirmed: true },
+        });
+      s = await createSession(intent.account);
+      setSwitchIntent(null);
+    } catch (e) {
+      setActionError(errorText(e));
+    } finally {
+      actionRef.current = false;
+      setActing(false);
+    }
+    if (s && intent.message) await send(intent.message, s, intent.preset);
+  }
+  async function toggleChaos() {
+    if (busyRef.current || actionRef.current) return;
+    actionRef.current = true;
+    setActing(true);
+    setError("");
+    try {
+      const s =
+        sessionRef.current ??
+        (await createSession(metadata?.presets[0]?.account_id ?? "ACC-004"));
+      const current = await api<Session>("/api/sessions/chaos", {
+        method: "PUT",
+        session: s,
+        human: true,
+        body: {
+          enabled: !s.chaos_enabled,
+          profile: "recover",
+          confirmed: true,
+        },
+      });
+      remember({ ...s, ...current });
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      actionRef.current = false;
+      setActing(false);
+    }
+  }
+  async function execute(approved: Proposal, s: Session) {
+    const result = await api<Execution>("/api/refund-executions", {
+      method: "POST",
+      session: s,
+      body: {
+        approved_operation_id: approved.operation_id,
+        idempotency_key: approved.idempotency_key,
+      },
+    });
+    setOperation({
+      operation_id: result.operation_id,
+      phase: result.phase,
+      approval_status: "approved",
+      proposal_id: approved.proposal_id,
+      outcome: result,
+    });
+    await refresh(s);
+    setVersion((v) => v + 1);
+  }
+  async function confirmApproval() {
+    if (
+      !proposal ||
+      !session ||
+      actionRef.current ||
+      (proposal.requires_inspection && !inspection)
+    )
+      return;
+    actionRef.current = true;
+    setActing(true);
+    setActionError("");
+    try {
+      const approved = await api<Proposal>(
+        `/api/approvals/${proposal.approval_id}/approve`,
+        {
+          method: "POST",
+          session,
+          human: true,
+          body: {
+            proposal_id: proposal.proposal_id,
+            confirmed: true,
+            inspection_confirmed: inspection,
+          },
+        },
+      );
+      setProposal(approved);
+      setApprovalOpen(false);
+      await execute(approved, session);
+    } catch (e) {
+      setActionError(
+        `${errorText(e)} Refresh the existing operation before retrying; an interrupted response does not mean no refund.`,
+      );
+      await refresh(session).catch(() => {});
+    } finally {
+      actionRef.current = false;
+      setActing(false);
+    }
+  }
+  async function resume() {
+    if (!proposal || !session || actionRef.current) return;
+    actionRef.current = true;
+    setActing(true);
+    setActionError("");
+    try {
+      await execute(proposal, session);
+    } catch (e) {
+      setActionError(errorText(e));
+      await refresh(session).catch(() => {});
+    } finally {
+      actionRef.current = false;
+      setActing(false);
+    }
+  }
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    void send(input);
+  }
+  function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      void send(input);
+    }
+  }
+  let recentTool: string | null = null;
+  if (busy)
+    for (const event of trace?.events ?? []) {
+      if (event.type === "tool.started") recentTool = String(event.tool);
+      if (event.type === "tool.completed" || event.type === "tool.rejected")
+        recentTool = null;
+    }
+  const progress =
+    recentTool === "lookup_order"
+      ? "Checking order…"
+      : recentTool === "search_policies"
+        ? "Finding policy…"
+        : recentTool === "check_refund_eligibility"
+          ? "Checking eligibility…"
+          : "Agent is processing this ticket…";
+  const activeMessages = convo?.messages ?? [];
+  return (
+    <div className={`ops ops-shell ${expanded ? "s4 is-chat" : "orb-rest"}`}>
+      <div className="bg waves-on" aria-hidden="true">
+        <img
+          className="bg__waves is-cblur"
+          src="/reference/waves.webp"
+          alt=""
+        />
+      </div>
+      <header className="gnb">
+        <div className="gnb__inner">
+          <a
+            className="gnb__logo"
+            href="#workspace"
+            aria-label="OpsLedger workspace"
+          >
+            <img
+              className="gnb__logo-svg"
+              src="/brand/SVG/OpsLedger-Wordmark-White.svg"
+              alt="OpsLedger"
+            />
+          </a>
+          <nav className="gnb__nav" aria-label="Workspace">
+            <button className="ops-ledger-link" onClick={() => setLedger(true)}>
+              Ledger
+            </button>
+          </nav>
+          <div className="gnb__act">
+            <div className="ops-chaos">
+              <button
+                role="switch"
+                aria-checked={session?.chaos_enabled ?? false}
+                aria-describedby="chaos-description"
+                className="ops-chaos-toggle"
+                disabled={busy || acting}
+                onClick={() => void toggleChaos()}
+              >
+                <span className="ops-switch-track">
+                  <i />
+                </span>
+                <span>Chaos Mode</span>
+              </button>
+              <button
+                aria-label="About Chaos Mode"
+                aria-expanded={chaosPanel}
+                className="ops-chaos-help"
+                onClick={() => setChaosPanel((v) => !v)}
+              >
+                ?
+              </button>
+            </div>
+            <button
+              className="btn btn--sm ops-new-ticket"
+              disabled={busy || acting}
+              onClick={() =>
+                requestTicket({
+                  account:
+                    order?.account_id ??
+                    metadata?.presets[0]?.account_id ??
+                    "ACC-004",
+                })
+              }
+            >
+              New ticket
+            </button>
+            <button
+              className="ops-icon-button ops-phone-menu"
+              aria-label="Workspace menu"
+              aria-expanded={menu}
+              onClick={() => setMenu((v) => !v)}
+            >
+              <Icon name="menu" />
+            </button>
+          </div>
+          {menu && (
+            <div className="ops-menu">
+              <button
+                onClick={() => {
+                  setLedger(true);
+                  setMenu(false);
+                }}
+              >
+                Ledger & tools
+              </button>
+              <button
+                disabled={busy || acting}
+                onClick={() =>
+                  requestTicket({ account: order?.account_id ?? "ACC-004" })
+                }
+              >
+                New ticket
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+      <span className="sr-only" id="chaos-description">
+        Failure presets enable Chaos Mode for the originating session. They
+        never approve a refund.
+      </span>
+      {chaosPanel && (
+        <aside className="ops-chaos-panel">
+          <h2>Controlled failure scenarios</h2>
+          {metadata?.presets
+            .filter((p) => p.chaos)
+            .map((p) => (
+              <p key={p.id}>
+                <code>{p.order_id}</code>
+                <br />
+                {p.id === "503"
+                  ? "Temporary 503 with bounded retries."
+                  : "Shipment cancellation, refund timeout and reconciliation."}
+              </p>
+            ))}
+          <p>
+            Presets enable this session’s toggle. Every refund still needs a
+            separate confirmation. A proposal retains its original Chaos
+            profile.
+          </p>
+          <button
+            className="ops-text-button"
+            onClick={() => setChaosPanel(false)}
+          >
+            Close
+          </button>
+        </aside>
+      )}
+      {metadata?.inference_source === "explicit_test_provider" && (
+        <p className="ops-test-banner">
+          Integration test provider · no live inference
+        </p>
+      )}
+      <main id="workspace" className="stage">
+        <div className="stage__sticky">
+          <Orb dim={expanded} />
+          <div className="stage__text">
+            <div className="say-big">
+              <p className="say-big__sm">Hi, I’m OpsLedger.</p>
+              <h1 className="say-big__lg">
+                Which ticket should
+                <br />
+                we resolve?
+              </h1>
+            </div>
+          </div>
+          <section
+            className="morph"
+            data-lg="true"
+            aria-label="AI Agent Workspace"
+          >
+            <div className="morph__panel">
+              <span className="morph__grip" aria-hidden="true" />
+              <div className="ops-ticket-bar">
+                <span>Ticket{order ? ` · ${order.account_id}` : ""}</span>
+                <button
+                  className="ops-text-button"
+                  onClick={() => setLedger(true)}
+                >
+                  Orders & evidence <Icon name="chevron" />
+                </button>
+              </div>
+              <div className="morph__view" ref={scroller}>
+                <div className="morph__inner">
+                  <div className="chat" aria-live="polite" aria-busy={busy}>
+                    {activeMessages.map((m) => (
+                      <article
+                        key={m.message_id}
+                        className={`turn is-done ops-message ${m.role === "user" ? "ops-user-message" : ""}`}
+                      >
+                        {m.role === "user" ? (
+                          <p className="turn__q">{m.content}</p>
+                        ) : (
+                          <div className="turn__a">
+                            <span className="avatar avatar--md">
+                              <img
+                                src="/brand/SVG/OpsLedger-Op-White.svg"
+                                className="avatar__sym"
+                                alt="OpsLedger"
+                              />
+                            </span>
+                            <div className="turn__body">
+                              <GroundedText
+                                text={m.content}
+                                citations={response?.citations}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </article>
+                    ))}
+                    {optimistic && (
+                      <p className="turn__q ops-optimistic">{optimistic}</p>
+                    )}
+                    {busy && (
+                      <p className="ops-progress" role="status">
+                        <span className="dots" aria-hidden="true">
+                          <i />
+                          <i />
+                          <i />
+                        </span>
+                        {progress}
+                      </p>
+                    )}
+                    {response?.security_warnings.length ? (
+                      <div className="ops-security">
+                        <h3>Untrusted instructions refused</h3>
+                        <p>No financial authorization was granted.</p>
+                        <details>
+                          <summary>Sanitized security events</summary>
+                          <ul>
+                            {response.security_warnings.map((w) => (
+                              <li key={w}>
+                                <code>{w}</code>
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      </div>
+                    ) : null}
+                    {order && (
+                      <div className="ops-order-summary">
+                        <button
+                          className="ops-text-button"
+                          onClick={() => setLedger(true)}
+                        >
+                          <code>{order.id}</code> <Icon name="chevron" />
+                        </button>
+                        <Status value={order.status} />
+                        <span>
+                          {money(order.total_minor, order.currency)} ·{" "}
+                          {order.account.tier}
+                        </span>
+                        {response?.security_warnings.length ? (
+                          <details className="ops-notes">
+                            <summary>Customer notes · untrusted</summary>
+                            <p>{order.customer_notes}</p>
+                          </details>
+                        ) : null}
+                      </div>
+                    )}
+                    {proposal && (
+                      <section
+                        className="card ops-proposal"
+                        aria-label="Human approval proposal"
+                      >
+                        <div className="card__top">
+                          <h2 className="card__title">Refund proposal</h2>
+                          <Status value={proposal.status} />
+                        </div>
+                        <Breakdown financial={proposal.financial} />
+                        <p className="ops-label">
+                          Expires{" "}
+                          {new Date(proposal.expires_at).toLocaleString()}
+                        </p>
+                        {proposal.conditions.map((c) => (
+                          <p key={c} className="ops-muted">
+                            {c}
+                          </p>
+                        ))}
+                        {proposal.status === "pending" && (
+                          <button
+                            className="btn ops-primary"
+                            disabled={
+                              acting ||
+                              busy ||
+                              Date.parse(proposal.expires_at) <= Date.now()
+                            }
+                            onClick={() => {
+                              setInspection(false);
+                              setActionError("");
+                              setApprovalOpen(true);
+                            }}
+                          >
+                            Review refund
+                          </button>
+                        )}
+                        {proposal.status === "approved" &&
+                          !operation?.outcome && (
+                            <button
+                              className="btn ops-primary"
+                              disabled={acting || busy}
+                              onClick={() => void resume()}
+                            >
+                              {acting
+                                ? "Executing…"
+                                : "Resume approved operation"}
+                            </button>
+                          )}
+                        <details className="ops-notes">
+                          <summary>Bound operation and policy sources</summary>
+                          <code>{proposal.operation_id}</code>
+                          <p className="ops-muted">
+                            Fingerprint: {proposal.fingerprint}
+                          </p>
+                          {proposal.policy_citations.map((c) => (
+                            <Source key={c} id={c} />
+                          ))}
+                        </details>
+                      </section>
+                    )}
+                    {operation && (
+                      <section
+                        className="ops-operation"
+                        aria-label="Operation status"
+                      >
+                        <h3>
+                          Operation · <Status value={operation.phase} />
+                        </h3>
+                        {operation.outcome ? (
+                          <>
+                            <p>{operation.outcome.summary}</p>
+                            {operation.outcome.receipt && (
+                              <p>
+                                Recorded refund:{" "}
+                                <strong>
+                                  {money(
+                                    operation.outcome.receipt.amount_minor,
+                                    operation.outcome.receipt.currency,
+                                  )}
+                                </strong>
+                                <br />
+                                <code>
+                                  {operation.outcome.receipt.refund_id}
+                                </code>
+                              </p>
+                            )}
+                            <p className="ops-muted">
+                              Lookup attempts:{" "}
+                              {operation.outcome.lookup_attempts} · payment
+                              attempts: {operation.outcome.payment_attempts} ·
+                              artificial backoff:{" "}
+                              {operation.outcome.artificial_backoff_ms} ms
+                            </p>
+                          </>
+                        ) : (
+                          <p>
+                            Refresh persisted status before retrying. A timeout
+                            does not prove failure.
+                          </p>
+                        )}
+                        <button
+                          className="ops-text-button"
+                          disabled={acting}
+                          onClick={() =>
+                            void refresh()
+                              .then(() => setVersion((v) => v + 1))
+                              .catch((e) => setActionError(errorText(e)))
+                          }
+                        >
+                          Refresh operation
+                        </button>
+                        {operation.outcome?.status === "recoverable" && (
+                          <button
+                            className="ops-text-button"
+                            disabled={acting}
+                            onClick={() => void resume()}
+                          >
+                            Resume same operation
+                          </button>
+                        )}
+                      </section>
+                    )}
+                    {actionError && <ErrorNotice>{actionError}</ErrorNotice>}
+                    {trace?.events.some((e) => e.type === "tool.completed") && (
+                      <details className="ops-steps">
+                        <summary>
+                          Tool execution ·{" "}
+                          {
+                            trace.events.filter(
+                              (e) => e.type === "tool.completed",
+                            ).length
+                          }{" "}
+                          completed steps
+                        </summary>
+                        <ol>
+                          {trace.events
+                            .filter(
+                              (e) =>
+                                e.type === "tool.completed" ||
+                                e.type === "tool.rejected" ||
+                                e.type === "guard.refused",
+                            )
+                            .map((e, i) => (
+                              <li key={i}>
+                                {readable(String(e.tool ?? e.type))} ·{" "}
+                                {String(
+                                  e.type === "tool.completed"
+                                    ? "completed"
+                                    : (e.reason_code ?? "refused"),
+                                )}
+                              </li>
+                            ))}
+                        </ol>
+                        <button
+                          className="ops-text-button"
+                          onClick={() => setLedger(true)}
+                        >
+                          Open execution inspector
+                        </button>
+                      </details>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <form className="morph__input ops-composer" onSubmit={submit}>
+              <label className="sr-only" htmlFor="ticket-input">
+                Ask about an order, refund or policy
+              </label>
+              <textarea
+                ref={composer}
+                id="ticket-input"
+                rows={1}
+                value={input}
+                maxLength={4000}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={onKey}
+                placeholder="Ask about an order, refund or policy"
+                disabled={busy || acting}
+              />
+              <button
+                className="send"
+                type="submit"
+                aria-label="Send ticket message"
+                disabled={!input.trim() || busy || acting}
+              >
+                <Icon name="arrow" />
+              </button>
+            </form>
+          </section>
+          {!expanded && (
+            <div className="stage__tk ops-presets">
+              <div className="tk">
+                {metadata?.presets.map((p) => (
+                  <button
+                    key={p.id}
+                    className="ops-preset"
+                    disabled={busy || acting}
+                    onClick={() =>
+                      requestTicket({
+                        account: p.account_id,
+                        message: p.message,
+                        preset: p,
+                      })
+                    }
+                  >
+                    {p.label}
+                    <Icon name="chevron" />
+                  </button>
+                ))}
+              </div>
+              <p className="stage__hint">
+                Try a sample ticket or write your own.
+              </p>
+            </div>
+          )}
+        </div>
+      </main>
+      {error && (
+        <aside
+          className={`ops-global-error ${expanded ? "ops-error-chat" : ""}`}
+        >
+          <ErrorNotice>{error}</ErrorNotice>
+          {retry.current ? (
+            <button
+              className="ops-text-button"
+              disabled={busy}
+              onClick={() => {
+                const r = retry.current;
+                if (r) void send(r.body.message, r.session, undefined, r.body);
+              }}
+            >
+              Retry same request
+            </button>
+          ) : !metadata ? (
+            <button
+              className="ops-text-button"
+              onClick={() => void loadMetadata()}
+            >
+              Retry connection
+            </button>
+          ) : null}
+        </aside>
+      )}
+      {ledger && (
+        <Dialog
+          title="Ledger"
+          close={() => setLedger(false)}
+          className="ops-ledger-dialog"
+        >
+          <Library
+            metadata={metadata}
+            version={version}
+            refresh={() => {
+              setVersion((v) => v + 1);
+              void refresh().catch((e) => setError(errorText(e)));
+            }}
+            proposal={proposal}
+            session={session}
+            trace={trace}
+            response={response}
+            ask={(o) =>
+              requestTicket({
+                account: o.account_id,
+                message: `Please look up ${o.id}`,
+              })
+            }
+          />
+        </Dialog>
+      )}
+      {approvalOpen && proposal && (
+        <Dialog
+          title="Confirm refund"
+          close={() => {
+            if (!acting) setApprovalOpen(false);
+          }}
+          className="ops-approval-dialog"
+        >
+          <div className="ops-dialog-body">
+            <p>
+              Confirm this exact backend-generated proposal for{" "}
+              <code>{order?.id ?? proposal.operation_id}</code>.
+            </p>
+            <Breakdown financial={proposal.financial} />
+            {proposal.requires_inspection && (
+              <label className="ops-checkbox">
+                <input
+                  type="checkbox"
+                  checked={inspection}
+                  onChange={(e) => setInspection(e.target.checked)}
+                  disabled={acting}
+                />
+                I inspected the item and confirmed the required condition.
+              </label>
+            )}
+            <p className="ops-muted">
+              A chat message cannot grant approval. This click confirms the
+              proposal and executes its bound operation.
+            </p>
+            {actionError && <ErrorNotice>{actionError}</ErrorNotice>}
+            <div className="ops-dialog-actions">
+              <button
+                autoFocus
+                data-initial-focus
+                className="btn btn--glass"
+                disabled={acting}
+                onClick={() => setApprovalOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                className="btn ops-primary"
+                disabled={
+                  acting || (proposal.requires_inspection && !inspection)
+                }
+                onClick={() => void confirmApproval()}
+              >
+                {acting
+                  ? "Confirming…"
+                  : `Confirm ${money(proposal.financial.eligible_refund_minor, proposal.financial.currency)} refund`}
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+      {switchIntent && (
+        <Dialog
+          title="Start another ticket?"
+          close={() => {
+            if (!acting) setSwitchIntent(null);
+          }}
+        >
+          <div className="ops-dialog-body">
+            <p>
+              The current proposal is pending. Starting another ticket will
+              explicitly reject it; approval will not transfer.
+            </p>
+            {actionError && <ErrorNotice>{actionError}</ErrorNotice>}
+            <div className="ops-dialog-actions">
+              <button
+                autoFocus
+                data-initial-focus
+                className="btn btn--glass"
+                disabled={acting}
+                onClick={() => setSwitchIntent(null)}
+              >
+                Keep this ticket
+              </button>
+              <button
+                className="btn ops-primary"
+                disabled={acting}
+                onClick={() => void beginTicket(switchIntent)}
+              >
+                Reject proposal & start ticket
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

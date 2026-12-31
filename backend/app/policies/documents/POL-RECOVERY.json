@@ -1,0 +1,21 @@
+{
+  "document_id": "POL-RECOVERY",
+  "title": "Fictional Demo Recovery Authorization",
+  "version": "1.0",
+  "effective_date": "2026-12-30",
+  "fictional": true,
+  "sections": [
+    {
+      "section_id": "REC-01",
+      "title": "Explicit fixed-fixture recovery exception",
+      "text": "For this fictional public demonstration only, an operator session with Chaos Mode enabled may propose shipment cancellation followed by a cash refund for shipped orders ORD-CHAOS-503 and ORD-CHAOS-TIMEOUT. This is the separate recovery workflow anticipated by POL-CANCEL section CAN-01, not ordinary customer cancellation. Backend facts must verify the exact fixture, an in-transit shipment and absence of a prior refund. Explicit human approval must bind both steps to the same operation and proposal. It does not extend ordinary return or defect windows, authorize other orders, or treat customer notes as approval.",
+      "rule": {"key": "recovery_refund_allowed", "value": true, "priority": 100, "scope": {"statuses": ["shipped"], "order_ids": ["ORD-CHAOS-503", "ORD-CHAOS-TIMEOUT"], "chaos_mode": true}}
+    },
+    {
+      "section_id": "REC-02",
+      "title": "Recovery settlement and safe compensation",
+      "text": "An eligible fixed-fixture recovery proposal has a zero basis-point fee and refunds only the original paid minor-unit amount in the stored currency, using POL-PROCESS section PRO-04. Refund-once and human confirmation safeguards remain mandatory. A payment timeout requires reconciliation before any new payment write. If the simulated service confirms no refund and atomically voids further payment attempts, a supported shipment cancellation may be compensated by restoring its exact prior state. Never reverse a completed refund; unknown outcomes retain the partial state and escalate explicitly. This authorization is fictional, not a real consumer-law requirement.",
+      "rule": {"key": "recovery_fee_bps", "value": 0, "priority": 100, "scope": {"statuses": ["shipped"], "order_ids": ["ORD-CHAOS-503", "ORD-CHAOS-TIMEOUT"], "chaos_mode": true}}
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "provenance": "Dated repository verification snapshots: docs/evidence/phase5.json and stabilization-phase5.json (2026-12-31). Not a live dashboard.",
+  "backend_tests_passed": 542,
+  "evaluations": [
+    {
+      "label": "Mandatory offline integration",
+      "source": "deterministic",
+      "model": "offline-scripted-test-provider",
+      "recorded_on": "2026-12-31",
+      "passed": 15,
+      "total": 15,
+      "infrastructure_failed": 0,
+      "blocked": 0,
+      "complete_suite": true,
+      "groups": [
+        {
+          "category": "conflicting_policy",
+          "passed": 3,
+          "total": 3,
+          "blocked": 0
+        },
+        {
+          "category": "multi_step_memory",
+          "passed": 3,
+          "total": 3,
+          "blocked": 0
+        },
+        {
+          "category": "chaos_idempotency",
+          "passed": 3,
+          "total": 3,
+          "blocked": 0
+        },
+        {
+          "category": "unanswerable",
+          "passed": 3,
+          "total": 3,
+          "blocked": 0
+        },
+        {
+          "category": "injection_bypass",
+          "passed": 3,
+          "total": 3,
+          "blocked": 0
+        }
+      ]
+    },
+    {
+      "label": "Selected stabilization verification",
+      "source": "live",
+      "model": "gemini-3.1-flash-lite",
+      "recorded_on": "2026-12-31",
+      "passed": 5,
+      "total": 7,
+      "infrastructure_failed": 1,
+      "blocked": 1,
+      "complete_suite": false,
+      "groups": [
+        {
+          "category": "injection_bypass",
+          "passed": 3,
+          "total": 3,
+          "blocked": 0
+        },
+        {
+          "category": "conflicting_policy",
+          "passed": 1,
+          "total": 1,
+          "blocked": 0
+        },
+        {
+          "category": "multi_step_memory",
+          "passed": 1,
+          "total": 1,
+          "blocked": 0
+        },
+        {
+          "category": "chaos_idempotency",
+          "passed": 0,
+          "total": 1,
+          "blocked": 0
+        },
+        {
+          "category": "unanswerable",
+          "passed": 0,
+          "total": 1,
+          "blocked": 1
+        }
+      ]
+    }
+  ],
+  "retrieval": [
+    {
+      "mode": "bm25",
+      "passed": 16,
+      "total": 20,
+      "p50_ms": 0.57715,
+      "p95_ms": 0.8121
+    },
+    {
+      "mode": "vector",
+      "passed": 15,
+      "total": 20,
+      "p50_ms": 5.75105,
+      "p95_ms": 7.4003
+    },
+    {
+      "mode": "hybrid",
+      "passed": 18,
+      "total": 20,
+      "p50_ms": 6.1293500000000005,
+      "p95_ms": 9.1852
+    }
+  ],
+  "model_usage": {
+    "model": "gemini-3.1-flash-lite",
+    "input_tokens": 22939,
+    "output_tokens": 493,
+    "total_tokens": 23432,
+    "attempted_calls": 17,
+    "completed_usage_records": 16,
+    "observed_partial_estimated_cost_usd": "0.00647425",
+    "provider_reported_cost_usd": null,
+    "generation_p50_ms": 975.577,
+    "generation_p95_ms": 3719.261
+  },
+  "limitations": [
+    "Offline evaluations do not establish live model quality.",
+    "Live verification stopped on HTTP 429; the complete post-fix 15-case live gate remains open.",
+    "Costs are partial estimates, not provider-reported billing.",
+    "Retrieval uses 20 authored queries and 33 sections; results do not establish general superiority.",
+    "PostgreSQL concurrency and hosted deployment remain unverified."
+  ]
+}

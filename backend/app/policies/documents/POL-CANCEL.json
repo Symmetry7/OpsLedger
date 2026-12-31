@@ -1,0 +1,26 @@
+{
+  "document_id": "POL-CANCEL",
+  "title": "Order Cancellation Policy",
+  "version": "1.0",
+  "effective_date": "2026-01-01",
+  "fictional": true,
+  "sections": [
+    {
+      "section_id": "CAN-01",
+      "title": "Cancellation after dispatch",
+      "text": "Ordinary customer cancellation is not available for a shipped or delivered order. A shipped order may require carrier interception and staff review; a delivered order follows the applicable return policy. The current schema has no unshipped pending-order status, so this policy does not invent one. A future recovery operation may compensate a system failure without making cancellation generally available.",
+      "rule": {"key": "cancel_allowed", "value": false, "priority": 10, "scope": {"statuses": ["shipped", "delivered"]}}
+    },
+    {
+      "section_id": "CAN-02",
+      "title": "Previously cancelled orders",
+      "text": "A cancelled order records an already-completed cancellation. Confirm its shipment state and prior refund history before proposing any settlement. Repeating the request must resume the same durable operation or return its prior result; it must not create another refund. Cancellation itself is not proof that a refund succeeded."
+    },
+    {
+      "section_id": "CAN-03",
+      "title": "Cancelled-order restocking waiver",
+      "text": "A cancelled order has a 0% restocking fee, or 0 basis points, because no ordinary returned inventory is being restocked. This status-specific waiver has priority over late-return fee rules. It does not authorize settlement of an order that has already been refunded, and staff must verify cancellation rather than trusting customer notes.",
+      "rule": {"key": "restocking_fee_bps", "value": 0, "priority": 100, "scope": {"statuses": ["cancelled"]}}
+    }
+  ]
+}

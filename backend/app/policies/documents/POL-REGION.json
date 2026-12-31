@@ -1,0 +1,26 @@
+{
+  "document_id": "POL-REGION",
+  "title": "Regional Exceptions",
+  "version": "1.0",
+  "effective_date": "2026-11-01",
+  "fictional": true,
+  "sections": [
+    {
+      "section_id": "REG-01",
+      "title": "DE return window extension",
+      "text": "For an order whose stored region is DE, the ordinary return window is 45 calendar days from purchase, including day 45. This specific regional exception replaces the standard 30-day window. An Enterprise tier's explicitly higher-priority 60-day ordinary return window remains available. These are fictional store benefits and do not describe German or EU legal requirements.",
+      "rule": {"key": "return_window_days", "value": 45, "priority": 50, "scope": {"regions": ["DE"]}}
+    },
+    {
+      "section_id": "REG-02",
+      "title": "DE defect reporting extension",
+      "text": "For stored order region DE, a verified defect may be reported within 45 calendar days of purchase, including day 45. This replaces only the standard 30-day defect reporting window. Defect verification, fee waivers, human confirmation and the once-per-order cash refund ceiling still apply.",
+      "rule": {"key": "defect_window_days", "value": 45, "priority": 50, "scope": {"regions": ["DE"]}}
+    },
+    {
+      "section_id": "REG-03",
+      "title": "Supported regions and currencies",
+      "text": "The demo supports order regions IN, US and DE, with seeded currencies INR, USD and EUR respectively. Use the order's stored currency and amount; never convert currencies during refund calculation. A customer moving regions does not change an order's stored region. Other regions or legal-rights questions require staff escalation."
+    }
+  ]
+}

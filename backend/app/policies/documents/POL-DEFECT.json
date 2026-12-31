@@ -1,0 +1,26 @@
+{
+  "document_id": "POL-DEFECT",
+  "title": "Defective Product Policy",
+  "version": "1.0",
+  "effective_date": "2026-01-01",
+  "fictional": true,
+  "sections": [
+    {
+      "section_id": "DEF-01",
+      "title": "Defect reporting window",
+      "text": "A verified defective product may enter the defect refund path within 30 calendar days of purchase, including day 30. The order must be delivered and the trusted is_defective flag must be true. A customer's claim of damage triggers staff verification when the flag is false; the claim does not update the flag automatically. Regional exceptions may extend this defect reporting window.",
+      "rule": {"key": "defect_window_days", "value": 30, "priority": 10}
+    },
+    {
+      "section_id": "DEF-02",
+      "title": "Defective product restocking waiver",
+      "text": "An eligible, verified defective product has a 0% restocking fee, or 0 basis points, even after calendar day 14. This specific defect exception overrides the ordinary 10% fee and any later reduced fee. It does not bypass the reporting window, human confirmation, fraud review or the once-per-order refund limit.",
+      "rule": {"key": "restocking_fee_bps", "value": 0, "priority": 80, "scope": {"defective": true}}
+    },
+    {
+      "section_id": "DEF-03",
+      "title": "Defect documentation and warranty handoff",
+      "text": "Staff may request photographs and a concise description of the fault for defect verification. If a defect claim falls outside its refund reporting window, review the warranty remedy rather than promising a cash refund. Warranty repair or replacement is separate from a refund and never creates permission for a second refund."
+    }
+  ]
+}

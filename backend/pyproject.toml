@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opsledger-backend"
+version = "0.1.0"
+description = "OpsLedger: relational foundation and policy knowledge base"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi==0.170.5",
+  "uvicorn==0.58.0",
+  "SQLAlchemy==2.1.10",
+  "alembic==1.20.1",
+  "psycopg[binary]==3.3.11",
+  "pydantic==2.14.4",
+  "pydantic-settings==2.16.4",
+  "google-adk==2.17.1",
+  "python-dotenv==1.2.5",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "httpx2==2.18.4", "ruff==0.17.8"]
+telemetry = ["posthog==8.21.1"]
+embeddings = ["fastembed==0.10.0"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.setuptools.package-data]
+"app.policies" = ["documents/*.json"]
+"app.evals" = ["reports/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.ruff.lint.isort]
+known-third-party = ["alembic"]

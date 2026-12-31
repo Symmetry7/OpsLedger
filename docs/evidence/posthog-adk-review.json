@@ -1,0 +1,35 @@
+{
+  "scope": "inactive Python ADK OpenTelemetry preparation",
+  "installed_software_for_follow_up": false,
+  "credentials_configured": false,
+  "ongoing_export_enabled": false,
+  "real_traces_sent": false,
+  "delivery_verified": false,
+  "focused_tests": "14 passed in 3.65s",
+  "combined_tests": "528 passed in 172.90s (0:02:52)",
+  "lint": "All checks passed!",
+  "format": "94 files already formatted",
+  "installed_package_count": 83,
+  "synthetic_adk": {
+    "raw_spans": 3,
+    "safe_spans": 3,
+    "safe_attribute_keys": [
+      "gen_ai.agent.name",
+      "gen_ai.operation.name"
+    ],
+    "raw_attribute_keys": [
+      "gcp.vertex.agent.event_id",
+      "gcp.vertex.agent.invocation_id",
+      "gen_ai.agent.description",
+      "gen_ai.agent.name",
+      "gen_ai.conversation.id",
+      "gen_ai.operation.name",
+      "gen_ai.provider.name",
+      "gen_ai.request.model",
+      "gen_ai.response.model",
+      "gen_ai.workflow.name"
+    ],
+    "raw_content_attribute_seen": false,
+    "all_events_removed": true
+  }
+}

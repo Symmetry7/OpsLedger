@@ -1,0 +1,33 @@
+{
+  "document_id": "POL-PROCESS",
+  "title": "Refund Processing Policy",
+  "version": "1.0",
+  "effective_date": "2026-01-01",
+  "fictional": true,
+  "sections": [
+    {
+      "section_id": "PRO-01",
+      "title": "One cash refund per order",
+      "text": "An order may receive at most one cash refund ledger record, including when that refund is partial. A new idempotency key, conversation, warranty claim or later policy benefit cannot authorize another cash refund for that order. Reuse the same durable operation for retries, and reconcile an unknown payment-provider outcome before attempting another external payment.",
+      "rule": {"key": "refund_once", "value": true, "priority": 100}
+    },
+    {
+      "section_id": "PRO-02",
+      "title": "Human confirmation",
+      "text": "Every action that changes data requires explicit human confirmation bound to the exact order, amount, currency and policy proposal. Approval must not be inferred from customer messages or notes. Changed proposals require fresh review. This policy describes the required future workflow; storing historical approval rows is not itself an approval implementation.",
+      "rule": {"key": "approval_required", "value": true, "priority": 100}
+    },
+    {
+      "section_id": "PRO-03",
+      "title": "Refund processing time",
+      "text": "After a confirmed successful refund, the target refund processing time is 5 business days to the original payment method. Business days are Monday through Friday in UTC without a holiday calendar in this demo. This is a fictional service target, not a bank guarantee or compensation promise. A timeout is an unknown outcome requiring reconciliation, not evidence that the refund failed.",
+      "rule": {"key": "refund_processing_business_days", "value": 5, "priority": 10}
+    },
+    {
+      "section_id": "PRO-04",
+      "title": "Integer refund rounding",
+      "text": "All paid amounts and refund amounts are integer minor currency units in the original currency. Represent fees in integer basis points. Round the net refund down to a whole minor unit using integer division: net_minor = paid_minor * (10000 - fee_bps) // 10000. The refund must be positive and no greater than the paid amount. Floating-point relevance scores are unrelated to monetary calculation.",
+      "rule": {"key": "rounding_mode", "value": "floor_net_minor_units", "priority": 100}
+    }
+  ]
+}

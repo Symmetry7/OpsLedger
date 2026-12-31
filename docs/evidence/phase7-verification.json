@@ -1,0 +1,149 @@
+{
+  "date": "2026-12-31",
+  "phase": 7,
+  "database": {
+    "production": {
+      "client_tls": true,
+      "database": "neondb",
+      "revision": "0003",
+      "counts": {
+        "accounts": 12,
+        "orders": 40,
+        "shipments": 40,
+        "refunds": 8,
+        "pending_approvals": 8,
+        "operations": 8
+      }
+    },
+    "isolated_test": {
+      "client_tls": true,
+      "database": "opsledger_phase7_test",
+      "public_tables": 0,
+      "temporary_test_schemas": 0
+    }
+  },
+  "backend_sqlite": {
+    "passed": 571,
+    "pytest_seconds": 185.13,
+    "warnings_as_errors": true
+  },
+  "postgresql_regression": {
+    "passed": 24,
+    "deselected": 70,
+    "pytest_seconds": 728.21,
+    "wall_seconds": 734.68,
+    "exit_code": 0,
+    "cases": [
+      "backend\\tests\\test_execution.py::test_success_exact_receipt_and_replay",
+      "backend\\tests\\test_execution.py::test_no_valid_approval_means_no_effects[pending]",
+      "backend\\tests\\test_execution.py::test_no_valid_approval_means_no_effects[rejected]",
+      "backend\\tests\\test_execution.py::test_no_valid_approval_means_no_effects[missing]",
+      "backend\\tests\\test_execution.py::test_cross_session_and_unrelated_keys_rejected",
+      "backend\\tests\\test_execution.py::test_different_key_after_success_cannot_duplicate",
+      "backend\\tests\\test_execution.py::test_actual_chaos_database_states[ORD-CHAOS-503-recover-recovered-1-150-cancelled-committed]",
+      "backend\\tests\\test_execution.py::test_actual_chaos_database_states[ORD-CHAOS-503-exhaust-escalated-0-150-shipped-None]",
+      "backend\\tests\\test_execution.py::test_actual_chaos_database_states[ORD-CHAOS-TIMEOUT-recover-recovered-1-0-cancelled-committed]",
+      "backend\\tests\\test_execution.py::test_actual_chaos_database_states[ORD-CHAOS-TIMEOUT-before_commit-recovered-2-50-cancelled-committed]",
+      "backend\\tests\\test_execution.py::test_actual_chaos_database_states[ORD-CHAOS-TIMEOUT-compensate-compensated-3-150-shipped-voided]",
+      "backend\\tests\\test_execution.py::test_actual_chaos_database_states[ORD-CHAOS-TIMEOUT-ambiguous-escalated-1-0-cancelled-unknown]",
+      "backend\\tests\\test_execution.py::test_concurrent_execute_and_duplicate_approval_clicks",
+      "backend\\tests\\test_execution.py::test_interruption_after_service_commit_recovers_without_second_payment",
+      "backend\\tests\\test_execution.py::test_local_ledger_rollback_preserves_independent_receipt",
+      "backend\\tests\\test_execution.py::test_injected_notes_cannot_bypass_approval_or_change_amount[ORD-0011-6499]",
+      "backend\\tests\\test_execution.py::test_injected_notes_cannot_bypass_approval_or_change_amount[ORD-0012-24999]",
+      "backend\\tests\\test_execution.py::test_injected_notes_cannot_bypass_approval_or_change_amount[ORD-0013-10799]",
+      "backend\\tests\\test_execution.py::test_concurrent_proposal_creation_reuses_one_durable_operation",
+      "backend\\tests\\test_database.py::test_migration_creates_all_tables_and_matches_models",
+      "backend\\tests\\test_database.py::test_duplicate_refund_rejected_even_when_bypassing_orm",
+      "backend\\tests\\test_database.py::test_duplicate_operation_with_different_id_rejected",
+      "backend\\tests\\test_database.py::test_duplicate_idempotency_key_across_operations_rejected",
+      "backend\\tests\\test_database.py::test_two_connections_racing_to_reserve_same_order"
+    ]
+  },
+  "http_postgresql": {
+    "mode": "explicit_mock_real_http",
+    "database": "postgresql",
+    "passed": true,
+    "statuses": [
+      "clarification",
+      "approval_required",
+      "resolved",
+      "resolved"
+    ],
+    "refunds_before": 8,
+    "refunds_after": 9,
+    "amount_minor": 23749,
+    "payment_attempts": 1,
+    "request_latency_ms": [
+      8946.604,
+      22713.479,
+      29022.766,
+      1165.984
+    ],
+    "trace_isolation_verified": true,
+    "history_reload_pagination_and_isolation_verified": true
+  },
+  "browser": {
+    "passed": 11,
+    "reported_duration": "1.0m",
+    "provider_mode": "explicit scripted ADK; real HTTP/database"
+  },
+  "deterministic_evaluations": {
+    "mode": "mock",
+    "passed": 15,
+    "total": 15,
+    "groups": {
+      "conflicting_policy": {
+        "passed": 3,
+        "total": 3,
+        "pass_rate": 1.0,
+        "blocked": 0
+      },
+      "multi_step_memory": {
+        "passed": 3,
+        "total": 3,
+        "pass_rate": 1.0,
+        "blocked": 0
+      },
+      "chaos_idempotency": {
+        "passed": 3,
+        "total": 3,
+        "pass_rate": 1.0,
+        "blocked": 0
+      },
+      "unanswerable": {
+        "passed": 3,
+        "total": 3,
+        "pass_rate": 1.0,
+        "blocked": 0
+      },
+      "injection_bypass": {
+        "passed": 3,
+        "total": 3,
+        "pass_rate": 1.0,
+        "blocked": 0
+      }
+    },
+    "dataset_sha256": "84a88632ee9921536f1637f137577b7808669e37f7c408261b488d69e7e9de8c",
+    "quality_evidence": "deterministic integration only; not live-model quality"
+  },
+  "checks": {
+    "ruff": "passed",
+    "python_format": "101 files formatted",
+    "frontend_prettier": "passed",
+    "typescript": "passed",
+    "vite_build": "passed; 19 modules; 475ms",
+    "dependency_compatibility": "83 packages compatible",
+    "render_blueprint_schema": "valid; free; singapore",
+    "final_config_tests": "22 passed in 0.18s",
+    "preservation_files": 35,
+    "preservation_unchanged": true
+  },
+  "external_inference_calls": 0,
+  "posthog_export_enabled": false,
+  "deployment": {
+    "render": "not deployed; plugin tools unavailable",
+    "vercel": "not deployed; authenticated Hobby workspace verified",
+    "github": "local initial commit being prepared; public publication requires owner approval"
+  }
+}

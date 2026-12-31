@@ -1,0 +1,27 @@
+{
+  "document_id": "POL-WARRANTY",
+  "title": "Warranty Policy",
+  "version": "1.0",
+  "effective_date": "2026-01-01",
+  "fictional": true,
+  "sections": [
+    {
+      "section_id": "WAR-01",
+      "title": "Warranty coverage period",
+      "text": "The fictional store warranty covers manufacturing defects for 365 calendar days from purchase, including day 365. It excludes accidental damage and misuse. Proof of purchase and staff verification are required. This warranty period is not a 365-day refund window and does not alter the ordinary return or defect refund reporting windows.",
+      "rule": {"key": "warranty_window_days", "value": 365, "priority": 10}
+    },
+    {
+      "section_id": "WAR-02",
+      "title": "Warranty remedy",
+      "text": "Beyond the applicable defect refund window, the warranty remedy is repair or replacement after specialist review. Do not promise a cash refund under warranty alone. Warranty remedies are not implemented by the refund executor, and an already-refunded order cannot receive another cash refund through a warranty request.",
+      "rule": {"key": "warranty_remedy", "value": "repair_or_replacement", "priority": 10}
+    },
+    {
+      "section_id": "WAR-03",
+      "evidence_kind": "escalation_only",
+      "title": "Unsupported warranty questions",
+      "text": "The store does not define manufacturer-specific service-center addresses, repair stock availability or an international warranty transfer process in this knowledge base. If asked for these details, state that the evidence is missing and escalate to the warranty specialist rather than inventing an address or promise."
+    }
+  ]
+}

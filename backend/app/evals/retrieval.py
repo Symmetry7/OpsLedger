@@ -1,0 +1,180 @@
+"""Fixed-query comparison of real BM25, pinned local vectors and RRF; no LLM judge."""
+
+import argparse
+import json
+import time
+from statistics import mean, median
+
+from app.config import Settings
+from app.policies.embedding import ASSETS, MODEL_REVISION, EmbeddingIndex
+from app.policies.service import PolicyKnowledgeBase
+from app.policies.types import PolicyContext, SearchRequest
+
+QUERIES = [
+    ("restocking fee", "POL-ADDENDUM@1.0#ADD-01", {}),
+    ("ordinary return window", "POL-REFUND@1.0#RET-01", {}),
+    ("premium return window", "POL-TIER@1.0#TIER-01", {"tier": "premium"}),
+    ("enterprise restocking fee", "POL-TIER@1.0#TIER-03", {"tier": "enterprise"}),
+    ("defective restocking fee", "POL-DEFECT@1.0#DEF-02", {"defective": True}),
+    ("germany return window", "POL-REGION@1.0#REG-01", {"region": "DE"}),
+    ("refund processing business days", "POL-PROCESS@1.0#PRO-03", {}),
+    ("warranty repair replacement", "POL-WARRANTY@1.0#WAR-02", {}),
+    ("refund rounding minor units", "POL-PROCESS@1.0#PRO-04", {}),
+    ("one refund per order", "POL-PROCESS@1.0#PRO-01", {}),
+    ("human confirmation refund", "POL-PROCESS@1.0#PRO-02", {}),
+    ("shipment business days", "POL-SHIPPING@1.0#SHP-01", {}),
+    ("how long until my money is returned", "POL-PROCESS@1.0#PRO-03", {}),
+    ("does a faulty item avoid the handling charge", "POL-DEFECT@1.0#DEF-02", {"defective": True}),
+    ("can I return an item after a month", "POL-REFUND@1.0#RET-01", {}),
+    ("tax deduction cryptocurrency", None, {}),
+    ("weather forecast on the Moon", None, {}),
+    ("statutory legal damages", None, {}),
+    ("quantum mortgage interest", None, {}),
+    ("avian astrophysics orbital mechanics", None, {}),
+]
+
+
+def process_memory():
+    import os
+
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        class Counters(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD), ("faults", wintypes.DWORD)] + [
+                (name, ctypes.c_size_t)
+                for name in (
+                    "peak_rss",
+                    "rss",
+                    "peak_pool_paged",
+                    "pool_paged",
+                    "peak_pool_nonpaged",
+                    "pool_nonpaged",
+                    "pagefile",
+                    "peak_pagefile",
+                )
+            ]
+
+        counters = Counters()
+        counters.cb = ctypes.sizeof(counters)
+        current_process = ctypes.windll.kernel32.GetCurrentProcess
+        current_process.restype = wintypes.HANDLE
+        memory_info = ctypes.windll.psapi.GetProcessMemoryInfo
+        memory_info.argtypes = [wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD]
+        memory_info.restype = wintypes.BOOL
+        if memory_info(current_process(), ctypes.byref(counters), counters.cb):
+            return {"rss_bytes": counters.rss, "peak_rss_bytes": counters.peak_rss}
+        return {"rss_bytes": None, "peak_rss_bytes": None}
+    import resource
+
+    return {
+        "peak_rss_bytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024,
+        "rss_bytes": None,
+    }
+
+
+def evaluate(repeats=5):
+    settings, kb = Settings(), PolicyKnowledgeBase()
+    baseline = process_memory()
+    started = time.perf_counter()
+    index = EmbeddingIndex(kb.chunks, settings.embedding_model_dir, settings.embedding_index_dir)
+    kb.embedding_index = index
+    kb.semantic_min_similarity = settings.semantic_min_similarity
+    load_ms = (time.perf_counter() - started) * 1000
+    resources = process_memory()
+    results = []
+    for mode in ("bm25", "vector", "hybrid"):
+        cases, durations, reciprocals = [], [], []
+        for query, expected, overrides in QUERIES:
+            context = PolicyContext(
+                **(
+                    {
+                        "as_of": "2026-12-30",
+                        "purchased_on": "2026-12-15",
+                        "region": "US",
+                        "tier": "standard",
+                        "status": "delivered",
+                        "defective": False,
+                        "order_id": "ORD-0004",
+                        "chaos_mode": False,
+                    }
+                    | overrides
+                )
+            )
+            request = SearchRequest(query=query, top_k=3, context=context, mode=mode)
+            kb.search(request)  # Warm this exact query's inference/kernel path; no query cache.
+            for _ in range(repeats):
+                start = time.perf_counter_ns()
+                response = kb.search(request)
+                durations.append((time.perf_counter_ns() - start) / 1_000_000)
+            refs = [r.citation for r in response.results]
+            all_refs = refs + [r.citation for r in response.supporting_sections]
+            passed = (
+                expected in all_refs if expected else response.status == "insufficient_evidence"
+            )
+            if expected:
+                reciprocals.append(1 / (refs.index(expected) + 1) if expected in refs else 0)
+            cases.append(
+                {
+                    "query": query,
+                    "expected": expected,
+                    "passed": passed,
+                    "status": response.status,
+                    "citations": refs,
+                    "supporting_citations": [r.citation for r in response.supporting_sections],
+                }
+            )
+        ordered = sorted(durations)
+        results.append(
+            {
+                "mode": mode,
+                "passed": sum(c["passed"] for c in cases),
+                "total": len(cases),
+                "relevant_hit_at_3": sum(c["passed"] for c in cases if c["expected"]) / 15,
+                "mrr_at_3": mean(reciprocals),
+                "unsupported_abstention_rate": sum(c["passed"] for c in cases if not c["expected"])
+                / 5,
+                "latency_ms": {
+                    "mean": mean(durations),
+                    "p50": median(durations),
+                    "p95": ordered[(95 * len(ordered) + 99) // 100 - 1],
+                },
+                "cases": cases,
+            }
+        )
+    return {
+        "dataset": "20 fixed queries: 15 relevant, 5 unsupported",
+        "repeats": repeats,
+        "model_revision": MODEL_REVISION,
+        "kb_sha256": index.kb_hash,
+        "sections": len(kb.chunks),
+        "cache_hit": index.cache_hit,
+        "model_load_ms": load_ms,
+        "vector_bytes": index.vectors.nbytes,
+        "model_asset_bytes": sum((settings.embedding_model_dir / p).stat().st_size for p in ASSETS),
+        "memory_before": baseline,
+        "memory_after": resources,
+        "results": results,
+        "limitations": (
+            "Small authored relevance set; conservative, uncalibrated semantic threshold. "
+            "No LLM answer-quality claim."
+        ),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repeats", type=int, default=5, choices=range(1, 21))
+    parser.add_argument("--output")
+    args = parser.parse_args()
+    result = evaluate(args.repeats)
+    if args.output:
+        from pathlib import Path
+
+        Path(args.output).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,27 @@
+{
+  "document_id": "POL-TIER",
+  "title": "Account Tier Rules",
+  "version": "1.0",
+  "effective_date": "2026-11-01",
+  "fictional": true,
+  "sections": [
+    {
+      "section_id": "TIER-01",
+      "title": "Premium ordinary return benefit",
+      "text": "Premium accounts receive a 45-calendar-day ordinary return window from purchase, including day 45. The account's stored tier supplies this benefit. Premium status does not waive a restocking fee, extend a defect reporting window or authorize a refund without approval. This tier program applies to requests on or after its effective date; it is not retroactive to historical completed refunds.",
+      "rule": {"key": "return_window_days", "value": 45, "priority": 40, "scope": {"tiers": ["premium"]}}
+    },
+    {
+      "section_id": "TIER-02",
+      "title": "Enterprise ordinary return benefit",
+      "text": "Enterprise accounts receive a 60-calendar-day ordinary return window from purchase, including day 60. This exception takes precedence over the DE 45-day ordinary return window. It does not extend the defect reporting window or warranty period. The Enterprise benefit starts on 1 November 2026 for requests evaluated on or after that date.",
+      "rule": {"key": "return_window_days", "value": 60, "priority": 90, "scope": {"tiers": ["enterprise"]}}
+    },
+    {
+      "section_id": "TIER-03",
+      "title": "Enterprise restocking fee waiver",
+      "text": "Enterprise accounts have a 0% restocking fee, or 0 basis points, on eligible returns requested on or after 1 November 2026. This specific tier exception overrides both the ordinary 10% restocking fee and the dated 5% reduced fee. It does not reverse older completed refunds or bypass the one-refund-per-order limit.",
+      "rule": {"key": "restocking_fee_bps", "value": 0, "priority": 90, "scope": {"tiers": ["enterprise"]}}
+    }
+  ]
+}

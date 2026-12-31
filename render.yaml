@@ -1,0 +1,56 @@
+# Applying this Blueprint creates a free service and starts its first deploy.
+# Configure server secrets and exact frontend CORS before applying.
+services:
+  - type: web
+    name: opsledger-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: backend
+    autoDeployTrigger: 'off'
+    buildCommand: >-
+      python -m pip install --require-hashes -r requirements-runtime.lock &&
+      python -m pip install --no-deps .
+    startCommand: python scripts/render_start.py
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.12
+      - key: PYTHONUNBUFFERED
+        value: '1'
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: LLM_MODEL
+        value: gemini-3.1-flash-lite
+      - key: AGENT_MAX_LLM_CALLS
+        value: '4'
+      - key: AGENT_MAX_OUTPUT_TOKENS
+        value: '512'
+      - key: AGENT_THINKING_LEVEL
+        value: minimal
+      - key: AGENT_MAX_CONTEXT_BYTES
+        value: '24000'
+      - key: AGENT_HISTORY_MESSAGES
+        value: '8'
+      - key: AGENT_REQUEST_TIMEOUT_SECONDS
+        value: '40'
+      - key: AGENT_MODEL_TIMEOUT_SECONDS
+        value: '12'
+      - key: AGENT_MAX_TICKET_REQUESTS
+        value: '30'
+      - key: AGENT_MAX_TICKET_TOKENS
+        value: '500000'
+      - key: AGENT_REQUESTS_PER_MINUTE
+        value: '6'
+      - key: AGENT_GLOBAL_REQUESTS_PER_DAY
+        value: '100'
+      - key: RETRIEVAL_MODE
+        value: bm25
+      - key: ENABLE_SEMANTIC_RETRIEVAL
+        value: 'false'
+      - key: POSTHOG_ENABLED
+        value: 'false'

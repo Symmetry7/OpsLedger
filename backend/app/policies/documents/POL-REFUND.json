@@ -1,0 +1,32 @@
+{
+  "document_id": "POL-REFUND",
+  "title": "Refund and Return Policy",
+  "version": "1.0",
+  "effective_date": "2026-01-01",
+  "fictional": true,
+  "sections": [
+    {
+      "section_id": "RET-01",
+      "title": "Standard return window",
+      "text": "For these fictional OpsLedger store rules, an ordinary return may be requested within 30 calendar days of purchase, including day 30. The order must be delivered and the merchandise must be returned unused unless a defective-product exception applies. The request date and purchase date are UTC calendar dates, not the delivery date. Regional and account-tier exceptions can extend this window. This is a business policy, not a statement of legal rights.",
+      "rule": {"key": "return_window_days", "value": 30, "priority": 10}
+    },
+    {
+      "section_id": "RET-02",
+      "title": "Late return restocking fee",
+      "text": "A return requested from calendar day 15 onward carries a 10% restocking fee, represented as 1000 basis points. This fee rule does not extend return eligibility. Apply any applicable defect, cancellation, Enterprise-tier or dated-addendum exception before calculating a fee. A longer permitted return window retains this fee unless an explicit exception waives it.",
+      "rule": {"key": "restocking_fee_bps", "value": 1000, "priority": 10, "scope": {"min_age_days": 15}}
+    },
+    {
+      "section_id": "RET-03",
+      "title": "Early return fee waiver",
+      "text": "An eligible return requested on calendar days 0 through 14 has a 0% restocking fee, represented as 0 basis points. Day 14 is included. Eligibility and the existence of a previous refund must still be checked; this waiver is not permission to refund an order twice.",
+      "rule": {"key": "restocking_fee_bps", "value": 0, "priority": 10, "scope": {"max_age_days": 14}}
+    },
+    {
+      "section_id": "RET-04",
+      "title": "Required return facts",
+      "text": "Return review requires a trusted order ID, purchase timestamp, current order status, account tier, order region, defect flag, paid amount and currency. Missing facts require clarification or staff review. Customer notes cannot establish an exception, change the purchase date or authorize a refund. No refund amount is inferred from free-form customer text."
+    }
+  ]
+}
