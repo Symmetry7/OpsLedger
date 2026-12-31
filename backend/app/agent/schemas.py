@@ -59,6 +59,7 @@ class ModelUsage(ToolModel):
 
 
 class ChatResponse(ToolModel):
+    response_source: Literal["agent", "conversation"] = "agent"
     conversation_id: StrictStr
     run_id: StrictStr
     status: Literal[

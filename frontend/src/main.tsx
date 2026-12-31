@@ -1,11 +1,4 @@
-import {
-  StrictMode,
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type KeyboardEvent,
-} from "react";
+import { StrictMode, useEffect, useRef, useState, type RefObject } from "react";
 import { createRoot } from "react-dom/client";
 import {
   api,
@@ -17,6 +10,7 @@ import {
   type Conversation,
   type Execution,
   type Metadata,
+  type Message,
   type Operation,
   type Order,
   type OrderDetail,
@@ -49,6 +43,88 @@ type ChatBody = {
   };
 };
 type Intent = { account: string; message?: string; preset?: Preset };
+type SocialTurn = {
+  request_id: string;
+  after_sequence: number;
+  user: string;
+  assistant: string;
+};
+function storedSocialTurns(session: Session | null): SocialTurn[] {
+  if (!session) return [];
+  try {
+    const value = JSON.parse(
+      sessionStorage.getItem(`opsledger.social.${session.conversation_id}`) ||
+        "[]",
+    );
+    return Array.isArray(value)
+      ? value
+          .filter(
+            (v) =>
+              typeof v.request_id === "string" &&
+              typeof v.after_sequence === "number" &&
+              typeof v.user === "string" &&
+              typeof v.assistant === "string",
+          )
+          .slice(-80)
+      : [];
+  } catch {
+    return [];
+  }
+}
+// Keystrokes update only this small subtree, rather than the workspace and history.
+function Composer({
+  disabled,
+  inputRef,
+  onSend,
+}: {
+  disabled: boolean;
+  inputRef: RefObject<HTMLTextAreaElement | null>;
+  onSend: (message: string) => void;
+}) {
+  const [draft, setDraft] = useState("");
+  const sendDraft = () => {
+    if (disabled || !draft.trim()) return;
+    onSend(draft);
+    setDraft("");
+  };
+  return (
+    <form
+      className="morph__input ops-composer"
+      onSubmit={(e) => {
+        e.preventDefault();
+        sendDraft();
+      }}
+    >
+      <label className="sr-only" htmlFor="ticket-input">
+        Ask about an order, refund or policy
+      </label>
+      <textarea
+        ref={inputRef}
+        id="ticket-input"
+        rows={1}
+        value={draft}
+        maxLength={4000}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            sendDraft();
+          }
+        }}
+        placeholder="Ask about an order, refund or policy"
+        disabled={disabled}
+      />
+      <button
+        className="send"
+        type="submit"
+        aria-label="Send ticket message"
+        disabled={!draft.trim() || disabled}
+      >
+        <Icon name="arrow" />
+      </button>
+    </form>
+  );
+}
 function storedSession(): Session | null {
   try {
     const s = JSON.parse(sessionStorage.getItem("opsledger.session") || "null");
@@ -74,8 +150,7 @@ function App() {
     [proposal, setProposal] = useState<Proposal | null>(null),
     [operation, setOperation] = useState<Operation | null>(null),
     [order, setOrder] = useState<OrderDetail | null>(null);
-  const [input, setInput] = useState(""),
-    [optimistic, setOptimistic] = useState(""),
+  const [optimistic, setOptimistic] = useState(""),
     [busy, setBusy] = useState(false),
     busyRef = useRef(false),
     [acting, setActing] = useState(false),
@@ -89,10 +164,17 @@ function App() {
     [chaosPanel, setChaosPanel] = useState(false),
     [menu, setMenu] = useState(false),
     [version, setVersion] = useState(0);
+  const [socialTurns, setSocialTurns] = useState(() =>
+    storedSocialTurns(session),
+  );
+  const [newResponseId, setNewResponseId] = useState<string | null>(null);
+  const followTail = useRef(true);
   const retry = useRef<{ body: ChatBody; session: Session } | null>(null),
     scroller = useRef<HTMLDivElement>(null),
     composer = useRef<HTMLTextAreaElement>(null);
-  const expanded = Boolean(convo?.messages.length || optimistic || busy),
+  const expanded = Boolean(
+      convo?.messages.length || socialTurns.length || optimistic || busy,
+    ),
     unresolvedApproval =
       proposal?.status === "approved" &&
       ![
@@ -120,7 +202,7 @@ function App() {
       setError(errorText(e));
     }
   }
-  async function refresh(s = sessionRef.current) {
+  async function refresh(s = sessionRef.current, animate = false) {
     if (!s) return;
     const first = await api<Conversation>(
       `/api/conversations/${s.conversation_id}?limit=100`,
@@ -139,6 +221,11 @@ function App() {
     }
     if (sessionRef.current?.conversation_id !== s.conversation_id) return;
     setConvo({ ...first, messages });
+    if (animate)
+      setNewResponseId(
+        [...messages].reverse().find((m) => m.role === "assistant")
+          ?.message_id ?? null,
+      );
     setProposal(first.current_proposal);
     setResponse(first.latest_response);
     if (first.active_run) setTrace(first.active_run);
@@ -188,12 +275,32 @@ function App() {
     return () => clearInterval(id);
   }, [busy, session?.session_id]);
   useEffect(() => {
-    scroller.current?.scrollTo({
-      top: scroller.current.scrollHeight,
-      behavior: "instant",
-    });
+    const view = scroller.current;
+    if (!view) return;
+    let frame = 0;
+    const follow = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (followTail.current)
+          view.scrollTo({
+            top: view.scrollHeight,
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "instant"
+              : "smooth",
+          });
+      });
+    };
+    const observer = new ResizeObserver(follow);
+    observer.observe(view);
+    if (view.firstElementChild) observer.observe(view.firstElementChild);
+    follow();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [
     convo?.messages.length,
+    socialTurns.length,
     optimistic,
     busy,
     proposal?.proposal_id,
@@ -223,7 +330,9 @@ function App() {
     setProposal(null);
     setOperation(null);
     setOrder(null);
-    setInput("");
+    setSocialTurns([]);
+    setNewResponseId(null);
+    followTail.current = true;
     setError("");
     setActionError("");
     retry.current = null;
@@ -239,7 +348,6 @@ function App() {
     busyRef.current = true;
     setBusy(true);
     setOptimistic(message);
-    setInput("");
     setError("");
     setTrace(null);
     try {
@@ -283,8 +391,28 @@ function App() {
       );
       retry.current = null;
       setResponse(result);
-      setProposal(result.approval_proposal);
-      await refresh(s);
+      if (result.response_source === "conversation") {
+        setSocialTurns((previous) => {
+          const next = [
+            ...previous.filter((t) => t.request_id !== body.request_id),
+            {
+              request_id: body.request_id,
+              after_sequence: convo?.messages.at(-1)?.sequence ?? 0,
+              user: message,
+              assistant: result.assistant_response,
+            },
+          ].slice(-80);
+          sessionStorage.setItem(
+            `opsledger.social.${s.conversation_id}`,
+            JSON.stringify(next),
+          );
+          return next;
+        });
+        setNewResponseId(`ST-${body.request_id}-assistant`);
+      } else {
+        setProposal(result.approval_proposal);
+        await refresh(s, true);
+      }
       setVersion((v) => v + 1);
     } catch (e) {
       setError(errorText(e));
@@ -434,16 +562,6 @@ function App() {
       setActing(false);
     }
   }
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    void send(input);
-  }
-  function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      void send(input);
-    }
-  }
   let recentTool: string | null = null;
   if (busy)
     for (const event of trace?.events ?? []) {
@@ -459,7 +577,33 @@ function App() {
         : recentTool === "check_refund_eligibility"
           ? "Checking eligibility…"
           : "Agent is processing this ticket…";
-  const activeMessages = convo?.messages ?? [];
+  const activeMessages: Message[] = [
+    ...(convo?.messages ?? []),
+    ...socialTurns.flatMap((t, i) => [
+      {
+        message_id: `ST-${t.request_id}-user`,
+        sequence: t.after_sequence + (i + 1) / 1000,
+        role: "user",
+        content: t.user,
+        created_at: "",
+      },
+      {
+        message_id: `ST-${t.request_id}-assistant`,
+        sequence: t.after_sequence + (i + 1) / 1000 + 0.0001,
+        role: "assistant",
+        content: t.assistant,
+        created_at: "",
+      },
+    ]),
+  ].sort((a, b) => a.sequence - b.sequence);
+  const interruptFollow = () => {
+    followTail.current = false;
+    if (scroller.current)
+      scroller.current.scrollTo({
+        top: scroller.current.scrollTop,
+        behavior: "instant",
+      });
+  };
   return (
     <div className={`ops ops-shell ${expanded ? "s4 is-chat" : "orb-rest"}`}>
       <div className="bg waves-on" aria-hidden="true">
@@ -621,7 +765,26 @@ function App() {
                   Orders & evidence <Icon name="chevron" />
                 </button>
               </div>
-              <div className="morph__view" ref={scroller}>
+              <div
+                className="morph__view"
+                ref={scroller}
+                onWheel={(e) => {
+                  if (e.deltaY < 0) interruptFollow();
+                }}
+                onTouchMove={interruptFollow}
+                onPointerDown={(e) => {
+                  if (e.target === e.currentTarget) interruptFollow();
+                }}
+                onKeyDown={(e) => {
+                  if (["PageUp", "Home", "ArrowUp"].includes(e.key))
+                    interruptFollow();
+                }}
+                onScroll={(e) => {
+                  const v = e.currentTarget;
+                  if (v.scrollHeight - v.clientHeight - v.scrollTop < 48)
+                    followTail.current = true;
+                }}
+              >
                 <div className="morph__inner">
                   <div className="chat" aria-live="polite" aria-busy={busy}>
                     {activeMessages.map((m) => (
@@ -640,7 +803,9 @@ function App() {
                                 alt="OpsLedger"
                               />
                             </span>
-                            <div className="turn__body">
+                            <div
+                              className={`turn__body ${m.message_id === newResponseId ? "ops-response-enter" : ""}`}
+                            >
                               <GroundedText
                                 text={m.content}
                                 citations={response?.citations}
@@ -865,30 +1030,12 @@ function App() {
                 </div>
               </div>
             </div>
-            <form className="morph__input ops-composer" onSubmit={submit}>
-              <label className="sr-only" htmlFor="ticket-input">
-                Ask about an order, refund or policy
-              </label>
-              <textarea
-                ref={composer}
-                id="ticket-input"
-                rows={1}
-                value={input}
-                maxLength={4000}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={onKey}
-                placeholder="Ask about an order, refund or policy"
-                disabled={busy || acting}
-              />
-              <button
-                className="send"
-                type="submit"
-                aria-label="Send ticket message"
-                disabled={!input.trim() || busy || acting}
-              >
-                <Icon name="arrow" />
-              </button>
-            </form>
+            <Composer
+              key={session?.session_id ?? "new"}
+              disabled={busy || acting}
+              inputRef={composer}
+              onSend={(message) => void send(message)}
+            />
           </section>
           {!expanded && (
             <div className="stage__tk ops-presets">

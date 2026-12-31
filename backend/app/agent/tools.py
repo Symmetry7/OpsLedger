@@ -74,6 +74,8 @@ class ToolBridge:
         self.lock, self.looked_up, self.count = asyncio.Lock(), set(), 0
         self.decision = self.retrieval = self.proposal = self.operation = None
         self.security_warnings, self.refused = [], False
+        self.order_facts, self.lookup_error = None, None
+        self.status_question = False
 
     def tools(self):
         return [BoundTool(name, self) for name in INPUTS]
@@ -138,6 +140,8 @@ class ToolBridge:
         except RetrievalUnavailable:
             code = "retrieval_mode_unavailable"
         self.trace("tool.rejected", {"tool": name, "reason_code": code})
+        if name == "lookup_order":
+            self.order_facts, self.lookup_error = None, code
         self.telemetry.event(
             self.conversation_id,
             "opsledger_tool_failure",
@@ -148,6 +152,9 @@ class ToolBridge:
         return {"status": "rejected", "reason_code": code}
 
     def lookup_order(self, request):
+        self.order_facts, self.lookup_error = None, None
+        if not ORDER_IDS.fullmatch(request.order_id):
+            raise ExecutionError("invalid_order_id", "Use a valid order ID", 422)
         with self.runtime.factory.begin() as db:
             state = fenced(db, self.conversation_id, self.token, self.runtime.now())
             conversation = db.get(Conversation, self.conversation_id)
@@ -178,6 +185,7 @@ class ToolBridge:
         if flags:
             self.trace("guard.refused", {"source": "customer_notes", "rule_ids": list(flags)})
             return {"status": "refused", "reason_code": "untrusted_note_instructions"}
+        self.order_facts = result.facts
         return {"status": "found", "facts": facts, "customer_notes": "excluded_untrusted_data"}
 
     def check_refund_eligibility(self, request):

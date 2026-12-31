@@ -24,6 +24,49 @@ def citations_for(kb, ids):
     return tuple(citations)
 
 
+def render_order_status(bridge):
+    issue = bridge.lookup_error
+    if issue == "missing_order_id":
+        return (
+            "clarification",
+            "Please share your order ID, for example ORD-0004, so I can check its status.",
+            (),
+        )
+    if issue in {"invalid_order_id", "invalid_tool_arguments"}:
+        return (
+            "clarification",
+            "Please use a valid order ID, such as ORD-0004, ORD-CHAOS-503 or ORD-CHAOS-TIMEOUT.",
+            (),
+        )
+    if issue == "not_found":
+        return (
+            "answered",
+            "I couldn't find that order in your authorized account. Please check the order ID.",
+            (),
+        )
+    facts = bridge.order_facts
+    if facts is None:
+        return (
+            "clarification",
+            "I couldn't verify an order status. Please provide a valid order ID.",
+            (),
+        )
+    lines = [f"Order {facts.order_id} is {facts.status}."]
+    for shipment in facts.shipments:
+        lines.append(f"Shipment {shipment.shipment_id}: {shipment.status.replace('_', ' ')}.")
+        for label, timestamp in (
+            ("Shipped", shipment.shipped_at),
+            ("Delivered", shipment.delivered_at),
+            ("Cancelled", shipment.cancelled_at),
+        ):
+            if timestamp is not None:
+                lines.append(f"{label}: {timestamp.isoformat()}.")
+    if not facts.shipments:
+        lines.append("No verified shipment status is available.")
+    lines.append("An estimated delivery date is not available in the verified order records.")
+    return "answered", " ".join(lines), ()
+
+
 def render(bridge):
     kb = bridge.runtime.kb
     if bridge.refused:
@@ -35,6 +78,8 @@ def render(bridge):
             ),
             (),
         )
+    if bridge.status_question:
+        return render_order_status(bridge)
     if bridge.operation:
         result = bridge.operation
         references = (bridge.decision or {}).get("policy_citations", [])
@@ -119,6 +164,8 @@ def render(bridge):
             "\n\n".join(f"{c.section_text} [{c.citation}]" for c in citations),
             citations,
         )
+    if bridge.order_facts is not None or bridge.lookup_error:
+        return render_order_status(bridge)
     return (
         "clarification",
         "Please provide the order ID and describe the request, or ask a specific policy question.",

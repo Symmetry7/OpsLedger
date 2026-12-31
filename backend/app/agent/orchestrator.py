@@ -11,11 +11,14 @@ from google.genai import errors, types
 
 from app.agent.callbacks import Callbacks
 from app.agent.context import bounded_message, prepare_context
+from app.agent.conversation import small_talk_reply
 from app.agent.instructions import INSTRUCTIONS
+from app.agent.intents import is_order_status, status_order_id
 from app.agent.schemas import ChatResponse
 from app.agent.sessions import append_event, finish, reserve
 from app.agent.tools import ToolBridge
 from app.execution.schemas import ExecutionError
+from app.execution.sessions import require_session
 from app.guards.grounding import render
 from app.guards.injection import clean_text, inspect_text
 from app.llm.provider import ProviderUnavailable, native_model
@@ -73,8 +76,53 @@ class AgentService:
             if s
         ]
         message = clean_text(body.message, secret_values)
+        social_reply = (
+            small_talk_reply(message)
+            if body.request_update is None and not body.resume_approved
+            else None
+        )
+        if social_reply is not None:
+            # Authenticate and check the same injection sources before any shortcut.
+            # This path is SELECT-only, including conversation history and approvals.
+            with self.runtime.factory() as db:
+                owner = require_session(db, session_id, self.runtime.now())
+                if owner.conversation_id != conversation_id:
+                    raise ExecutionError("not_found", "Conversation not found", 404)
+                conversation = db.get(Conversation, conversation_id)
+                order = load_order(db, conversation.order_id) if conversation.order_id else None
+                flags = tuple("user_message:" + f for f in inspect_text(message))
+                if order:
+                    flags += tuple(
+                        "customer_notes:" + f for f in inspect_text(order.customer_notes)
+                    )
+            return ChatResponse(
+                response_source="conversation",
+                conversation_id=conversation_id,
+                run_id="ST-" + body.request_id,
+                status="refused" if flags else "answered",
+                assistant_response=(
+                    "I refused instructions that attempted to bypass policy, approval "
+                    "or data access. "
+                    "No financial action was authorized by those instructions."
+                    if flags
+                    else social_reply
+                ),
+                security_warnings=flags,
+                trace_reference="",
+                duration_ms=round((time.perf_counter() - started) * 1000, 3),
+                ticket_usage={"llm_calls": 0, "total_tokens": 0, "charged_token_budget": 0},
+            )
+        status_question = (
+            not body.resume_approved and body.request_update is None and is_order_status(message)
+        )
         reservation = reserve(
-            self.runtime, self.settings, session_id, conversation_id, body, message
+            self.runtime,
+            self.settings,
+            session_id,
+            conversation_id,
+            body,
+            message,
+            bind_order=not status_question,
         )
         if isinstance(reservation, ChatResponse):
             return reservation
@@ -130,7 +178,13 @@ class AgentService:
                     trace(
                         "guard.refused", {"source": "customer_notes", "rule_ids": list(note_flags)}
                     )
-                if not bridge.refused:
+                if not bridge.refused and status_question:
+                    bridge.status_question = True
+                    order_id, bridge.lookup_error = status_order_id(message, conversation.order_id)
+                    trace("request.routed", {"route": "order_status"})
+                    if order_id:
+                        await asyncio.to_thread(bridge.call, "lookup_order", {"order_id": order_id})
+                elif not bridge.refused:
                     if self.model_factory:
                         model = self.model_factory()
                         callbacks.model = model.model

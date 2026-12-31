@@ -95,6 +95,7 @@ export interface Operation {
   outcome: Execution | null;
 }
 export interface Chat {
+  response_source?: "agent" | "conversation";
   conversation_id: string;
   run_id: string;
   status: string;

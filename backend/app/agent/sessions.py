@@ -74,7 +74,7 @@ def change_request(db, state, request, now):
         conversation.order_id = order.id
 
 
-def reserve(runtime, settings, session_id, conversation_id, body, message):
+def reserve(runtime, settings, session_id, conversation_id, body, message, *, bind_order=True):
     now, token = runtime.now(), uuid4().hex
     digest = hashlib.sha256(
         json.dumps(body.model_dump(mode="json"), sort_keys=True).encode()
@@ -152,7 +152,11 @@ def reserve(runtime, settings, session_id, conversation_id, body, message):
             raise ExecutionError("ambiguous_order", "Specify one active order per request", 422)
         if body.request_update:
             change_request(db, state, body.request_update.model_dump(mode="json"), now)
-        elif supplied and next(iter(supplied)) != db.get(Conversation, conversation_id).order_id:
+        elif (
+            bind_order
+            and supplied
+            and next(iter(supplied)) != db.get(Conversation, conversation_id).order_id
+        ):
             change_request(
                 db,
                 state,

@@ -399,3 +399,13 @@ schemas there. Production is never a destructive test target. The HTTP smoke pas
 database credentials through its child process environment, never command arguments.
 Render is pinned to Singapore to colocate with Neon `aws-ap-southeast-1` as closely as
 the providers permit. See [actual verification and remaining gates](PHASE7_NEON.md).
+
+## Grounded status and stateless social replies
+
+Status/delivery requests use the existing scoped order lookup and a deterministic
+renderer for shipment state and recorded timestamps, with explicit unknown ETA.
+Exact-match social messages take an authenticated, injection-checked, SELECT-only
+path and return `response_source=conversation` without model calls or SQL writes.
+Those turns live only in bounded tab session storage; substantive history remains
+authoritative in SQL. Existing financial, policy, approval and recovery services
+are unchanged. See [implementation and verification](CHAT_FIXES_VERIFICATION.md).

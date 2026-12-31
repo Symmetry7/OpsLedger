@@ -50,7 +50,35 @@ body,
 }
 .ops .stage__text {
   transition: opacity 0.4s;
-  top: 58%;
+}
+/* Keep the idle heading and its input group in flow; the orb stays anchored. */
+.ops:not(.is-chat) .stage__sticky {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 58dvh 32px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.ops:not(.is-chat) .stage__text,
+.ops:not(.is-chat) .say-big,
+.ops:not(.is-chat) .ops-presets {
+  position: static;
+}
+.ops:not(.is-chat) .stage__text {
+  align-self: stretch;
+  flex-shrink: 0;
+}
+.ops:not(.is-chat) .morph {
+  position: relative;
+  inset: auto;
+  transform: none;
+  flex-shrink: 0;
+  margin-block-start: 28px;
+}
+.ops:not(.is-chat) .ops-presets {
+  flex-shrink: 0;
+  margin-block-start: 20px;
 }
 .ops .say-big__lg {
   color: var(--text);
@@ -181,6 +209,17 @@ body,
 .ops .ops-grounded {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.ops .ops-response-enter {
+  animation: ops-response-reveal 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes ops-response-reveal {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .ops .ops-optimistic {
   margin-top: 18px;
@@ -939,8 +978,14 @@ body,
   .ops .stage__sticky {
     --panel-w: calc(100vw - 16px);
   }
-  .ops .stage__text {
-    top: 56%;
+  .ops:not(.is-chat) .stage__sticky {
+    padding-block-start: 56dvh;
+  }
+  .ops:not(.is-chat) .morph {
+    margin-block-start: 20px;
+  }
+  .ops:not(.is-chat) .ops-presets {
+    margin-block-start: 12px;
   }
   .ops .say-big__lg {
     font-size: 26px;
@@ -1059,18 +1104,15 @@ body,
   }
 }
 @media (max-height: 650px) {
-  .ops:not(.is-chat) .stage__text {
-    top: 48%;
+  .ops:not(.is-chat) .stage__sticky {
+    padding-block-start: 48dvh;
+  }
+  .ops:not(.is-chat) .ops-presets {
+    margin-block-start: 56px;
   }
   .ops:not(.is-chat) .ops-orb {
     top: 29%;
     width: 120px;
-  }
-  .ops:not(.is-chat) .morph {
-    bottom: 116px;
-  }
-  .ops:not(.is-chat) .ops-presets {
-    bottom: 16px;
   }
   .ops .stage__hint {
     display: none;
