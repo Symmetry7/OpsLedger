@@ -262,5 +262,39 @@
   "limits": [
     "No real mobile-device GPU profile",
     "Understand-Anything graph is a pre-change baseline; CodeGraph was refreshed after integration"
-  ]
+  ],
+  "live": {
+    "deployment": "dpl_3CHh8CNx5pJUqYR7ZCqtcdjDZfmN",
+    "commit": "688b6da30fa7255fa91d93bf3d647b0141e98a6a",
+    "url": "https://opsledger-ai.vercel.app",
+    "state": "READY",
+    "checks": [
+      {
+        "width": 1440,
+        "height": 900,
+        "status": 200,
+        "gap": 28,
+        "overflow": false,
+        "bundle": "/assets/index-bwNv9YRR.js",
+        "errors": []
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "status": 200,
+        "gap": 20,
+        "overflow": false,
+        "bundle": "/assets/index-bwNv9YRR.js",
+        "errors": []
+      },
+      {
+        "health": 200,
+        "body": {
+          "status": "ok",
+          "database": "ok"
+        }
+      }
+    ],
+    "chat_or_financial_actions": 0
+  }
 }

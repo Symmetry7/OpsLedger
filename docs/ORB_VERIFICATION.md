@@ -77,3 +77,14 @@ establish a universal frame rate.
   lessons were skipped to prioritize implementation. No graph was uploaded to cloud.
 
 Tool checkouts and graph artifacts are local and excluded from this frontend release.
+
+## Live release
+
+Implementation commit `688b6da30fa7255fa91d93bf3d647b0141e98a6a` was pushed to
+`main`. Existing Vercel production deployment `dpl_3CHh8CNx5pJUqYR7ZCqtcdjDZfmN`
+reached `READY` at the existing [production origin](https://opsledger-ai.vercel.app).
+Live desktop (1440×900) and mobile (390×844) checks returned 200, loaded the WebGL
+renderer, retained 28px/20px gaps, and had no horizontal overflow or page errors.
+Typing and clearing the input worked. Backend readiness returned
+`{"status":"ok","database":"ok"}`. No live chat or financial action was submitted.
+The README's workspace image was refreshed from the deployed desktop page.

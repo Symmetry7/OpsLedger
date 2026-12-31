@@ -1,6 +1,6 @@
 # README media
 
-- `current-workspace.png`: actual deployed workspace captured during the verified hero-spacing checks on 2026-12-31, at 1440×900.
+- `current-workspace.png`: actual deployed workspace captured after the verified ribbon-orb release on 2026-12-31, at 1440×900; see `../ORB_VERIFICATION.md`.
 - `opsledger-walkthrough.mp4`: 90-second, 1920×1080 derivative of the owner-provided `OpsLedger-Walkthrough-4K.mp4`. H.264/AAC with the supplied caption track and fast-start metadata. Original 4K file is unchanged and excluded from Git because it exceeds the normal 100 MB file limit.
 - `frames/*.jpg`: seven stills extracted from the supplied walkthrough; no generated product screens.
 

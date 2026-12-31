@@ -201,6 +201,7 @@ OpsLedger/
 │   │   ├── components.tsx     # Shared components
 │   │   ├── Library.tsx        # Policy and ledger views
 │   │   ├── api.ts             # Typed API client
+│   │   ├── orb.ts             # Ribbon-sphere shader and rendering lifecycle
 │   │   └── styles/            # Reference and application styling
 │   ├── tests/                 # Workspace, hero and interaction browser tests
 │   └── playwright.config.ts
@@ -225,12 +226,13 @@ This map highlights maintained source and documentation, omitting generated outp
 
 ## Verification
 
-Latest implementation verification recorded **31 December 2026**, before this documentation update:
+Implementation verification recorded **31 December 2026**. The latest homepage release
+has its own [rendering, browser and live verification record](docs/ORB_VERIFICATION.md).
 
 | Check | Recorded result | Evidence / boundary |
 | --- | --- | --- |
 | Backend regressions | **608 passed** | Full SQLite suite, warnings treated as errors. |
-| Browser regressions | **22 passed** | Approval, isolation, recovery, conversation and responsive behavior. |
+| Browser regressions | **31 passed** | Approval, isolation, recovery, conversation, startup and orb behavior; 13 affected rendering checks rerun after the final resolution adjustment. |
 | Deterministic evaluations | **15/15 passed** | Offline scripted provider; outcome/trajectory checks, not live-model quality. |
 | PostgreSQL integration | **24 targeted checks passed** | Isolated Neon verification; not the full 608-test suite. |
 | Hero geometry | **28px desktop / 20px mobile** | 1920×1080, 1440×900, 1366×768 and 390×844, plus short viewports and zoom. |
