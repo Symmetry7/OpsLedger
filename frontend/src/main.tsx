@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useRef, useState, type RefObject } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  ApiError,
   api,
   errorText,
   money,
@@ -139,6 +140,23 @@ function storedSession(): Session | null {
     return null;
   }
 }
+const STARTUP_BUDGET_MS = 150_000;
+const STARTUP_ATTEMPT_MS = 75_000;
+function transientStartupError(error: unknown) {
+  return error instanceof ApiError && [0, 502, 503, 504].includes(error.status);
+}
+function waitForStartupRetry(ms: number, signal: AbortSignal) {
+  return new Promise<void>((resolve) => {
+    if (signal.aborted) return resolve();
+    const done = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal.addEventListener("abort", done, { once: true });
+  });
+}
 function App() {
   const [session, setSession] = useState<Session | null>(storedSession),
     sessionRef = useRef(session);
@@ -164,6 +182,8 @@ function App() {
     [chaosPanel, setChaosPanel] = useState(false),
     [menu, setMenu] = useState(false),
     [version, setVersion] = useState(0);
+  const [connecting, setConnecting] = useState(true);
+  const startupController = useRef<AbortController | null>(null);
   const [socialTurns, setSocialTurns] = useState(() =>
     storedSocialTurns(session),
   );
@@ -190,16 +210,85 @@ function App() {
     sessionStorage.setItem("opsledger.session", JSON.stringify(s));
   }
   async function loadMetadata() {
+    if (startupController.current && !startupController.current.signal.aborted)
+      return;
+    const controller = new AbortController();
+    startupController.current = controller;
+    const { signal } = controller;
+    const deadline = performance.now() + STARTUP_BUDGET_MS;
+    let backoff = 1500;
+    setConnecting(true);
+    setError("");
     try {
-      const [m, o] = await Promise.all([
-        api<Metadata>("/api/ui/metadata"),
-        api<Order[]>("/api/orders?limit=100"),
-      ]);
-      setMetadata(m);
-      setOrders(o);
-      setError("");
-    } catch (e) {
-      setError(errorText(e));
+      while (!signal.aborted && performance.now() < deadline) {
+        const attempt = new AbortController();
+        const attemptSignal = AbortSignal.any([
+          signal,
+          attempt.signal,
+          AbortSignal.timeout(
+            Math.max(
+              1,
+              Math.min(
+                STARTUP_ATTEMPT_MS,
+                Math.ceil(deadline - performance.now()),
+              ),
+            ),
+          ),
+        ]);
+        try {
+          const [m, o] = await Promise.all([
+            api<Metadata>("/api/ui/metadata", { signal: attemptSignal }),
+            api<Order[]>("/api/orders?limit=100", { signal: attemptSignal }),
+          ]);
+          // A hosting-provider wake page is not a valid successful API reply.
+          if (!m || !Array.isArray(m.presets) || !Array.isArray(o))
+            throw new ApiError(503, "Backend is not ready yet.");
+          if (signal.aborted) return;
+          setMetadata(m);
+          setOrders(o);
+          setError("");
+          const s = sessionRef.current;
+          if (s) {
+            try {
+              const current = await api<Session>("/api/sessions/current", {
+                session: s,
+                signal: attemptSignal,
+              });
+              if (
+                signal.aborted ||
+                sessionRef.current?.conversation_id !== s.conversation_id
+              )
+                return;
+              remember({ ...s, ...current });
+              await refresh({ ...s, ...current });
+            } catch (e) {
+              if (!signal.aborted) setError(errorText(e));
+            }
+          }
+          return;
+        } catch (e) {
+          // Stop the sibling request if either read fails; never replay writes.
+          attempt.abort();
+          if (signal.aborted) return;
+          if (!transientStartupError(e)) {
+            setError(errorText(e));
+            return;
+          }
+          const remaining = deadline - performance.now();
+          if (remaining <= 0) break;
+          await waitForStartupRetry(Math.min(backoff, remaining), signal);
+          backoff = Math.min(backoff * 2, 8000);
+        }
+      }
+      if (!signal.aborted)
+        setError(
+          "The backend is taking longer than expected. Please retry the connection.",
+        );
+    } finally {
+      if (startupController.current === controller) {
+        startupController.current = null;
+        if (!signal.aborted) setConnecting(false);
+      }
     }
   }
   async function refresh(s = sessionRef.current, animate = false) {
@@ -251,14 +340,7 @@ function App() {
   }
   useEffect(() => {
     void loadMetadata();
-    const s = sessionRef.current;
-    if (s)
-      void api<Session>("/api/sessions/current", { session: s })
-        .then((current) => {
-          remember({ ...s, ...current });
-          return refresh({ ...s, ...current });
-        })
-        .catch((e) => setError(errorText(e)));
+    return () => startupController.current?.abort();
   }, []);
   useEffect(() => {
     if (!busy || !session) return;
@@ -627,7 +709,11 @@ function App() {
             />
           </a>
           <nav className="gnb__nav" aria-label="Workspace">
-            <button className="ops-ledger-link" onClick={() => setLedger(true)}>
+            <button
+              className="ops-ledger-link"
+              disabled={!metadata || connecting}
+              onClick={() => setLedger(true)}
+            >
               Ledger
             </button>
           </nav>
@@ -638,7 +724,7 @@ function App() {
                 aria-checked={session?.chaos_enabled ?? false}
                 aria-describedby="chaos-description"
                 className="ops-chaos-toggle"
-                disabled={busy || acting}
+                disabled={busy || acting || !metadata || connecting}
                 onClick={() => void toggleChaos()}
               >
                 <span className="ops-switch-track">
@@ -657,7 +743,7 @@ function App() {
             </div>
             <button
               className="btn btn--sm ops-new-ticket"
-              disabled={busy || acting}
+              disabled={busy || acting || !metadata || connecting}
               onClick={() =>
                 requestTicket({
                   account:
@@ -681,6 +767,7 @@ function App() {
           {menu && (
             <div className="ops-menu">
               <button
+                disabled={!metadata || connecting}
                 onClick={() => {
                   setLedger(true);
                   setMenu(false);
@@ -689,7 +776,7 @@ function App() {
                 Ledger & tools
               </button>
               <button
-                disabled={busy || acting}
+                disabled={busy || acting || !metadata || connecting}
                 onClick={() =>
                   requestTicket({ account: order?.account_id ?? "ACC-004" })
                 }
@@ -1032,7 +1119,7 @@ function App() {
             </div>
             <Composer
               key={session?.session_id ?? "new"}
-              disabled={busy || acting}
+              disabled={busy || acting || !metadata || connecting}
               inputRef={composer}
               onSend={(message) => void send(message)}
             />
@@ -1044,7 +1131,7 @@ function App() {
                   <button
                     key={p.id}
                     className="ops-preset"
-                    disabled={busy || acting}
+                    disabled={busy || acting || connecting}
                     onClick={() =>
                       requestTicket({
                         account: p.account_id,
@@ -1058,8 +1145,10 @@ function App() {
                   </button>
                 ))}
               </div>
-              <p className="stage__hint">
-                Try a sample ticket or write your own.
+              <p className="stage__hint" role="status">
+                {connecting
+                  ? "Connecting to the backend… The first visit may take a minute."
+                  : "Try a sample ticket or write your own."}
               </p>
             </div>
           )}
