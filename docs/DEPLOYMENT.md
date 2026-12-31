@@ -1,5 +1,12 @@
 ﻿# Deployment preparation: Render, Neon and Vercel
 
+Current status: the Render backend is live on a free Singapore instance at
+https://opsledger-api-1471.onrender.com, with the existing Neon database and exact CORS
+origin `https://opsledger-ai.vercel.app`. See [actual hosted verification](RENDER_LIVE_VERIFICATION.md).
+The preparation record below predates deployment and retains its historical status statements.
+
+## Historical preparation record
+
 Updated on 2026-12-31. **No Render or Vercel deployment has occurred.** Neon production
 is migrated/seeded and an isolated test database has been created on existing compute;
 see [actual Phase 7 results](PHASE7_NEON.md). Render

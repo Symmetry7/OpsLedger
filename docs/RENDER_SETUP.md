@@ -1,5 +1,11 @@
 # Render onboarding status
 
+Current status: Render MCP access and Git deployment credentials now work. The approved
+repository Blueprint deployed one free Singapore backend successfully. See
+[live deployment and verification](RENDER_LIVE_VERIFICATION.md) for resource IDs and checks.
+
+## Historical onboarding record
+
 Reviewed 2026-12-31 using the official [agent procedure](https://render.com/agents.md)
 and [Codex Desktop setup contract](https://render.com/agents/codex-desktop.md).
 The Desktop plugin is the applicable preferred integration for this session.

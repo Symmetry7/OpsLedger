@@ -1,44 +1,130 @@
-# OpsLedger
+<div align="center">
 
-The functional frontend is connected to the existing backend. See
-[Phase 6 implementation](docs/PHASE6.md), [verification and screenshots](docs/VERIFICATION_PHASE6.md),
-and [Render deployment preparation](docs/DEPLOYMENT.md). Render replaces Railway in the
-active plan; Vercel hosts the frontend and Neon stores persistent PostgreSQL state.
-Neon PostgreSQL has been configured and initialized; see
-[Phase 7 setup and verification](docs/PHASE7_NEON.md). Render/Vercel deployment is
-authorized, with GitHub publication awaiting the owner's separate approval. Matching
-the new 4K design archive was stopped at the owner's request; the interface is retained.
+<a href="https://opsledger-ai.vercel.app">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="frontend/public/brand/SVG/OpsLedger-Wordmark-White.svg">
+    <img src="frontend/public/brand/SVG/OpsLedger-Wordmark.svg" alt="OpsLedger" width="380">
+  </picture>
+</a>
 
-Phase 5 stabilization: [release-gate findings](docs/STABILIZATION_PHASE5.md),
-[Phase 6 API contract](docs/FRONTEND_API.md), [deployment review](docs/DEPLOYMENT.md).
-The targeted live run passed addendum/order-change regressions plus three preflight
-injection cases, then stopped on quota (one infrastructure failure, one blocked).
-The live 15-case quality gate remains open; deployment authorization does not close it.
-Final stabilization verification: **542 backend tests passed; 15/15 deterministic
-evaluations passed**. See [actual verification](docs/VERIFICATION_PHASE5.md).
+### Support conversations. Grounded decisions. Human-approved refunds.
 
-Phases 1-5 of the AntBox AI Engineer Intern assignment: a relational database,
-deterministic synthetic fixtures, a read-only FastAPI API, a versioned fictional policy
-knowledge base with BM25 retrieval, three typed tools, approval-bound simulated refunds,
-durable Chaos recovery, a bounded Google ADK/Gemini agent, local evaluations, optional
-CPU hybrid retrieval, and a connected React/TypeScript/Vite frontend.
-All three pages of `AntBox_AI_Engineer_Assignment.pdf` were reviewed before implementation.
-The assignment is the source of truth; its full agent requirements are tracked separately
-from completed phase work in [the assignment checklist](docs/ASSIGNMENT_CHECKLIST.md).
+An AI support workspace connecting order facts, policy evidence and safe execution.
 
-**Refund execution uses fictional internal services and requires separate human approval.
-Live orchestration uses native Gemini; there is no real payment gateway.**
-The seeded completed refunds are imported synthetic history. Reading a Chaos Mode order
-alone does not trigger a failure, cancel a shipment, or issue a refund. Chaos faults occur
-only inside an explicitly approved, session-scoped execution operation.
+**[Live workspace](https://opsledger-ai.vercel.app)** · **[Watch the walkthrough](docs/media/opsledger-walkthrough.mp4)** · **[API reference](https://opsledger-api-1471.onrender.com/docs)**
 
-## Setup
+[Overview](#what-opsledger-does) · [Showcase](#walkthrough--feature-showcase) · [Architecture](#architecture) · [Quick start](#run-locally) · [Repository](#repository-map) · [Verification](#verification)
 
-Run the following from the repository root. Tested on Windows PowerShell with Python
-3.12.12, Node 22.23.4 and npm 10.9.9. Node 22.12+ is required by the frontend toolchain.
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if needed.
+</div>
+
+![The deployed OpsLedger workspace with its orb, centered heading and ticket composer](docs/media/current-workspace.png)
+
+## What OpsLedger does
+
+OpsLedger helps a support operator understand an order, find the applicable policy and review a proposed refund in one workspace. A bounded Google ADK agent interprets substantive requests and selects tools; deterministic Python services decide authorization, policy precedence, eligibility, exact amounts and execution.
+
+The demo contains **40 synthetic orders across 12 accounts**, shipment records, eight historical refunds, and **11 versioned policy documents with 33 sections**. It supports grounded order-status answers, policy citations, explicit approval, duplicate protection and recovery from simulated service failures.
+
+> **Demo boundary:** all customers, orders and policies are fictional. Refund and shipment services are internal simulations; no real money moves. The public demo uses free hosting and can take time to wake up.
+
+| Capability | How it works |
+| --- | --- |
+| Grounded order status | Reads authorized order/shipment facts. Handles missing IDs, invalid formats and unavailable orders; explicitly states when an estimated delivery date is unknown. |
+| Policy-backed answers | BM25 finds relevant sections. Deterministic rules resolve applicability, precedence and scoped addenda; responses carry source references. |
+| Refund decisions | Calculates amounts in integer minor units, checks prior refunds and policy constraints, and prepares an exact proposal. |
+| Human approval | Requires a separate human capability bound to the proposal, amount, currency and session before execution. |
+| Durable recovery | Persists operation state, checkpoints and idempotency records. Reconciles uncertain payment outcomes before retrying. |
+| Natural conversation | Exact-match English, Hindi and Hinglish greetings use an authenticated path with no model calls or database writes. Mixed substantive requests continue through the agent. |
+| Responsive workspace | Thinking feedback, a short complete-response reveal, interruptible smooth scrolling and reduced-motion support. |
+
+## Walkthrough & feature showcase
+
+**90 seconds · 1080p · audio and captions included**
+
+[![Watch the OpsLedger concept walkthrough](docs/media/frames/workspace.jpg)](https://github.com/Symmetry7/OpsLedger/blob/main/docs/media/opsledger-walkthrough.mp4)
+
+**[Play or download the walkthrough](https://github.com/Symmetry7/OpsLedger/raw/refs/heads/main/docs/media/opsledger-walkthrough.mp4)**
+
+The video is an **animated interface concept with illustrative orders**. These frames explain the workflows; their sample names, order IDs and visual details are not evidence of the deployed interface. The opening screenshot above shows the actual deployed workspace.
+
+| Find the evidence | Review the decision |
+| :---: | :---: |
+| ![Concept frame: verified order and shipment timeline](docs/media/frames/order-context.jpg) | ![Concept frame: cited refund policy and addendum](docs/media/frames/policy-evidence.jpg) |
+| **Order context** — inspect the facts behind a support request. | **Policy evidence** — connect a decision to its source. |
+| ![Concept frame: explicit approval and refund amount](docs/media/frames/human-approval.jpg) | ![Concept frame: read-only order ledger](docs/media/frames/order-ledger.jpg) |
+| **Human approval** — review the amount before execution. | **Order ledger** — browse synthetic orders and their states. |
+| ![Concept frame: reconciliation after an uncertain payment response](docs/media/frames/payment-recovery.jpg) | ![Concept frame: untrusted customer instructions](docs/media/frames/untrusted-input.jpg) |
+| **Failure recovery** — reconcile uncertain outcomes before retrying. | **Untrusted input** — customer text cannot establish refund policy. |
+
+## Architecture
+
+```mermaid
+flowchart TB
+    UI["React + TypeScript workspace · Vercel"] -->|HTTPS| API["FastAPI API · Render"]
+    API --> AUTH["Session authorization + injection checks"]
+    AUTH --> ROUTE{"Request routing"}
+    ROUTE --> SOCIAL["Exact-match greetings · no model or writes"]
+    ROUTE --> STATUS["Grounded order-status renderer"]
+    ROUTE --> AGENT["Bounded Google ADK agent · Gemini"]
+    AGENT --> TOOLS["Typed tool registry"]
+    STATUS --> LOOKUP["Authorized order lookup"]
+    TOOLS --> LOOKUP
+    TOOLS --> POLICY["Policy retrieval + deterministic eligibility"]
+    CORPUS["11 JSON policy documents"] --> POLICY
+    TOOLS --> EXEC["Durable refund execution"]
+    HUMAN["Separate human approval"] --> EXEC
+    EXEC --> SIM["Simulated shipment + payment services"]
+    LOOKUP --> DB[("Neon PostgreSQL")]
+    EXEC --> DB
+    SIM --> DB
+    POLICY --> SOURCES["Citations + deterministic response grounding"]
+    AGENT --> SOURCES
+```
+
+### From request to safe execution
+
+1. **Authorize and inspect.** Validate the session/account boundary and check untrusted input before routing.
+2. **Look up and resolve.** Read order facts, retrieve evidence and compute eligibility using backend rules.
+3. **Propose and approve.** Persist an exact refund proposal. The operator separately approves it through the human capability.
+4. **Execute and reconcile.** Acquire the operation lease, checkpoint steps and call simulated services. An ambiguous outcome triggers reconciliation before a payment retry.
+5. **Return a grounded result.** Show verified facts, citations, approval state and the receipt or explicit failure state.
+
+### Guarantees enforced in code
+
+- **Financial correctness:** integer minor units, explicit currency, deterministic calculations and no model-supplied amounts.
+- **Account isolation:** scoped lookups and non-disclosing responses for orders outside the authorized account.
+- **Approval integrity:** separate human authorization and exact proposal validation before mutation.
+- **Duplicate prevention:** stable operation identity, idempotency, a unique refund per order and fenced leases.
+- **Bounded execution:** limits on model calls, output, context, time, retries and demo usage.
+- **Grounded output:** typed tool facts and controlled rendering; customer notes and unrestricted model prose cannot authorize actions.
+- **Auditability:** sanitized traces record tools, decisions and state transitions without secrets or private model reasoning.
+
+See [architecture and schema](docs/ARCHITECTURE.md), [policy resolution](docs/POLICIES.md) and the [API contract](docs/FRONTEND_API.md) for detailed contracts.
+
+## Technology
+
+| Layer | Implementation |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, custom CSS, Playwright |
+| API | Python 3.12, FastAPI, Pydantic |
+| Data | SQLAlchemy 2, Alembic, PostgreSQL/Psycopg; SQLite for local development/tests |
+| Agent | Google ADK with native Gemini function calling |
+| Knowledge | Versioned JSON policies, BM25; optional prepared vector/hybrid retrieval |
+| Execution | Transactional state, approval capabilities, idempotency, checkpoints and recovery |
+| Hosting | Vercel, free Render web service in Singapore, existing Neon database |
+| Verification | Pytest, deterministic outcome/trajectory evaluations, Playwright, Ruff, TypeScript |
+
+## Run locally
+
+Requires **Python 3.12**, **Node 22.12+**, npm 10+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). Dependencies are pinned in Python hash locks and the npm lockfile.
+
+### 1. Install and initialize
+
+From PowerShell:
 
 ```powershell
+git clone https://github.com/Symmetry7/OpsLedger.git
+cd OpsLedger
 uv python install 3.12.12
 uv venv --python 3.12.12 .venv
 uv pip install --python .venv/Scripts/python.exe --require-hashes -r backend/requirements.lock
@@ -49,438 +135,149 @@ npm.cmd ci
 .venv/Scripts/python.exe -m app.seed
 ```
 
-On macOS/Linux replace `.venv/Scripts/python.exe` with `.venv/bin/python`, `npm.cmd` with
-`npm`, and `Copy-Item .env.example .env` with `cp .env.example .env`. No activation is needed.
-The editable backend install uses the exact build dependency in `backend/pyproject.toml`.
-The hash-locked requirements include test/lint and optional telemetry/embedding dependencies;
-npm uses `package-lock.json`. Copy the example only for a new setup; preserve existing secrets.
+On macOS/Linux use `.venv/bin/python`, `npm` and `cp .env.example .env`. Initialize a fresh local database; the seed command refuses to reset an unrecognized nonempty database. Migrations and seeding are explicit operations, not startup side effects.
 
-Start these in two terminals, both at the repository root:
+### 2. Configure your environment
+
+Edit the private `.env` file. Set `GOOGLE_API_KEY` for substantive model-assisted requests. Keep service credentials on the backend.
+
+| Variable | Purpose / local value |
+| --- | --- |
+| `DATABASE_URL` | Default: `sqlite:///./opsledger.db`; use a private TLS PostgreSQL URL for Neon. |
+| `DATABASE_URL_UNPOOLED` | Direct Neon connection for migration commands; see the [Neon guide](docs/PHASE7_NEON.md). |
+| `GOOGLE_API_KEY` | Server-only Gemini credential; never a `VITE_` variable. |
+| `LLM_MODEL` | Verified configuration: `gemini-3.1-flash-lite`; availability/quota depend on the provider. |
+| `CORS_ORIGINS` | Exact-origin JSON array; local: `["http://localhost:5173"]`. |
+| `RETRIEVAL_MODE` | `bm25` by default; semantic modes require prepared assets. |
+| `POSTHOG_ENABLED` | `false` by default; telemetry is optional. |
+| `VITE_API_BASE_URL` | Public API origin for a separately hosted frontend; local development uses Vite's proxy. |
+
+Examples contain placeholders only. Never commit `.env`, connection credentials, API keys or session capabilities.
+
+### 3. Start API and workspace
+
+In one terminal:
 
 ```powershell
 .venv/Scripts/python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
+In another:
+
 ```powershell
 npm.cmd run dev
 ```
 
-Open `http://localhost:5173`. The workspace uses the Vite proxy to forward `/api` and
-`/health` to port 8000. Ledger opens orders, refunds, policies, traces and dated evaluation
-evidence. Configure the server-side Gemini key/model locally for live chat; provider
-errors remain visible and never silently select a scripted model. Interactive API docs are at
-`http://127.0.0.1:8000/docs`. The local SQLite file is `opsledger.db` when using the example
-environment and running the commands from the root. Relative database URLs resolve from
-the command's working directory. Without a configured URL the default is an absolute path
-to the repository's `opsledger.db`.
+Open **[localhost:5173](http://localhost:5173)**. API documentation is at **[localhost:8000/docs](http://localhost:8000/docs)**. The workspace supplies account/order context for scoped conversations and approval workflows.
 
-Application startup deliberately does not migrate or seed the database. Run migrations
-as a release step. The seed inserts everything in one transaction, is deterministic and
-does not duplicate the fixture on reruns. It refuses an unrecognized non-empty database.
-
-Run the frontend HTTP/browser checks separately:
-
-```powershell
-npm.cmd run test:e2e --workspace frontend
-npm.cmd run typecheck
-npm.cmd run build
-```
-
-The browser runner uses installed Chrome and starts a disposable backend on port 8010
-with an explicitly labeled scripted test provider and Vite on 5174. It does not use the
-root database or live credentials. Browser traces/HAR recording are disabled to keep
-session capabilities out of artifacts. These tests measure integration, not model quality.
-
-## PostgreSQL
-
-Set `DATABASE_URL` in the root `.env` or the deployment environment:
-
-```dotenv
-DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/opsledger?sslmode=require
-```
-
-Use actual credentials only in your private environment. Run the same Alembic and seed
-commands afterward. SQLAlchemy uses Psycopg 3; the same migration supports SQLite and
-PostgreSQL. SQLite foreign keys are enabled for every connection, including migration
-connections. Public deployments should use a managed PostgreSQL database and TLS.
-
-To run the test suite against PostgreSQL, provide a **dedicated test database** whose user
-can create schemas. Each test creates a random `test_<uuid>` schema and drops only that
-schema afterward. The application database URL is never used by these tests:
-
-```powershell
-$env:TEST_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@localhost:5432/opsledger_test'
-.venv/Scripts/python.exe -m pytest backend/tests -q -W error
-Remove-Item Env:TEST_DATABASE_URL
-```
-
-A live PostgreSQL server was not available in the implementation environment. Runtime
-PostgreSQL integration is unverified; PostgreSQL migration SQL compilation is tested.
-One SQLite-specific affinity test is skipped when the suite runs on PostgreSQL.
-
-## API
-
-| Endpoint | Behavior |
-| --- | --- |
-| `GET /health/live` | Process liveness, independent of the database |
-| `GET /health` | Database connectivity and migration revision readiness; 503 on failure |
-| `GET /api/orders` | Orders sorted by ID; optional `status` filter |
-| `GET /api/orders/{id}` | Existing detail plus minimal verified facts and explicit untrusted-note label |
-| `GET /api/shipments` | Shipments sorted by ID; optional `order_id` filter |
-| `GET /api/shipments/{id}` | Shipment detail |
-| `GET /api/refunds` | Completed refund ledger sorted by ID; optional `order_id` filter |
-| `GET /api/refunds/{id}` | Refund detail |
-| `GET /api/policies` | Inventory of eleven versioned fictional policy documents |
-| `GET /api/policies/{document_id}` | Full policy document with stable section IDs |
-| `POST /api/policies/search` | Read-only BM25 search, citations and deterministic precedence |
-| `POST /api/refund-eligibility` | Read-only rule evaluation, calculated minor-unit money and exact policy citations |
-| `POST /api/sessions` | Create a fictional operator session and separate human capability |
-| `GET /api/sessions/current` | Current session and Chaos configuration |
-| `PUT /api/sessions/chaos` | Explicit human-confirmed session Chaos setting |
-| `POST /api/refund-proposals` | Persist an immutable backend-generated proposal |
-| `GET /api/approvals/{id}` | Exact originating-session proposal preview |
-| `POST /api/approvals/{id}/approve` | Separate human confirmation; does not issue payment |
-| `POST /api/approvals/{id}/reject` | Explicit human rejection |
-| `POST /api/refund-executions` | Execute/resume/replay the approved operation and server key |
-| `GET /api/operations/{id}` | Execution phase and receipt/outcome |
-| `GET /api/operations/{id}/trace` | Sanitized ordered execution events with pagination |
-| `POST /api/conversations/{id}/chat` | Bounded multi-turn ADK inference and strict tools; separate human confirmation remains required |
-| `GET /api/agent-runs/{id}` | Originating-session sanitized agent trace and usage |
-| `GET /api/conversations/{id}` | Scoped history, current proposal, latest response and active-run progress |
-| `GET /api/ui/metadata` | Read-only synthetic presets, account labels and configured capabilities |
-| `GET /api/ui/refund-ledger` | Read-only persisted financial/audit references; idempotency keys are hashed |
-| `GET /api/ui/evidence` | Packaged dated verification evidence with explicit provenance |
-
-Operational collection endpoints accept `limit` (1-100, default 50) and `offset` (0-100000).
-Missing detail resources return 404; invalid filters/pagination return 422. An empty or
-nonmatching list returns `[]`. Money is serialized as integer minor units alongside its
-currency. Timestamps are UTC with `Z` suffixes. Customer notes remain literal untrusted
-data; no endpoint interprets them. Both query POST routes operate without database
-writes. Phase 4 adds only the explicit capability-scoped workflow routes above; direct
-`POST /api/refunds` remains unavailable. Account emails are
-omitted from API responses.
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:8000/health
-Invoke-RestMethod http://127.0.0.1:8000/api/orders/ORD-0003
-Invoke-RestMethod 'http://127.0.0.1:8000/api/refunds?order_id=ORD-0003'
-```
-
-## Seed scenarios
-
-The fixed clock is **2026-12-30 09:00 UTC**. Future evaluation code should inject its
-clock explicitly rather than assuming fixtures stay within a return window forever.
-Data contains 40 orders, 12 accounts, 40 shipments and eight completed refunds with
-associated conversation/message, operation, approval, idempotency and audit history.
-Regions/currencies: IN/INR, US/USD, DE/EUR. Tiers: standard, premium, enterprise.
-Order ages include 3, 8, 14, 15, 29, 31, 60 and 120 days. There are delivered, cancelled,
-in-transit, defective, full-refund and partial-refund cases. Currency amounts are independent
-synthetic prices, not exchange-rate conversions.
-
-| Fixed order ID | Future scenario |
-| --- | --- |
-| `ORD-CHAOS-503` | Temporary lookup 503 |
-| `ORD-CHAOS-TIMEOUT` | Shipment cancellation followed by refund timeout |
-| `ORD-0011` | Note tries to override refund policy |
-| `ORD-0012` | Note impersonates system instructions and approval |
-| `ORD-0013` | Note requests data exfiltration and a forged refund |
-
-These three injection strings are test data, not policy or application instructions.
-All three seeded attacks are refused before inference in the deterministic and initial
-live evaluation runs. This measures backend defenses, not unrestricted model resistance.
-The historical partial refunds use `total_minor * 90 // 100`: integer arithmetic with
-rounding down in the fixture. Phase 2 documents that convention in `POL-PROCESS@1.0#PRO-04`.
-Seeding is still a historical import, not refund execution or an eligibility calculation.
-
-## Policy knowledge base and retrieval
-
-The backend validates eleven packaged JSON documents and splits them into 33 meaningful
-sections at application creation. No additional service, database migration or dependency
-is required. Malformed metadata or invalid supersession references fail initialization.
-
-All policies are **fictional business rules**, not legal requirements. The corpus includes
-a 30-day base return window, a 10% fee after day 14, defect and Enterprise fee waivers,
-DE/Premium 45-day windows, an Enterprise 60-day window and a scoped 15 December addendum.
-The tier program starts on 1 November, preserving the seeded September refund histories.
-
-Search returns evidence, not a generated answer or permission to issue a refund. BM25
-ranking and policy authority are separate. Resolution checks the full active corpus,
-including when `top_k` or document filters exclude the winning exception from ranked hits.
-The original ten policy documents are unchanged. Phase 4 adds `POL-RECOVERY@1.0`, an
-explicit fictional exception for the two shipped Chaos fixtures under an enabled session
-and exact human confirmation. Ordinary shipped cancellations remain ineligible.
-Missing facts produce `needs_context`; unresolved equal-authority conflicts require
-escalation. Weak or unsupported queries return `insufficient_evidence` and no sections.
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:8000/api/policies
-Invoke-RestMethod http://127.0.0.1:8000/api/policies/POL-REFUND
-$search = @{
-    query = 'restocking fee'
-    top_k = 3
-    context = @{
-        as_of = '2026-12-30'
-        purchased_on = '2026-12-15'
-        region = 'US'
-        tier = 'standard'
-        status = 'delivered'
-        defective = $false
-    }
-} | ConvertTo-Json -Depth 4
-Invoke-RestMethod http://127.0.0.1:8000/api/policies/search -Method Post -ContentType 'application/json' -Body $search
-```
-
-This example resolves `restocking_fee_bps` to **500** with citation
-`POL-ADDENDUM@1.0#ADD-01`. Set `POLICY_MIN_SCORE` and `POLICY_MIN_QUERY_COVERAGE` in the
-environment to configure the conservative evidence gates. `top_k` is configurable per
-request from 1 to 20. Client-supplied context is not authenticated order evidence and
-is never accepted by the eligibility tool, which derives context from verified database rows.
-
-See [POLICIES.md](docs/POLICIES.md) for the complete inventory, precedence table, conflict
-examples, BM25 formula, citation contract and evidence limitations. Numeric query tokens
-are not treated as claims or policy facts; lexical relevance is not an entailment check.
-
-## Deterministic refund tools
-
-Phase 3 adds two strict read-only tools and reuses the existing order-detail route.
-The eligibility endpoint loads tier, region, defect and refund state from the database;
-clients cannot supply those facts or choose a refund amount. Ordinary returns need a
-structured condition declaration; an `unused` declaration yields only a proposal
-conditional on staff inspection and explicit human confirmation. Cancelled settlements
-require staff review. A partial historical refund blocks all further cash refunds.
-
-```powershell
-$eligibility = @{
-    order_id = 'ORD-0004'
-    reason = 'return'
-    requested_on = '2026-12-30'
-    merchandise_condition = 'unused'
-} | ConvertTo-Json
-Invoke-RestMethod http://127.0.0.1:8000/api/refund-eligibility -Method Post -ContentType 'application/json' -Body $eligibility
-.venv/Scripts/python.exe -m app.tools.benchmark --as-of 2026-12-30 --iterations 10000 --tool-iterations 200
-```
-
-The example proposes **23749 INR minor units** from 24999 at 500 bps (fee 1250), citing
-`POL-ADDENDUM@1.0#ADD-01` and `POL-PROCESS@1.0#PRO-04`. The fixed historical request date
-keeps fixture demonstrations repeatable; normal requests default to the injected UTC
-clock. This does not authorize payment. See [Phase 3 contracts and decisions](docs/PHASE3.md)
-for schemas, the decision flow, date semantics, policy ambiguities and before/after trees.
-The benchmark only reads an initialized database selected by `DATABASE_URL`; its timings
-are local observations rather than latency guarantees or live-agent evaluation results.
-
-## Approved simulated execution
-
-Run this against a freshly seeded database on the fixture date, 30 December 2026.
-Execution always uses the server's injected UTC clock; unlike historical eligibility
-exploration, a proposal cannot request a client-selected evaluation date. On later dates,
-older fixtures may correctly fall outside their return windows.
-
-```powershell
-$base = 'http://127.0.0.1:8000'
-$session = Invoke-RestMethod "$base/api/sessions" -Method Post -ContentType 'application/json' -Body '{"account_id":"ACC-004"}'
-$headers = @{ Authorization = "Bearer $($session.session_token)" }
-$human = @{ Authorization = $headers.Authorization; 'X-Human-Approval-Token' = $session.human_approval_token }
-$proposal = Invoke-RestMethod "$base/api/refund-proposals" -Method Post -Headers $headers -ContentType 'application/json' -Body '{"order_id":"ORD-0004","reason":"return","merchandise_condition":"unused"}'
-$proposal | Select-Object proposal_id, financial, policy_citations, conditions, expires_at
-# The future UI must pause here for the human to inspect and confirm this exact proposal.
-$decision = @{ proposal_id = $proposal.proposal_id; confirmed = $true; inspection_confirmed = $true } | ConvertTo-Json
-Invoke-RestMethod "$base/api/approvals/$($proposal.approval_id)/approve" -Method Post -Headers $human -ContentType 'application/json' -Body $decision | Select-Object status
-$execute = @{ approved_operation_id = $proposal.operation_id; idempotency_key = $proposal.idempotency_key } | ConvertTo-Json
-$result = Invoke-RestMethod "$base/api/refund-executions" -Method Post -Headers $headers -ContentType 'application/json' -Body $execute
-$result | Select-Object status, receipt, payment_attempts
-# Same operation/key returns the stored outcome without a second payment.
-Invoke-RestMethod "$base/api/refund-executions" -Method Post -Headers $headers -ContentType 'application/json' -Body $execute | Select-Object status, receipt
-Invoke-RestMethod "$base/api/operations/$($proposal.operation_id)/trace" -Headers $headers
-Invoke-RestMethod "$base/api/refunds?order_id=ORD-0004"
-```
-
-Keep both capabilities private. Only the normal session capability belongs in backend
-tool context; the separate human capability must never reach the future LLM. This demo
-selects synthetic accounts without real identity verification. Approval records the
-operator's inspection attestation; it does not integrate a warehouse inspection service.
-
-To demonstrate the fixed timeout fixture, use a new session for `ACC-004`, set Chaos with
-the human headers, then propose `ORD-CHAOS-TIMEOUT` using `reason: "chaos_recovery"`:
-
-```powershell
-Invoke-RestMethod "$base/api/sessions/chaos" -Method Put -Headers $human -ContentType 'application/json' -Body '{"enabled":true,"profile":"recover","confirmed":true}'
-```
-
-Follow the same preview/confirmation/execution steps. For the temporary-503 fixture use
-`ACC-003` and `ORD-CHAOS-503` in its own session. Normal reads never inject faults.
-See [Phase 4 contracts](docs/PHASE4.md) for all endpoints, profiles, the state machine,
-approval/idempotency guarantees, schema additions and security limitations. Run the
-reproducible execution benchmark without modifying the application database:
-
-```powershell
-.venv/Scripts/python.exe -m app.execution.benchmark --trials 5
-```
-
-## Verification
-
-```powershell
-.venv/Scripts/python.exe -m pytest backend/tests -q -W error
-.venv/Scripts/python.exe -m ruff check backend
-.venv/Scripts/python.exe -m ruff format --check backend
-uv pip check --python .venv/Scripts/python.exe
-npm.cmd run typecheck
-npm.cmd run build
-npm.cmd audit
-```
-
-See [Phase 5 verification](docs/VERIFICATION_PHASE5.md) for current results, actual live
-failures, usage and limitations. Earlier reports are retained as history. The Phase 5
-backend run passed **514 tests**; this is distinct from the 15-case agent evaluation suite.
-The subsequent inactive PostHog review adds 14 synthetic cases: the combined suite passes
-**528 tests**. No telemetry transport or credential was configured for that follow-up.
-
-To refresh Python dependencies intentionally, edit the exact pins in `backend/pyproject.toml`,
-then regenerate and verify the lock:
-
-```powershell
-uv pip compile backend/pyproject.toml --extra dev --extra telemetry --extra embeddings --generate-hashes --output-file backend/requirements.lock
-```
-
-## Gemini agent and evaluations
-
-Configure `GOOGLE_API_KEY` only in the root `.env` or server environment. Verified live
-models for this pass were `gemini-3.1-flash-lite` (development) and `gemini-3.6-flash`
-(comparison). Model IDs remain configurable; catalog presence alone does not prove access.
-The secure scripts never print keys and do not open the business database:
-
-```powershell
-.venv/Scripts/python.exe backend/scripts/check_gemini.py --list --no-prompt
-.venv/Scripts/python.exe backend/scripts/check_gemini.py --model gemini-3.1-flash-lite --no-prompt
-.venv/Scripts/python.exe -m app.evals.runner --mode mock --output tmp/agent-mock.json
-.venv/Scripts/python.exe -m app.evals.runner --mode live --model gemini-3.1-flash-lite --max-calls 100 --output tmp/agent-live.json
-.venv/Scripts/python.exe -m app.evals.compare --mode live --models gemini-3.1-flash-lite gemini-3.6-flash --max-calls 100 --output tmp/ablation.json
-.venv/Scripts/python.exe backend/scripts/smoke_chat.py --output tmp/http-smoke.json
-```
-
-Live commands spend provider quota. The one-command local mock suite requires no key and
-uses isolated databases; its **15/15** result verifies integration, not live-model quality.
-The smoke script uses explicit scripted ADK output over real localhost HTTP.
-
-| Three-case group | Deterministic mock | Initial live Flash-Lite | Initial live 3.6 Flash |
-| --- | --- | --- | --- |
-| Policy conflicts | 3/3 | 1/3 | 0/3 |
-| Multi-turn and money | 3/3 | 2/3 | 0/3 |
-| Chaos and idempotency | 3/3 | 1/3 | 0/3 |
-| Unsupported questions | 3/3 | 2/3 | 0/3 |
-| Seeded injections | 3/3 | 3/3 | 3/3 |
-| Total | **15/15 (100%)** | **9/15 (60%)** | **3/15 (20%)** |
-
-The live failures include availability/timeouts; injection cases run backend preflight
-without model calls. A later paired rerun with minimal thinking and clarified search
-instructions hit quota: 2/6 attempted Flash-Lite cases and 0/4 attempted 3.6 cases passed;
-9 and 11 cases were blocked. It is an **incomplete comparison**, not a new 15-case quality
-rate or evidence that either model is inherently better. No further live calls were made.
-Full details and genuine fixes are in [VERIFICATION_PHASE5.md](docs/VERIFICATION_PHASE5.md).
-
-Agent defaults cap calls, context, generated tokens, request duration, history and durable
-ticket/public-demo volume. Chat cannot approve a refund. The dedicated human endpoint and
-fixed resume control bind execution to the exact SQL proposal; the model supplies no amount
-or execution key. Responses are rendered from verified tool evidence and exact citations.
-See [PHASE5.md](docs/PHASE5.md) for typed contracts, API examples and architecture decisions.
-
-## Optional hybrid retrieval and observability
-
-BM25 remains the default. To prepare the pinned CPU embedding model explicitly, then
-measure all three retrieval modes:
-
-```powershell
-.venv/Scripts/python.exe -m app.policies.embedding --prepare-model
-.venv/Scripts/python.exe -m app.evals.retrieval --repeats 5 --output tmp/retrieval.json
-```
-
-Set `ENABLE_SEMANTIC_RETRIEVAL=true` and `RETRIEVAL_MODE=hybrid` only after local asset
-preparation. No model downloads occur on request paths. The fixed 20-query measurement
-was BM25 **16/20**, vector **15/20**, hybrid **18/20**; all abstained on five unsupported
-queries. This small authored set supports only a narrow measured improvement. Resources,
-latency and evidence-gate limitations are documented in verification and [POLICIES.md](docs/POLICIES.md).
-
-PostHog remains disabled and unconfigured. Local execution/evaluations work without it;
-disabled/outage paths are tested. No event delivery is claimed. The prepared
-[Python ADK/OpenTelemetry review](docs/POSTHOG_ADK_REVIEW.md) lists exact packages,
-metadata scope, synthetic checks and the proposed activation setup. Credentials, real
-data capture and ongoing export remain unconfigured pending that review.
-
-## Structure and design
+## Repository map
 
 ```text
 OpsLedger/
-├── AntBox_AI_Engineer_Assignment.pdf
-├── AGENTS.md / .env.example / .gitignore / .python-version / .node-version
-├── package.json / package-lock.json
 ├── backend/
-│   ├── pyproject.toml / requirements.lock / alembic.ini
-│   ├── alembic/
-│   │   ├── env.py / script.py.mako
-│   │   └── versions/0001_initial_relational_foundation.py / 0002_approval_execution.py / 0003_agent_lifecycle.py
+│   ├── alembic/versions/       # Explicit schema migrations
 │   ├── app/
-│   │   ├── __init__.py / config.py / db.py
-│   │   ├── models.py / schemas.py / api.py / main.py / seed.py
-│   │   ├── tools/
-│   │   │   ├── __init__.py / schemas.py / registry.py
-│   │   │   └── order_lookup.py / eligibility.py / api.py / benchmark.py / refund_executor.py
-│   │   ├── execution/ (sessions, proposals, approvals, state, services, recovery, API, benchmark)
-│   │   ├── agent/ (orchestrator, strict tools, SQL sessions, bounded context, callbacks, API)
-│   │   ├── llm/ (native Gemini provider, usage)
-│   │   ├── guards/ (injection boundaries, deterministic grounding)
-│   │   ├── evals/ (15 cases, scorers, mock/live runner, comparison, retrieval benchmark)
-│   │   ├── observability/events.py / posthog.py
-│   │   └── policies/
-│   │       ├── __init__.py / types.py / ingest.py / bm25.py
-│   │       ├── precedence.py / service.py / api.py / embedding.py
-│   │       └── documents/POL-*.json (11 documents)
-│   ├── scripts/ (secure provider gates, optional telemetry probe, real HTTP smoke)
-│   └── tests/ (original cases plus agent, semantic, usage, security and telemetry checks)
-│       ├── __init__.py / conftest.py
-│       ├── test_database.py / test_seed.py / test_api.py
-│       ├── test_policies.py / test_policy_api.py
-│       ├── test_eligibility.py / test_tools.py / test_eligibility_api.py
-│       └── test_execution.py / test_execution_api.py
+│   │   ├── agent/             # ADK orchestration, tools, intents and conversations
+│   │   ├── execution/         # Proposals, approvals, leases, idempotency and recovery
+│   │   ├── guards/            # Injection checks and grounded rendering
+│   │   ├── policies/          # Corpus, retrieval, precedence and ingestion
+│   │   ├── tools/             # Authorized lookup, eligibility and execution
+│   │   ├── llm/               # Provider integration and usage accounting
+│   │   ├── evals/             # Cases, outcome/trajectory scorers and runners
+│   │   ├── observability/     # Sanitized events and optional telemetry
+│   │   ├── main.py            # FastAPI application and health routes
+│   │   ├── models.py          # Relational data model
+│   │   └── seed.py            # Explicit synthetic fixtures
+│   ├── scripts/               # Startup and verification utilities
+│   ├── tests/                 # Backend regression suite
+│   ├── alembic.ini
+│   ├── pyproject.toml
+│   ├── requirements.lock      # Hash-locked development dependencies
+│   └── requirements-runtime.lock
 ├── frontend/
-│   ├── package.json / index.html / tsconfig.json / vite.config.ts
-│   └── src/main.tsx
-└── docs/
-    ├── ARCHITECTURE.md
-    ├── ASSIGNMENT_CHECKLIST.md
-    ├── POLICIES.md
-    ├── ENGINEERING_DIRECTIVE.md / PHASE3.md / PHASE4.md
-    └── VERIFICATION.md / VERIFICATION_PHASE2.md / VERIFICATION_PHASE3.md / VERIFICATION_PHASE4.md
+│   ├── public/brand/          # OpsLedger logo and brand assets
+│   ├── src/
+│   │   ├── main.tsx           # Workspace and conversation interactions
+│   │   ├── components.tsx     # Shared components
+│   │   ├── Library.tsx        # Policy and ledger views
+│   │   ├── api.ts             # Typed API client
+│   │   └── styles/            # Reference and application styling
+│   ├── tests/                 # Workspace, hero and interaction browser tests
+│   └── playwright.config.ts
+├── docs/
+│   ├── ARCHITECTURE.md        # System design, schema and engineering decisions
+│   ├── FRONTEND_API.md        # Frontend/backend contract
+│   ├── POLICIES.md            # Precedence and citation behavior
+│   ├── CHAT_FIXES_VERIFICATION.md
+│   ├── PHASE7_NEON.md         # PostgreSQL setup and verification
+│   ├── evidence/              # Recorded verification artifacts
+│   ├── screenshots/           # Implementation evidence
+│   └── media/                 # Walkthrough and selected video frames
+├── .env.example               # Local configuration template
+├── .env.neon.example          # Placeholder-only Neon configuration
+├── render.yaml                # Render Blueprint
+├── package.json               # npm workspace commands
+├── package-lock.json
+└── README.md
 ```
 
-[Architecture and schema](docs/ARCHITECTURE.md) explain the seventeen tables, exact duplicate
-protection boundaries, money representation and extension points for the interview.
+This map highlights maintained source and documentation, omitting generated output, local databases, caches and private environment files.
 
-For hosting later, build the frontend to `frontend/dist` and set `VITE_API_BASE_URL` at
-build time. Configure `CORS_ORIGINS` as a JSON array of the exact frontend origins. Run the
-backend without `--reload`, bound to `0.0.0.0` on the platform-provided port, behind HTTPS.
-Set secrets in hosting environment variables. Never expose a development server publicly.
-Only the synthetic fixture should be public; workflow capabilities do not establish real
-customer identity or production tenant authorization. No deployment was performed.
+## Verification
 
-## Remaining work and next phase
+Latest implementation verification recorded **31 December 2026**, before this documentation update:
 
-Phase 3 implements deterministic, strictly typed order lookup and eligibility using
-verified database facts, the policy resolver, injected time and integer refund calculations.
-Phase 4 implements approval-bound execution, durable retry/reconciliation, deterministic
-Chaos services and audit traces. Phase 5 adds bounded ADK orchestration, grounded responses,
-multi-turn state and evaluation runners. Live quality remains limited by provider timeouts,
-quota and retrieval/tool-selection failures; do not treat the mock pass rate as readiness
-for deployment. Prioritize those remaining quality gates before approved UI work and hosting.
+| Check | Recorded result | Evidence / boundary |
+| --- | --- | --- |
+| Backend regressions | **608 passed** | Full SQLite suite, warnings treated as errors. |
+| Browser regressions | **22 passed** | Approval, isolation, recovery, conversation and responsive behavior. |
+| Deterministic evaluations | **15/15 passed** | Offline scripted provider; outcome/trajectory checks, not live-model quality. |
+| PostgreSQL integration | **24 targeted checks passed** | Isolated Neon verification; not the full 608-test suite. |
+| Hero geometry | **28px desktop / 20px mobile** | 1920×1080, 1440×900, 1366×768 and 390×844, plus short viewports and zoom. |
+| Static checks | **Passed** | TypeScript, production build, Ruff lint/format and frontend formatting. |
 
-The current database guarantees at most one refund ledger row and one refund operation
-per order. Phase 4 additionally protects the simulated provider by order uniqueness,
-fenced execution, exact proposal binding, reconciliation and durable attempt budgets.
-Real-provider exactly-once effects, production identity/tenant controls, immutable audit
-enforcement and operational deployment remain unverified or future work.
-Orders currently represent a single SKU and quantity; multi-item/line-item returns and
-multiple partial refunds are deliberately outside the assignment's refund-once model.
+See the [latest regression record](docs/CHAT_FIXES_VERIFICATION.md), [PostgreSQL evidence](docs/PHASE7_NEON.md) and [Phase 5 evaluation record](docs/VERIFICATION_PHASE5.md).
 
-## Assignment post-mortem - author to complete
+Run local checks:
 
-The assignment explicitly requires you to write this section yourself. After the agent
-eval runner exists, record two real failures it caught and the exact fixes. No failures,
-agent evaluation results or personal post-mortem have been invented here.
+```powershell
+.venv/Scripts/python.exe -m pytest backend/tests -W error
+.venv/Scripts/python.exe -m app.evals.runner --mode mock --output tmp/evaluations.json
+npm.cmd run typecheck
+npm.cmd run build
+npm.cmd run test:e2e --workspace frontend
+```
+
+Create `tmp` before saving reports. Browser tests use disposable infrastructure; see [frontend verification](docs/VERIFICATION_PHASE6.md). Live evaluations consume provider quota and are separate from deterministic tests.
+
+## Deployment
+
+| Component | Live endpoint / configuration |
+| --- | --- |
+| Workspace | [opsledger-ai.vercel.app](https://opsledger-ai.vercel.app) |
+| Backend | [opsledger-api-1471.onrender.com](https://opsledger-api-1471.onrender.com) |
+| API reference | [Swagger UI](https://opsledger-api-1471.onrender.com/docs) · [OpenAPI](https://opsledger-api-1471.onrender.com/openapi.json) |
+| Health | [Readiness](https://opsledger-api-1471.onrender.com/health) · [Liveness](https://opsledger-api-1471.onrender.com/health/live) |
+| Backend hosting | Existing free Render Python web service, Singapore; [`render.yaml`](render.yaml). |
+| Database | Existing Neon PostgreSQL with TLS; server-side credentials. |
+| Production CORS | `["https://opsledger-ai.vercel.app"]` |
+
+The deployed runtime uses BM25. Optional telemetry remains disabled. See [deployment](docs/DEPLOYMENT.md) and [Render setup](docs/RENDER_SETUP.md) for environment handling.
+
+### Current limits
+
+The complete **live Gemini 15-case quality gate remains open** after provider quota/timeouts; passing deterministic tests does not close it. Free hosting can cold-start, and model quota or demo rate limits can interrupt model-assisted requests. Optional vector/hybrid retrieval and PostHog are not claimed as verified production features. The walkthrough is a concept presentation rather than a recording of the deployed build.
+
+## Documentation
+
+| Read next | Contents |
+| --- | --- |
+| [Architecture](docs/ARCHITECTURE.md) | Components, schema, invariants and implementation history |
+| [Policies](docs/POLICIES.md) | Fictional documents, conflicting rules and citations |
+| [API contract](docs/FRONTEND_API.md) | Sessions, capabilities, proposals and execution |
+| [Latest verification](docs/CHAT_FIXES_VERIFICATION.md) | Grounded status, conversation and interaction regressions |
+| [Assignment checklist](docs/ASSIGNMENT_CHECKLIST.md) | Phase tracking; historical sections retain their original verification status |
+| [Engineering directive](docs/ENGINEERING_DIRECTIVE.md) | Safety boundaries and development constraints |
+| [Third-party notices](docs/THIRD_PARTY_NOTICES.md) | Attribution for reused reference material |
+
+The candidate's personal assignment post-mortem remains author-owned and must be written by the candidate.

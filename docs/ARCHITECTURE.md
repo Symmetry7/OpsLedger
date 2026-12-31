@@ -4,10 +4,12 @@
 
 ```mermaid
 flowchart LR
-    UI[React + TypeScript scaffold] -->|health GET; workflow UI deferred| API[FastAPI typed routes]
+    UI[React + TypeScript workspace on Vercel] -->|HTTPS workflows and read projections| API[FastAPI on Render]
+    API --> GUARD[Session authorization and injection checks]
+    GUARD --> AGENT[Bounded ADK agent and deterministic conversation routing]
+    AGENT --> TOOLS[Four registered agent tools]
     API --> S[SQLAlchemy session per request]
     API --> KB[BM25 retrieval and deterministic policy resolver]
-    API --> TOOLS[Three typed tools]
     API --> HUMAN[Separate human capability and exact proposal approval]
     TOOLS --> EXEC[Durable execution and reconciliation]
     HUMAN --> EXEC
@@ -19,10 +21,16 @@ flowchart LR
     E --> KB
     CORPUS[11 packaged fictional JSON policies; 33 sections] --> VALIDATE[Validate and section-split]
     VALIDATE --> KB
-    S --> DB[(PostgreSQL or SQLite)]
+    S --> DB[(Neon PostgreSQL; SQLite locally)]
     A[Alembic release step] --> DB
     SEED[Explicit synthetic seed CLI] --> DB
 ```
+
+The deployed workspace uses Vercel, a free Render web service in Singapore and the
+existing Neon database. Order-status and exact-match social replies have deterministic
+paths; substantive model-assisted requests use the bounded ADK workflow. The sections
+below include historical phase decisions and retain their original verification scope;
+the latest regression evidence is in [CHAT_FIXES_VERIFICATION.md](CHAT_FIXES_VERIFICATION.md).
 
 This is an npm-workspace monorepo with an independently packaged Python backend. There
 is no shared JavaScript/Python runtime or monorepo framework to maintain. Pydantic

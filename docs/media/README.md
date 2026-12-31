@@ -1,0 +1,9 @@
+# README media
+
+- `current-workspace.png`: actual deployed workspace captured during the verified hero-spacing checks on 2026-12-31, at 1440×900.
+- `opsledger-walkthrough.mp4`: 90-second, 1920×1080 derivative of the owner-provided `OpsLedger-Walkthrough-4K.mp4`. H.264/AAC with the supplied caption track and fast-start metadata. Original 4K file is unchanged and excluded from Git because it exceeds the normal 100 MB file limit.
+- `frames/*.jpg`: seven stills extracted from the supplied walkthrough; no generated product screens.
+
+The source video identifies itself as an animated interface concept with illustrative orders and no real payments. Its sample identities, order IDs and visual details differ from the deployed build. README captions preserve that distinction. Existing brand assets are referenced directly from `frontend/public/brand/`.
+
+Frame selection from the 90-second source (approximately): workspace 4.5s, order context 13.5s, policy evidence 22.5s, human approval 31.5s, order ledger 40.5s, payment recovery 58.5s and untrusted input 76.5s. Images are 1280×720 JPEGs. No new music or other audio was added.

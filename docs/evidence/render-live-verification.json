@@ -1,0 +1,114 @@
+{
+  "verified_at": "2026-12-31T07:38:46.182822+00:00",
+  "base_url": "https://opsledger-api-1471.onrender.com",
+  "cors_origin": "https://opsledger-ai.vercel.app",
+  "passed": true,
+  "checks": [
+    {
+      "path": "/health",
+      "status": 200,
+      "passed": true,
+      "elapsed_ms": 641,
+      "body": {
+        "status": "ok",
+        "database": "ok"
+      }
+    },
+    {
+      "path": "/health/live",
+      "status": 200,
+      "passed": true,
+      "elapsed_ms": 735
+    },
+    {
+      "path": "/api/orders?limit=100",
+      "status": 200,
+      "passed": true,
+      "elapsed_ms": 688,
+      "returned_rows": 40
+    },
+    {
+      "path": "/api/orders/ORD-0004",
+      "status": 200,
+      "passed": true,
+      "elapsed_ms": 563
+    },
+    {
+      "path": "/api/shipments?limit=100",
+      "status": 200,
+      "passed": true,
+      "elapsed_ms": 297,
+      "returned_rows": 40
+    },
+    {
+      "path": "/api/refunds?limit=100",
+      "status": 200,
+      "passed": true,
+      "elapsed_ms": 313,
+      "returned_rows": 8
+    },
+    {
+      "path": "/api/policies",
+      "status": 200,
+      "passed": true,
+      "elapsed_ms": 312,
+      "returned_rows": 11
+    },
+    {
+      "path": "/api/ui/metadata",
+      "status": 200,
+      "passed": true,
+      "elapsed_ms": 312,
+      "retrieval_modes": [
+        "bm25"
+      ],
+      "inference_source": "live"
+    },
+    {
+      "path": "/api/ui/refund-ledger",
+      "status": 200,
+      "passed": true,
+      "elapsed_ms": 375,
+      "returned_rows": 8
+    },
+    {
+      "path": "/api/ui/evidence",
+      "status": 200,
+      "passed": true,
+      "elapsed_ms": 375
+    },
+    {
+      "path": "/openapi.json",
+      "status": 200,
+      "passed": true,
+      "elapsed_ms": 1485,
+      "documented_paths": 28
+    },
+    {
+      "path": "/api/sessions/current",
+      "status": 401,
+      "passed": true,
+      "elapsed_ms": 328
+    },
+    {
+      "path": "/api/sessions",
+      "method": "OPTIONS",
+      "origin": "https://opsledger-ai.vercel.app",
+      "status": 200,
+      "allow_origin": "https://opsledger-ai.vercel.app",
+      "passed": true,
+      "elapsed_ms": 375
+    },
+    {
+      "path": "/api/sessions",
+      "method": "OPTIONS",
+      "origin": "https://opsledger.vercel.app",
+      "status": 400,
+      "allow_origin": null,
+      "passed": true,
+      "elapsed_ms": 375
+    }
+  ],
+  "database_writes": 0,
+  "inference_calls": 0
+}
