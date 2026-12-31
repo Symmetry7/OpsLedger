@@ -1,3 +1,4 @@
+import { startOrb } from "./orb";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   api,
@@ -241,111 +242,57 @@ export function TraceTimeline({ trace }: { trace: Trace | null }) {
 }
 
 export function Orb({ dim }: { dim: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current!,
-      context = canvas.getContext("2d");
-    if (!context) return;
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0,
-      stopped = false;
-    function draw(now: number) {
-      if (stopped || !context) return;
-      const c = context,
-        size = 400,
-        radius = 153;
-      canvas.width = size * 2;
-      canvas.height = size * 2;
-      c.scale(2, 2);
-      c.clearRect(0, 0, size, size);
-      c.translate(size / 2, size / 2);
-      const shade = c.createRadialGradient(-25, -35, 3, 0, 0, radius);
-      shade.addColorStop(0, "#07112a");
-      shade.addColorStop(0.7, "#020715");
-      shade.addColorStop(1, "#071535");
-      c.fillStyle = shade;
-      c.beginPath();
-      c.arc(0, 0, radius, 0, Math.PI * 2);
-      c.fill();
-      const angle = media.matches || dim ? 0.28 : now / 20000;
-      for (let ribbon = 0; ribbon < 2; ribbon++) {
-        let prior: number[] | null = null;
-        for (let step = 0; step <= 250; step++) {
-          const t = (step / 250) * Math.PI * 2,
-            a = angle + ribbon * 1.7;
-          const x = radius * Math.cos(t),
-            y0 = radius * Math.sin(t) * 0.4,
-            z0 = radius * Math.sin(t) * 0.91;
-          const y = y0 * Math.cos(a) - z0 * Math.sin(a),
-            z = y0 * Math.sin(a) + z0 * Math.cos(a);
-          const xx = x * Math.cos(0.65 + ribbon) - y * Math.sin(0.65 + ribbon),
-            yy = x * Math.sin(0.65 + ribbon) + y * Math.cos(0.65 + ribbon);
-          if (prior) {
-            const depth = (z / radius + 1) / 2;
-            c.beginPath();
-            c.moveTo(prior[0], prior[1]);
-            c.lineTo(xx, yy);
-            c.strokeStyle = `rgba(${80 + Math.round(depth * 110)},${120 + Math.round(depth * 95)},255,${0.08 + depth * 0.86})`;
-            c.lineWidth = 1 + depth * 4;
-            c.shadowColor = "#176dff";
-            c.shadowBlur = 5 + depth * 20;
-            c.stroke();
-          }
-          prior = [xx, yy];
-        }
-      }
-      c.shadowBlur = 14;
-      c.shadowColor = "#2860ff";
-      const rim = c.createLinearGradient(-90, -100, 80, 130);
-      rim.addColorStop(0, "#4977c1");
-      rim.addColorStop(0.35, "#0e2047");
-      rim.addColorStop(0.75, "#172655");
-      rim.addColorStop(1, "#a6ceff");
-      c.strokeStyle = rim;
-      c.lineWidth = 0.85;
-      c.beginPath();
-      c.arc(0, 0, radius, 0, Math.PI * 2);
-      c.stroke();
-      if (!media.matches && !dim && !document.hidden)
-        frame = requestAnimationFrame(draw);
-    }
-    const restart = () => {
-      cancelAnimationFrame(frame);
-      draw(performance.now());
-    };
-    restart();
-    media.addEventListener("change", restart);
-    document.addEventListener("visibilitychange", restart);
-    return () => {
-      stopped = true;
-      cancelAnimationFrame(frame);
-      media.removeEventListener("change", restart);
-      document.removeEventListener("visibilitychange", restart);
-    };
-  }, [dim]);
+  const ref = useRef<HTMLCanvasElement>(null),
+    id = useId();
+  useEffect(() => startOrb(ref.current!, dim), [dim]);
   return (
     <div className="ops-orb" aria-hidden="true">
       <svg className="ops-orb-fallback" viewBox="0 0 400 400">
-        <circle cx="200" cy="200" r="131" fill="#020817" stroke="#5593eb" />
-        <ellipse
+        <defs>
+          <radialGradient id={`${id}-body`} cx="28%" cy="24%" r="80%">
+            <stop stopColor="#0b1a45" />
+            <stop offset="0.5" stopColor="#020817" />
+            <stop offset="1" stopColor="#02040d" />
+          </radialGradient>
+          <linearGradient id={`${id}-silk`} x1="0" y1="1" x2="1" y2="0">
+            <stop stopColor="#244eaa" stopOpacity="0.08" />
+            <stop offset="0.5" stopColor="#386ae2" stopOpacity="0.65" />
+            <stop offset="1" stopColor="#b5d9ff" stopOpacity="0.2" />
+          </linearGradient>
+          <linearGradient id={`${id}-rim`} x1="0" y1="0" x2="1" y2="1">
+            <stop stopColor="#e0f2ff" />
+            <stop offset="0.4" stopColor="#4b7dc9" stopOpacity="0.5" />
+            <stop offset="1" stopColor="#163064" stopOpacity="0.12" />
+          </linearGradient>
+          <clipPath id={`${id}-clip`}>
+            <circle cx="200" cy="200" r="161" />
+          </clipPath>
+        </defs>
+        <circle cx="200" cy="200" r="161" fill={`url(#${id}-body)`} />
+        <g clipPath={`url(#${id}-clip)`}>
+          <path
+            d="M42 248C149 252 280 175 350 109L364 151C283 236 138 299 49 290Z"
+            fill={`url(#${id}-silk)`}
+          />
+          <path
+            d="M52 115C137 58 294 97 360 241L353 276C274 119 140 80 47 154Z"
+            fill={`url(#${id}-silk)`}
+          />
+          <path
+            d="M49 290C138 299 283 236 364 151M52 115C137 58 294 97 360 241"
+            fill="none"
+            stroke="#afd6ff"
+            strokeOpacity="0.8"
+            strokeWidth="1.1"
+          />
+        </g>
+        <circle
           cx="200"
           cy="200"
-          rx="131"
-          ry="48"
-          transform="rotate(38 200 200)"
+          r="161"
           fill="none"
-          stroke="#5aa2ea"
-          strokeWidth="3"
-        />
-        <ellipse
-          cx="200"
-          cy="200"
-          rx="131"
-          ry="48"
-          transform="rotate(-60 200 200)"
-          fill="none"
-          stroke="#377eea"
-          strokeWidth="3"
+          stroke={`url(#${id}-rim)`}
+          strokeWidth="1.1"
         />
       </svg>
       <canvas ref={ref} />

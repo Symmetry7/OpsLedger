@@ -1,0 +1,266 @@
+{
+  "date": "2026-12-31",
+  "full_browser_suite": {
+    "stats": {
+      "startTime": "2026-12-31T17:01:18.670Z",
+      "duration": 77062.151,
+      "expected": 31,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "cases": [
+      {
+        "name": "hero flow survives zoom reflow and remains vertically scrollable",
+        "status": "passed"
+      },
+      {
+        "name": "hero flow at 1920x1080",
+        "status": "passed"
+      },
+      {
+        "name": "hero flow at 1440x900",
+        "status": "passed"
+      },
+      {
+        "name": "hero flow at 1366x768",
+        "status": "passed"
+      },
+      {
+        "name": "hero flow at 390x844",
+        "status": "passed"
+      },
+      {
+        "name": "hero flow at 1440x500",
+        "status": "passed"
+      },
+      {
+        "name": "hero flow at 780x422",
+        "status": "passed"
+      },
+      {
+        "name": "hero flow at 390x400",
+        "status": "passed"
+      },
+      {
+        "name": "small talk remains complete, reloadable and separate from financial actions",
+        "status": "passed"
+      },
+      {
+        "name": "thinking indicator and complete response reveal respect reduced motion",
+        "status": "passed"
+      },
+      {
+        "name": "new messages follow the bottom but do not interrupt manual scroll",
+        "status": "passed"
+      },
+      {
+        "name": "orb animates without changing its drawing-buffer size",
+        "status": "passed"
+      },
+      {
+        "name": "reduced motion draws a static orb and responds to preference changes",
+        "status": "passed"
+      },
+      {
+        "name": "hidden-page visibility stops the decorative rendering loop",
+        "status": "passed"
+      },
+      {
+        "name": "SVG fallback remains visible when WebGL is unavailable",
+        "status": "passed"
+      },
+      {
+        "name": "lost WebGL context exposes the fallback and keeps the input usable",
+        "status": "passed"
+      },
+      {
+        "name": "startup quietly retries gateway and recovers without user input",
+        "status": "passed"
+      },
+      {
+        "name": "startup quietly retries html and recovers without user input",
+        "status": "passed"
+      },
+      {
+        "name": "non-transient startup error remains visible with a manual retry",
+        "status": "passed"
+      },
+      {
+        "name": "a persistent outage has a bounded wait and still offers manual recovery",
+        "status": "passed"
+      },
+      {
+        "name": "canonical desktop and mobile idle composition, assets and typography",
+        "status": "passed"
+      },
+      {
+        "name": "policy preset, exact source expansion, policy versions and real search",
+        "status": "passed"
+      },
+      {
+        "name": "multi-turn approval cancellation, exact money, duplicate-click prevention and reload",
+        "status": "passed"
+      },
+      {
+        "name": "lost execution response refreshes the committed receipt without another write",
+        "status": "passed"
+      },
+      {
+        "name": "pending proposal stays scoped and requires explicit rejection to change tickets",
+        "status": "passed"
+      },
+      {
+        "name": "mobile approval keeps actions reachable, focuses Cancel and supports Escape",
+        "status": "passed"
+      },
+      {
+        "name": "503 retry: visible Chaos toggle, real recovery and one receipt",
+        "status": "passed"
+      },
+      {
+        "name": "Refund timeout: visible Chaos toggle, real recovery and one receipt",
+        "status": "passed"
+      },
+      {
+        "name": "injection preset refuses untrusted notes without financial writes",
+        "status": "passed"
+      },
+      {
+        "name": "orders filters, missing evidence, analytics provenance and mobile views",
+        "status": "passed"
+      },
+      {
+        "name": "quota errors remain typed and do not trigger automatic retries",
+        "status": "passed"
+      }
+    ]
+  },
+  "final_resolution_recheck": {
+    "stats": {
+      "startTime": "2026-12-31T17:04:33.972Z",
+      "duration": 19150.737999999998,
+      "expected": 13,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "cases": [
+      {
+        "name": "hero flow survives zoom reflow and remains vertically scrollable",
+        "status": "passed"
+      },
+      {
+        "name": "hero flow at 1920x1080",
+        "status": "passed"
+      },
+      {
+        "name": "hero flow at 1440x900",
+        "status": "passed"
+      },
+      {
+        "name": "hero flow at 1366x768",
+        "status": "passed"
+      },
+      {
+        "name": "hero flow at 390x844",
+        "status": "passed"
+      },
+      {
+        "name": "hero flow at 1440x500",
+        "status": "passed"
+      },
+      {
+        "name": "hero flow at 780x422",
+        "status": "passed"
+      },
+      {
+        "name": "hero flow at 390x400",
+        "status": "passed"
+      },
+      {
+        "name": "orb animates without changing its drawing-buffer size",
+        "status": "passed"
+      },
+      {
+        "name": "reduced motion draws a static orb and responds to preference changes",
+        "status": "passed"
+      },
+      {
+        "name": "hidden-page visibility stops the decorative rendering loop",
+        "status": "passed"
+      },
+      {
+        "name": "SVG fallback remains visible when WebGL is unavailable",
+        "status": "passed"
+      },
+      {
+        "name": "lost WebGL context exposes the fallback and keeps the input usable",
+        "status": "passed"
+      }
+    ]
+  },
+  "geometry": [
+    {
+      "width": 2048,
+      "height": 1152,
+      "gap": 28,
+      "headingCenter": 1024,
+      "searchWidth": 560,
+      "searchHeight": 56,
+      "orbWidth": 391.671875,
+      "overflow": false
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "gap": 28,
+      "headingCenter": 960,
+      "searchWidth": 560,
+      "searchHeight": 56,
+      "orbWidth": 367.1875,
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "gap": 28,
+      "headingCenter": 720,
+      "searchWidth": 560,
+      "searchHeight": 56,
+      "orbWidth": 306,
+      "overflow": false
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "gap": 28,
+      "headingCenter": 683,
+      "searchWidth": 560,
+      "searchHeight": 56,
+      "orbWidth": 261.109375,
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "gap": 20,
+      "headingCenter": 195,
+      "searchWidth": 350,
+      "searchHeight": 56,
+      "orbWidth": 145,
+      "overflow": false
+    }
+  ],
+  "static_checks": [
+    "TypeScript passed",
+    "Vite production build passed",
+    "Prettier passed",
+    "git diff --check passed"
+  ],
+  "provider": "offline scripted test backend; disposable SQLite",
+  "limits": [
+    "No real mobile-device GPU profile",
+    "Understand-Anything graph is a pre-change baseline; CodeGraph was refreshed after integration"
+  ]
+}

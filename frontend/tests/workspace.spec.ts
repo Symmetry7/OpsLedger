@@ -27,6 +27,8 @@ async function openLedger(page: Page) {
     await page.getByRole("button", { name: "Ledger", exact: true }).click();
 }
 test.beforeEach(async ({ page, request }) => {
+  // Match the disposable backend's fixed execution clock; keep real timers/motion.
+  await page.clock.setFixedTime(new Date("2026-12-31T10:00:00Z"));
   const r = await request.post(`${backend}/__test/reset`);
   expect(r.ok()).toBeTruthy();
   await page.goto("/");

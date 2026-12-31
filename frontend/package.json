@@ -9,7 +9,7 @@
     "typecheck": "tsc -b",
     "preview": "vite preview --host 127.0.0.1",
     "test:e2e": "playwright test",
-    "format:check": "prettier --check src/*.tsx src/api.ts src/styles/opsledger.css tests/*.ts playwright.config.ts"
+    "format:check": "prettier --check src/*.tsx src/api.ts src/orb.ts src/styles/opsledger.css tests/*.ts playwright.config.ts"
   },
   "dependencies": {
     "react": "19.3.1",
