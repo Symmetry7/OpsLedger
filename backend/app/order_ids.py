@@ -5,12 +5,13 @@ Tools accept only canonical identifiers; malformed or multiple IDs never pick an
 """
 
 import re
+import unicodedata
 from dataclasses import dataclass
 
 CANONICAL_ORDER_ID = r"ORD-(?:[0-9]{4}|CHAOS-503|CHAOS-TIMEOUT)"
 CANONICAL = re.compile(CANONICAL_ORDER_ID)
 _CANDIDATE = re.compile(
-    r"(?<![\w-])ORD(?=[0-9\s-]|$)[ \t]*(?:-[ \t]*)?[^\s,?!;:()\[\]{}\"']*", re.I
+    r"(?<![\w-])ORD(?=[\d\s-]|$)[ \t]*(?:-[ \t]*)?[^\s,?!;:()\[\]{}“”‘’।«»\"']*", re.I
 )
 _NORMAL = re.compile(r"ORD[ \t]*(?:-[ \t]*)?([0-9]{4})", re.I)
 _CHAOS = re.compile(r"ORD-CHAOS-(503|TIMEOUT)", re.I)
@@ -29,6 +30,8 @@ def parse_order_reference(message: str) -> OrderReference:
 
     def replace(match):
         nonlocal invalid
+        if match.start() and unicodedata.category(message[match.start() - 1]).startswith("M"):
+            return match[0]
         # Sentence punctuation is not part of an identifier; suffix punctuation is.
         token = match[0].rstrip(".")
         normal, chaos = _NORMAL.fullmatch(token), _CHAOS.fullmatch(token)

@@ -3,21 +3,17 @@
 from fastapi.testclient import TestClient
 
 from app.agent.models import AgentState
-from app.evals.cases import eligibility, lookup
 from tests.test_agent_security import application, credentials, send
 from tests.test_order_status import business_snapshot
 
 
 def test_tracking_return_and_explanation_keep_sql_context(engine, session):
-    plans = [
-        [lookup("ORD-0004"), eligibility("ORD-0004")],
-        [lookup("ORD-0004"), ("explain_refund", {})],
-    ]
-    with TestClient(application(engine, plans)) as client:
+    with TestClient(application(engine, [])) as client:
         identity, headers = credentials(client)
         assert send(client, identity, headers, "Track ORD0004").json()["model_usage"] == []
-        proposal = send(client, identity, headers, "Can I return it? It is unused.").json()
-        assert proposal["status"] == "approval_required"
+        quote = send(client, identity, headers, "Can I return it? It is unused.").json()
+        assert quote["status"] == "answered"
+        assert quote["approval_proposal"] is None
         before = business_snapshot(engine)
         answer = send(client, identity, headers, "Why am I receiving less money?").json()
         assert answer["status"] == "answered"
@@ -28,7 +24,8 @@ def test_tracking_return_and_explanation_keep_sql_context(engine, session):
         assert business_snapshot(engine) == before
         session.expire_all()
         assert (
-            session.get(AgentState, identity["conversation_id"]).last_intent == "refund_eligibility"
+            session.get(AgentState, identity["conversation_id"]).pending["intent"]
+            == "refund_explanation"
         )
 
 

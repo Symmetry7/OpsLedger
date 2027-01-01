@@ -1,3 +1,72 @@
+## Part 1 — conversation, authorization and approval
+
+The starting checkout was at `3c1a91fdfe3ba5f4bb2b27a69fd8fc093f4a6b62` with the
+pgvector upgrade already present as local changes. The Part 1 branch records that
+dependency separately from the conversation changes.
+
+### Conversation contract
+
+The browser and Python share the examples in `backend/tests/order_id_contract.json`.
+Four ASCII digits with optional horizontal spacing or the ordinary hyphen normalize to
+`ORD-0000` form. The explicit Chaos IDs are valid. Equivalent mentions deduplicate.
+Malformed, multi-order and suffixed tokens require clarification. The Python parser
+runs before routing or reservation; recognizing an ID does not establish ownership.
+
+`POST /api/sessions/support` opens a support ticket with access to no orders.
+`POST /api/sessions/support/order` accepts a canonical ID and atomically selects its
+public synthetic account once. It requires the ticket capability and cannot move an
+already scoped ticket. The existing order tools check scoped ownership again. The
+synthetic ticket keeps its original conversation and capability when it first receives
+scope. Starting a different account requires a separate ticket and capabilities.
+The existing public synthetic catalog is the authority for that demo selection.
+
+Migration **0005**, parent **0004**, adds nullable `agent_states.pending`. The field
+holds the outstanding intent, language, condition, and relevant order ID for
+deterministic continuation. Completed runs record the assistant message sequence for
+citation restores. The conversation GET projects scoped product, shipment and refund
+facts without notes. Frontend refreshes use conversation and turn revisions to discard
+older results, and trace reads are optional. Approved unresolved refunds remain
+available for execution or reconciliation if a chat turn arrives. Inspection and the
+separate confirmation capability still gate money movement.
+
+### Before and after
+
+| Browser or API journey | Observed before | Part 1 result |
+| --- | --- | --- |
+| Public Chrome, `Track ORD0009` | HTTP 200 clarification, invalid-ID guidance, 815 ms | Disposable Chrome resolves `ORD-0009` directly and shows its recorded cancellation |
+| Public Chrome, `Track ORD-0004`, then return question | HTTP 200 for both turns at 818 ms and 3,117 ms, no proposal on this run | Disposable Chrome quotes INR 237.49 and INR 12.50 with inline policy citations. Explicit review opens approval |
+| Seeded backend, `Track ORD0009` then `Mera refund kab aayega?` | The timeline fell through to the provider and returned `provider_unavailable` in the offline reproduction | Reads the EUR 89.99 receipt without inference and leaves the bank-credit date unknown |
+| Seeded backend, return question followed by `ord 0004` | The unscoped support endpoint returned 404 | A single conversation keeps the question and unused condition through first order selection and a fresh GET |
+
+Public timing measures elapsed browser time through the chat response. The public
+reproduction created synthetic chat turns and did not approve or execute a refund.
+All financial verification uses disposable data and simulated services.
+
+### Verification
+
+- Checkout baseline: 85 focused tests passed. The two new seeded reproductions failed
+  before the patch. The mandatory 15-case evaluation remains part of the full suite.
+- Full SQLite suite: **713 passed, one PostgreSQL-only skip**. A final focused run
+  after authorization hardening and condition correction passed all **6** support tests.
+- Disposable Chrome: **80 of 82** passed on the broad run. The two failures were test
+  selectors/expectations for Ledger and the removal of raw notes from chat. Both
+  passed on the five-case rerun. The cross-runtime contract also passed the added
+  zero-width-character case. The browser uses fixed dates and a scripted provider.
+- Across 72 measured turns in the broad browser run, backend median and p95 were
+  **146.14 ms** and **247.47 ms**. Seventy-one turns reported no model usage. These
+  are disposable local measurements, separate from the public timings above.
+- Isolated Neon PostgreSQL: four support tests passed, covering migration 0005,
+  scoped history, pending approval expiration, and approved refund recovery. After
+  the seed gate was added, both first-contact tests passed on a fresh isolated schema.
+- TypeScript check, production Vite build and lint passed. Browser checks used no
+  production financial records. Neither search mode was changed.
+
+Deployment requires applying 0005 after the already existing 0004 migration and
+releasing the matching API and browser together. The public first-contact scope is
+for the synthetic seed catalog only. Existing hosted behavior, live inference
+quality and production configuration remain integration gates. The original
+fallback still depends on bounded model/tool interpretation for uncertain phrasing.
+
 # Intelligence, retrieval and Ledger upgrade — 2027-01-02
 
 Release candidate status: implemented locally; **production migration and deployment

@@ -72,8 +72,8 @@ def verify_database(value: str) -> dict:
         with engine.connect() as connection:
             connection.execute(text("SET TRANSACTION READ ONLY"))
             revision = connection.scalar(text("SELECT version_num FROM alembic_version"))
-            if revision != "0004":
-                return {"status": "blocked", "reason": "Expected migration revision 0004."}
+            if revision != "0005":
+                return {"status": "blocked", "reason": "Expected migration revision 0005."}
             seeded = connection.scalar(
                 text("SELECT count(*) FROM audit_events WHERE id = 'AUD-SEED-V1'")
             )

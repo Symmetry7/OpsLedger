@@ -5,13 +5,21 @@ from fastapi import APIRouter, Query, Request, Response
 from sqlalchemy import select
 
 from app.agent.models import AgentRun, AgentState
-from app.agent.schemas import AgentTrace, ChatInput, ChatResponse, ConversationView, HistoryMessage
+from app.agent.schemas import (
+    AgentTrace,
+    ChatInput,
+    ChatResponse,
+    ConversationView,
+    HistoryMessage,
+    SupportOrder,
+)
 from app.execution.api import Owner
 from app.execution.models import ExecutionState, RefundProposal
 from app.execution.proposals import proposal_view
 from app.execution.schemas import ExecutionError
-from app.execution.sessions import require_session
+from app.execution.sessions import SUPPORT_ACCOUNT, require_session
 from app.models import Conversation, Message, Operation
+from app.tools.order_lookup import facts_from_order, load_order
 
 router = APIRouter(prefix="/api", tags=["agent"])
 
@@ -67,9 +75,35 @@ def conversation(
             if state and state.lease_until and state.lease_until > runtime.now()
             else None
         )
+        order = load_order(db, row.order_id) if row.order_id else None
+        facts = facts_from_order(order) if order and order.account_id == row.account_id else None
+        source_rows = db.scalars(
+            select(AgentRun).where(
+                AgentRun.conversation_id == conversation_id,
+                AgentRun.response["message_sequence"]
+                .as_integer()
+                .in_([m.sequence for m in messages]),
+            )
+        )
+        sources = {
+            r.response["message_sequence"]: ChatResponse.model_validate_json(
+                json.dumps(r.response)
+            ).citations
+            for r in source_rows
+        }
         return ConversationView(
             conversation_id=row.id,
-            active_order_id=row.order_id,
+            active_order_id=facts.order_id if facts else None,
+            account_id=row.account_id if row.account_id != SUPPORT_ACCOUNT else None,
+            active_order=SupportOrder(
+                id=order.id,
+                product_name=order.product_name,
+                status=order.status,
+                shipments=facts.shipments,
+                refunds=facts.refunds,
+            )
+            if facts
+            else None,
             status=row.status,
             messages=tuple(
                 HistoryMessage(
@@ -78,6 +112,7 @@ def conversation(
                     role=m.role,
                     content=m.content,
                     created_at=m.created_at,
+                    citations=sources.get(m.sequence, ()),
                 )
                 for m in messages[:limit]
             ),

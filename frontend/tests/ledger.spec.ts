@@ -10,7 +10,10 @@ async function ledger(page: Page) {
 }
 test.beforeEach(async ({ page, request }) => {
   await page.clock.setFixedTime(new Date("2026-12-31T10:00:00Z"));
-  await request.post("http://127.0.0.1:8010/__test/reset");
+  await request.post(
+    (process.env.OPSLEDGER_TEST_API ?? "http://127.0.0.1:8010") +
+      "/__test/reset",
+  );
   await page.goto("/");
   await expect(
     page.getByRole("button", { name: "Policy conflict", exact: true }),
@@ -91,7 +94,7 @@ test("Switching a demo account requires a new explicitly confirmed session", asy
   const composer = page.getByLabel("Ask about an order, refund or policy", {
     exact: true,
   });
-  await composer.fill("Hi");
+  await composer.fill("Track ORD0004");
   await page.getByRole("button", { name: "Send ticket message" }).click();
   await expect(page.locator(".chat")).toHaveAttribute("aria-busy", "false");
   const original = await page.evaluate(

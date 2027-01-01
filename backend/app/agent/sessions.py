@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.agent.models import AgentQuota, AgentRun, AgentState
 from app.agent.schemas import ChatResponse
-from app.execution.models import RefundProposal
+from app.execution.models import ExecutionState, RefundProposal
 from app.execution.proposals import approval_for
 from app.execution.schemas import ExecutionError
 from app.execution.sessions import require_session
@@ -74,13 +74,26 @@ def change_request(db, state, request, now):
         conversation.order_id = order.id
 
 
-def reserve(runtime, settings, session_id, conversation_id, body, message, *, bind_order=True):
+def reserve(
+    runtime,
+    settings,
+    session_id,
+    conversation_id,
+    body,
+    message,
+    *,
+    bind_order=True,
+    deterministic=False,
+):
     now, token = runtime.now(), uuid4().hex
     digest = hashlib.sha256(
         json.dumps(body.model_dump(mode="json"), sort_keys=True).encode()
     ).hexdigest()
-    reserve_tokens = settings.agent_max_llm_calls * (
-        settings.agent_max_context_bytes + settings.agent_max_output_tokens + 2048
+    reserve_tokens = (
+        0
+        if deterministic
+        else settings.agent_max_llm_calls
+        * (settings.agent_max_context_bytes + settings.agent_max_output_tokens + 2048)
     )
     with runtime.factory.begin() as db:
         owner = require_session(db, session_id, now)
@@ -143,10 +156,23 @@ def reserve(runtime, settings, session_id, conversation_id, body, message, *, bi
             )
         if state.proposal_id and not body.resume_approved:
             proposal = db.get(RefundProposal, state.proposal_id)
-            if approval_for(db, proposal.operation_id).status == "approved":
-                # A normal chat turn may change intent. Only the explicit resume control
-                # preserves an approved proposal; it carries no new free-text request.
-                invalidate(db, state, now)
+            execution = db.get(ExecutionState, proposal.operation_id)
+            if approval_for(
+                db, proposal.operation_id
+            ).status == "approved" and execution.phase not in {
+                "succeeded",
+                "recovered",
+                "compensated",
+                "failed",
+                "escalated",
+            }:
+                # Keep the approved operation available to the existing execution
+                # and reconciliation endpoints if a response was lost.
+                raise ExecutionError(
+                    "approved_refund_unresolved",
+                    "Check the approved refund’s status before continuing this conversation.",
+                    409,
+                )
         reference = parse_order_reference(message)
         supplied = {reference.order_id} if reference.order_id else set()
         if reference.error == "ambiguous_order" and bind_order:
@@ -273,6 +299,7 @@ def finish(runtime, conversation_id, token, response, calls):
         estimate = known_sum("estimated_cost_usd", True)
         response = response.model_copy(
             update={
+                "message_sequence": sequence,
                 "ticket_usage": {
                     "requests": len(rows),
                     "charged_token_budget": sum(r.charged_tokens for r in rows),
@@ -289,7 +316,7 @@ def finish(runtime, conversation_id, token, response, calls):
                     "estimated_cost_per_resolved_ticket_usd": estimate
                     if response.status == "resolved"
                     else None,
-                }
+                },
             }
         )
         run.response = response.model_dump(mode="json")

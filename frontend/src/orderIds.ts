@@ -7,7 +7,7 @@ export function parseOrderReference(message: string): {
   const ids = new Set<string>();
   let invalid = false;
   const candidates = message.matchAll(
-    /(?<![\p{L}\p{N}_-])ORD(?=[0-9\s-]|$)[ \t]*(?:-[ \t]*)?[^\s,?!;:()\[\]{}"']*/giu,
+    /(?<![\p{L}\p{N}\p{M}_-])ORD(?=[\p{Nd}\s-]|$)[ \t]*(?:-[ \t]*)?[^\s,?!;:()\[\]{}“”‘’।«»"']*/giu,
   );
   for (const match of candidates) {
     const token = match[0].replace(/\.+$/, "");

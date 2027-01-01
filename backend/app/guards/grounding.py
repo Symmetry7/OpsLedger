@@ -58,29 +58,105 @@ def render_order_status(bridge):
             "I couldn't verify an order status. Please provide a valid order ID.",
             (),
         )
-    lines = [f"Order {facts.order_id} is {facts.status}."]
     language = getattr(bridge, "language", "en")
-    if language == "hinglish":
-        lines.insert(0, "Aapke order ka verified update yeh hai:")
-    elif language == "hi":
-        lines.insert(0, "आपके ऑर्डर की सत्यापित जानकारी:")
-    for shipment in facts.shipments:
-        lines.append(f"Shipment {shipment.shipment_id}: {shipment.status.replace('_', ' ')}.")
+    route = getattr(bridge, "order_intent", None)
+    if route in {"refund_status", "refund_timeline"}:
+        if facts.refunds:
+            refund = facts.refunds[-1]
+            amount = display_money(refund.amount_minor, refund.currency)
+            date = readable_date(refund.created_at)
+            return (
+                "answered",
+                {
+                    "hinglish": f"Aapka {amount} refund {date} ko record hua tha. "
+                    "Bank mein credit hone ki exact date abhi available nahi hai.",
+                    "hi": f"आपका {amount} का रिफंड {date} को दर्ज हुआ था। "
+                    "बैंक में पैसे आने की तारीख उपलब्ध नहीं है।",
+                }.get(
+                    language,
+                    f"Your {amount} refund was recorded on {date}. "
+                    "I couldn't verify when it will reach your bank.",
+                ),
+                (),
+            )
+        if facts.operations:
+            return (
+                "answered",
+                "There's a refund request for this order, but I can't confirm a payment. "
+                "Check the request in your refund details.",
+                (),
+            )
+        return (
+            "answered",
+            "There's no refund recorded for this order. I can check whether it?s eligible.",
+            (),
+        )
+    dates = {
+        label: timestamp
+        for shipment in facts.shipments
         for label, timestamp in (
             ("Shipped", shipment.shipped_at),
             ("Delivered", shipment.delivered_at),
             ("Cancelled", shipment.cancelled_at),
-        ):
-            if timestamp is not None:
-                lines.append(f"{label}: {timestamp.isoformat()}.")
-    if not facts.shipments:
-        lines.append("No verified shipment status is available.")
-    lines.append("An estimated delivery date is not available in the verified order records.")
+        )
+        if timestamp is not None
+    }
+    if route == "cancellation_status":
+        if facts.status != "cancelled":
+            return "answered", f"Order {facts.order_id} hasn't been cancelled.", ()
+        date = dates.get("Cancelled")
+        when = f" on {readable_date(date)}" if date else ""
+        return (
+            "answered",
+            {
+                "hinglish": f"Aapka order cancel ho gaya tha{when}. "
+                "Cancellation ka reason record mein nahi hai.",
+                "hi": "आपका ऑर्डर रद्द हो चुका है। रद्द होने का कारण उपलब्ध नहीं है।",
+            }.get(
+                language,
+                f"Your order was cancelled{when}. The reason isn't available. "
+                "Support can help check why.",
+            ),
+            (),
+        )
+    lines = [f"Order {facts.order_id} is {facts.status}."]
     if language == "hinglish":
-        lines.append("Delivery ki pakki tareekh record mein nahi hai; main andaaza nahi lagaunga.")
+        lines = [f"Aapke order {facts.order_id} ka status: {facts.status}."]
     elif language == "hi":
-        lines.append("रिकॉर्ड में अनुमानित डिलीवरी की तारीख उपलब्ध नहीं है।")
+        states = {
+            "delivered": "पहुँचा दिया गया है",
+            "shipped": "भेज दिया गया है",
+            "cancelled": "रद्द हो चुका है",
+        }
+        lines = [f"आपका ऑर्डर {facts.order_id} {states.get(facts.status, facts.status)}।"]
+    if dates:
+        lines.extend(
+            f"{label} on {readable_date(timestamp)}." for label, timestamp in dates.items()
+        )
+    if facts.status == "shipped":
+        lines.append("There's no estimated delivery date yet.")
     return "answered", " ".join(lines), ()
+
+
+def readable_date(value):
+    return f"{value.day} {value:%B %Y}"
+
+
+def display_money(minor, currency):
+    if minor is None:
+        return "an unverified amount"
+    # The order catalog currently uses INR, EUR and USD. Handle known ISO
+    # zero- and three-decimal currencies as well when rendering typed records.
+    digits = (
+        0
+        if currency in {"JPY", "KRW", "VND", "XAF", "XOF", "CLP"}
+        else 3
+        if currency in {"BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"}
+        else 2
+    )
+    whole, fraction = divmod(minor, 10**digits)
+    decimal = f".{fraction:0{digits}d}" if digits else ""
+    return f"{currency} {whole:,}{decimal}"
 
 
 def render(bridge):
@@ -94,6 +170,8 @@ def render(bridge):
             ),
             (),
         )
+    if getattr(bridge, "support_reply", None):
+        return "answered", bridge.support_reply, ()
     if getattr(bridge, "clarification", None):
         return "clarification", bridge.clarification, ()
     if getattr(bridge, "unsupported", False):
@@ -103,7 +181,7 @@ def render(bridge):
             "for that request.",
             (),
         )
-    if bridge.status_question:
+    if bridge.status_question or (getattr(bridge, "order_intent", None) and bridge.lookup_error):
         return render_order_status(bridge)
     if bridge.operation:
         result = bridge.operation
@@ -112,12 +190,10 @@ def render(bridge):
         suffix = " ".join(f"[{c.citation}]" for c in citations)
         if result.receipt:
             receipt = result.receipt
+            amount = display_money(receipt.amount_minor, receipt.currency)
             return (
                 "resolved",
-                (
-                    f"Refund recorded: {receipt.amount_minor} {receipt.currency} minor units. "
-                    f"Receipt: {receipt.refund_id}. {suffix}"
-                ),
+                (f"Your {amount} refund was recorded. Receipt: {receipt.refund_id}. {suffix}"),
                 citations,
             )
         status = (
@@ -132,39 +208,55 @@ def render(bridge):
         suffix = " ".join(f"[{c.citation}]" for c in citations)
         if bridge.proposal:
             money = bridge.proposal.financial
+            amount = display_money(money.eligible_refund_minor, money.currency)
+            fee = display_money(money.restocking_fee_minor, money.currency)
             text = (
-                f"Calculated refund: {money.eligible_refund_minor} {money.currency} minor units; "
-                f"restocking fee: {money.restocking_fee_minor} minor units "
-                f"({money.restocking_rate_bps} basis points). {suffix} "
-                "Review the exact proposal and use the separate human confirmation control."
+                f"Your refund would be {amount} after a {fee} restocking fee. "
+                f"{suffix} Review it to confirm."
             )
             return "approval_required", text, citations
-        missing = decision.get("missing_evidence") or []
-        if missing:
+        facts = bridge.order_facts
+        if facts and facts.refunds and "ALREADY_REFUNDED" in decision.get("reason_codes", ()):
+            refund = facts.refunds[-1]
+            amount = display_money(refund.amount_minor, refund.currency)
+            date = readable_date(refund.created_at)
             return (
-                "clarification",
-                "More evidence is required: " + "; ".join(missing) + ". " + suffix,
+                "answered",
+                f"This order already has a {amount} refund recorded on {date}. "
+                f"Another refund can't be issued. {suffix}",
                 citations,
             )
-        if getattr(bridge, "explanation_only", False) and decision.get("financial"):
+        missing = decision.get("missing_evidence") or []
+        if missing:
+            if "customer_reported_merchandise_condition" in missing:
+                question = {
+                    "hinglish": "Kya item use hua hai?",
+                    "hi": "क्या आपने सामान इस्तेमाल किया है?",
+                }.get(getattr(bridge, "language", "en"), "Has the item been used?")
+                return "clarification", f"{question} {suffix}".strip(), citations
+            return (
+                "answered",
+                f"Support needs to check this return before I can confirm a refund. {suffix}",
+                citations,
+            )
+        if decision.get("status") == "eligible" and decision.get("financial"):
             from app.tools.schemas import FinancialBreakdown
 
             money = FinancialBreakdown.model_validate(decision["financial"])
-            if money.restocking_fee_minor is not None:
-
-                def amount(value):
-                    whole, fraction = divmod(value, 100)
-                    return f"{money.currency} {whole:,}.{fraction:02d}"
-
-                return (
-                    "answered",
-                    f"The paid amount is {amount(money.original_amount_minor)}. "
-                    f"The applicable restocking fee is {amount(money.restocking_fee_minor)}, "
-                    f"leaving a conditional refund of {amount(money.eligible_refund_minor)}. "
-                    f"{suffix} Separate human approval is still required; this explanation "
-                    "does not issue a refund.",
-                    citations,
-                )
+            amount = display_money(money.eligible_refund_minor, money.currency)
+            fee = display_money(money.restocking_fee_minor, money.currency)
+            paid = display_money(money.original_amount_minor, money.currency)
+            language = getattr(bridge, "language", "en")
+            text = {
+                "hinglish": f"Aapko {amount} mil sakte hain. "
+                f"{paid} mein se {fee} restocking fee kategi.",
+                "hi": f"आपको {amount} का रिफंड मिल सकता है। {paid} में से {fee} वापसी शुल्क कटेगा।",
+            }.get(
+                language,
+                f"Your refund would be {amount}. "
+                f"The {fee} restocking fee is deducted from the {paid} you paid.",
+            )
+            return "answered", f"{text} {suffix} You can ask me to review the refund.", citations
         return (
             "answered",
             decision.get("summary", "The verified request is not eligible for a refund.")
@@ -178,8 +270,8 @@ def render(bridge):
             return (
                 "abstained",
                 (
-                    "I don't have sufficient policy evidence to answer that question. "
-                    "Please contact an operator for review; I will not invent a policy answer."
+                    "I couldn't verify a store policy for that question. "
+                    "Please contact support for help."
                 ),
                 (),
             )

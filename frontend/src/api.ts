@@ -2,8 +2,7 @@
 export type Json =
   null | boolean | number | string | Json[] | { [key: string]: Json };
 export interface Session {
-  // UI-only account selection hint. Backend capability remains the authority.
-  account_id?: string;
+  account_id?: string | null;
   session_id: string;
   conversation_id: string;
   session_token: string;
@@ -108,6 +107,8 @@ export interface Chat {
   security_warnings: string[];
   trace_reference: string;
   error_code: string | null;
+  intent?: string | null;
+  message_sequence?: number | null;
   duration_ms: number;
   model_usage: Record<string, Json>[];
   ticket_usage: Record<string, Json>;
@@ -118,15 +119,36 @@ export interface Message {
   role: string;
   content: string;
   created_at: string;
+  citations?: Citation[];
 }
 export interface Trace {
   run_id: string;
   status: string;
   events: Record<string, Json>[];
 }
+export interface SupportOrder {
+  id: string;
+  product_name: string;
+  status: string;
+  shipments: {
+    shipment_id: string;
+    status: string;
+    shipped_at: string | null;
+    delivered_at: string | null;
+    cancelled_at: string | null;
+  }[];
+  refunds: {
+    refund_id: string;
+    amount_minor: number;
+    currency: string;
+    created_at: string;
+  }[];
+}
 export interface Conversation {
   conversation_id: string;
   active_order_id: string | null;
+  account_id?: string | null;
+  active_order?: SupportOrder | null;
   status: string;
   messages: Message[];
   next_sequence: number | null;
