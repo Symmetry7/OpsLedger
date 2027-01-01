@@ -31,6 +31,7 @@ import {
   Status,
 } from "./components";
 import Library from "./Library";
+import { parseOrderReference } from "./orderIds";
 import "./styles/reference.css";
 import "./styles/opsledger.css";
 
@@ -401,10 +402,11 @@ function App() {
     return () => clearInterval(id);
   }, []);
   async function createSession(account: string) {
-    const s = await api<Session>("/api/sessions", {
+    const credentials = await api<Session>("/api/sessions", {
       method: "POST",
       body: { account_id: account },
     });
+    const s = { ...credentials, account_id: account };
     remember(s);
     setConvo(null);
     setResponse(null);
@@ -433,9 +435,25 @@ function App() {
     setError("");
     setTrace(null);
     try {
-      const namedOrder = orders.find((o) =>
-        message.toUpperCase().includes(o.id),
-      );
+      const reference = parseOrderReference(message);
+      const namedOrder = reference.error
+        ? undefined
+        : orders.find((o) => o.id === reference.orderId);
+      if (
+        !target &&
+        sessionRef.current &&
+        namedOrder &&
+        namedOrder.account_id !== sessionRef.current.account_id
+      ) {
+        if (unresolvedApproval) {
+          setError(
+            "Resolve the approved operation before switching demo accounts.",
+          );
+        } else {
+          setSwitchIntent({ account: namedOrder.account_id, message });
+        }
+        return;
+      }
       const s =
         target ??
         sessionRef.current ??
@@ -515,7 +533,10 @@ function App() {
       );
       return;
     }
-    if (proposal?.status === "pending") {
+    if (
+      proposal?.status === "pending" ||
+      (sessionRef.current && sessionRef.current.account_id !== intent.account)
+    ) {
       setSwitchIntent(intent);
       return;
     }
@@ -1270,8 +1291,9 @@ function App() {
         >
           <div className="ops-dialog-body">
             <p>
-              The current proposal is pending. Starting another ticket will
-              explicitly reject it; approval will not transfer.
+              {proposal?.status === "pending"
+                ? "The current proposal is pending. Starting another ticket will explicitly reject it; approval will not transfer."
+                : "Start a separate ticket in the selected demo account? The current conversation and its authority will not transfer."}
             </p>
             {actionError && <ErrorNotice>{actionError}</ErrorNotice>}
             <div className="ops-dialog-actions">
@@ -1289,7 +1311,9 @@ function App() {
                 disabled={acting}
                 onClick={() => void beginTicket(switchIntent)}
               >
-                Reject proposal & start ticket
+                {proposal?.status === "pending"
+                  ? "Reject proposal & start ticket"
+                  : "Confirm & start ticket"}
               </button>
             </div>
           </div>

@@ -192,7 +192,7 @@ class PolicyDecision(FrozenModel):
 
 
 class SearchRequest(FrozenModel):
-    mode: Literal["bm25", "vector", "hybrid"] = "bm25"
+    mode: Literal["vector", "hybrid"] = "hybrid"
     query: Annotated[StrictStr, Field(min_length=1, max_length=1000)]
     top_k: Annotated[StrictInt, Field(ge=1, le=20)] = 5
     context: PolicyContext = Field(default_factory=PolicyContext)
@@ -208,7 +208,10 @@ class SearchHit(PolicyChunk):
 
 
 class SearchResponse(FrozenModel):
-    retrieval_mode: Literal["bm25", "vector", "hybrid"] = "bm25"
+    retrieval_source: Literal[
+        "postgresql_pgvector", "offline_test_double", "not_executed", "unknown"
+    ] = "not_executed"
+    retrieval_mode: Literal["vector", "hybrid"] = "hybrid"
     query: str
     normalized_query: str
     as_of: date

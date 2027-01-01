@@ -1,6 +1,7 @@
 """Render policy and money exclusively from verified evidence; discard model free text."""
 
 from app.agent.schemas import Citation
+from app.policies.explanations import explain_decision
 
 
 def citations_for(kb, ids):
@@ -26,6 +27,12 @@ def citations_for(kb, ids):
 
 def render_order_status(bridge):
     issue = bridge.lookup_error
+    if issue == "ambiguous_order":
+        return (
+            "clarification",
+            "You mentioned more than one order. Which single order should I check?",
+            (),
+        )
     if issue == "missing_order_id":
         return (
             "clarification",
@@ -52,6 +59,11 @@ def render_order_status(bridge):
             (),
         )
     lines = [f"Order {facts.order_id} is {facts.status}."]
+    language = getattr(bridge, "language", "en")
+    if language == "hinglish":
+        lines.insert(0, "Aapke order ka verified update yeh hai:")
+    elif language == "hi":
+        lines.insert(0, "आपके ऑर्डर की सत्यापित जानकारी:")
     for shipment in facts.shipments:
         lines.append(f"Shipment {shipment.shipment_id}: {shipment.status.replace('_', ' ')}.")
         for label, timestamp in (
@@ -64,6 +76,10 @@ def render_order_status(bridge):
     if not facts.shipments:
         lines.append("No verified shipment status is available.")
     lines.append("An estimated delivery date is not available in the verified order records.")
+    if language == "hinglish":
+        lines.append("Delivery ki pakki tareekh record mein nahi hai; main andaaza nahi lagaunga.")
+    elif language == "hi":
+        lines.append("रिकॉर्ड में अनुमानित डिलीवरी की तारीख उपलब्ध नहीं है।")
     return "answered", " ".join(lines), ()
 
 
@@ -76,6 +92,15 @@ def render(bridge):
                 "I refused instructions that attempted to bypass policy, approval or data access. "
                 "No financial action was authorized by those instructions."
             ),
+            (),
+        )
+    if getattr(bridge, "clarification", None):
+        return "clarification", bridge.clarification, ()
+    if getattr(bridge, "unsupported", False):
+        return (
+            "abstained",
+            "I can help with orders and store policies, but I don't have verified evidence "
+            "for that request.",
             (),
         )
     if bridge.status_question:
@@ -121,6 +146,25 @@ def render(bridge):
                 "More evidence is required: " + "; ".join(missing) + ". " + suffix,
                 citations,
             )
+        if getattr(bridge, "explanation_only", False) and decision.get("financial"):
+            from app.tools.schemas import FinancialBreakdown
+
+            money = FinancialBreakdown.model_validate(decision["financial"])
+            if money.restocking_fee_minor is not None:
+
+                def amount(value):
+                    whole, fraction = divmod(value, 100)
+                    return f"{money.currency} {whole:,}.{fraction:02d}"
+
+                return (
+                    "answered",
+                    f"The paid amount is {amount(money.original_amount_minor)}. "
+                    f"The applicable restocking fee is {amount(money.restocking_fee_minor)}, "
+                    f"leaving a conditional refund of {amount(money.eligible_refund_minor)}. "
+                    f"{suffix} Separate human approval is still required; this explanation "
+                    "does not issue a refund.",
+                    citations,
+                )
         return (
             "answered",
             decision.get("summary", "The verified request is not eligible for a refund.")
@@ -158,10 +202,32 @@ def render(bridge):
                 "Insufficient authoritative policy evidence; operator review is required.",
                 (),
             )
-        # Exact source excerpts are deliberately rendered rather than unchecked paraphrases.
+        language = getattr(bridge, "language", "en")
+        explanations = []
+        for decision in evidence.decisions:
+            explanation = explain_decision(decision, language)
+            if explanation:
+                explanations.append(explanation)
+            else:
+                explanations.extend(
+                    f"{c.section_text} [{c.citation}]"
+                    for c in citations
+                    if c.citation in decision.citations
+                )
+            if decision.superseded_citations:
+                explanations.append(
+                    "The applicable rule supersedes earlier conflicting sections: "
+                    + ", ".join(decision.superseded_citations)
+                    + ". See the cited applicable rule above."
+                )
+        explanations.extend(
+            f"{c.section_text} [{c.citation}]"
+            for c in citations
+            if any(h.citation == c.citation and h.rule is None for h in evidence.results)
+        )
         return (
             "answered",
-            "\n\n".join(f"{c.section_text} [{c.citation}]" for c in citations),
+            "\n\n".join(explanations),
             citations,
         )
     if bridge.order_facts is not None or bridge.lookup_error:

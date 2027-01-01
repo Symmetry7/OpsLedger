@@ -28,12 +28,11 @@ def test_lookup_rejection_can_recover_without_bypassing_per_turn_verification(en
     from fastapi.testclient import TestClient
 
     plans = [
-        [lookup("ORD-0004")],
         [eligibility("ORD-0004"), lookup("ORD-0004"), eligibility("ORD-0004")],
     ]
     with TestClient(application(engine, plans)) as client:
         identity, headers = credentials(client)
-        send(client, identity, headers, "Look up ORD-0004")
+        assert send(client, identity, headers, "Look up ORD-0004").json()["model_usage"] == []
         result = send(client, identity, headers, "Return it unused").json()
         assert result["status"] == "approval_required"
         assert result["approval_proposal"]["financial"]["eligible_refund_minor"] == 23749

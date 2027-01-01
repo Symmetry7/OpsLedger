@@ -12,7 +12,7 @@ def test_demo_metadata_has_actual_seed_accounts_presets_and_no_secrets(client, s
     body = client.get("/api/ui/metadata").json()
     assert len(body["accounts"]) == 12
     assert len(body["presets"]) == 4
-    assert body["retrieval_modes"] == ["bm25"]
+    assert body["retrieval_modes"] == ["vector", "hybrid"]  # Explicit offline retrieval double.
     assert body["posthog_status"] == "disabled"
     assert body["posthog_delivery_verified"] is False
     assert {p["order_id"] for p in body["presets"] if p["chaos"]} == {

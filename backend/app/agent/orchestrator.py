@@ -8,21 +8,25 @@ from google.adk.agents.run_config import RunConfig
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import errors, types
+from sqlalchemy import select
 
 from app.agent.callbacks import Callbacks
 from app.agent.context import bounded_message, prepare_context
 from app.agent.conversation import small_talk_reply
 from app.agent.instructions import INSTRUCTIONS
-from app.agent.intents import is_order_status, status_order_id
+from app.agent.intents import status_order_id
+from app.agent.models import AgentState
 from app.agent.schemas import ChatResponse
 from app.agent.sessions import append_event, finish, reserve
 from app.agent.tools import ToolBridge
+from app.agent.understanding import ClassifiedRequest, deterministic_intent, language_of
 from app.execution.schemas import ExecutionError
 from app.execution.sessions import require_session
 from app.guards.grounding import render
 from app.guards.injection import clean_text, inspect_text
 from app.llm.provider import ProviderUnavailable, native_model
-from app.models import Conversation
+from app.models import Conversation, Message
+from app.order_ids import parse_order_reference
 from app.tools.order_lookup import load_order
 
 
@@ -76,6 +80,8 @@ class AgentService:
             if s
         ]
         message = clean_text(body.message, secret_values)
+        reference = parse_order_reference(message)
+        message = reference.normalized_message
         social_reply = (
             small_talk_reply(message)
             if body.request_update is None and not body.resume_approved
@@ -112,8 +118,14 @@ class AgentService:
                 duration_ms=round((time.perf_counter() - started) * 1000, 3),
                 ticket_usage={"llm_calls": 0, "total_tokens": 0, "charged_token_budget": 0},
             )
+        route = deterministic_intent(message)
         status_question = (
-            not body.resume_approved and body.request_update is None and is_order_status(message)
+            not body.resume_approved
+            and body.request_update is None
+            and (
+                route in {"order_tracking", "product_lookup"}
+                or reference.error in {"invalid_order_id", "ambiguous_order"}
+            )
         )
         reservation = reserve(
             self.runtime,
@@ -172,6 +184,33 @@ class AgentService:
                     conversation = db.get(Conversation, conversation_id)
                     order = load_order(db, conversation.order_id) if conversation.order_id else None
                     note_flags = inspect_text(order.customer_notes) if order else ()
+                    if route == "product_lookup":
+                        memory = db.get(AgentState, conversation_id)
+                        previous = db.scalar(
+                            select(Message.content)
+                            .where(
+                                Message.conversation_id == conversation_id, Message.role == "user"
+                            )
+                            .order_by(Message.sequence.desc())
+                            .offset(1)
+                            .limit(1)
+                        )
+                        # A supplied missing ID continues a prior return/policy question;
+                        # use the bounded agent, never invent eligibility from that history.
+                        if (
+                            memory
+                            and memory.last_intent in {"policy_question", "refund_eligibility"}
+                        ) or (
+                            previous
+                            and (
+                                deterministic_intent(previous) == "policy_question"
+                                or any(
+                                    word in previous.casefold()
+                                    for word in ("refund", "return", "वापस", "रिफंड")
+                                )
+                            )
+                        ):
+                            status_question = False
                 if note_flags:
                     bridge.refused = True
                     bridge.security_warnings.extend("customer_notes:" + flag for flag in note_flags)
@@ -182,8 +221,22 @@ class AgentService:
                     bridge.status_question = True
                     order_id, bridge.lookup_error = status_order_id(message, conversation.order_id)
                     trace("request.routed", {"route": "order_status"})
-                    if order_id:
-                        await asyncio.to_thread(bridge.call, "lookup_order", {"order_id": order_id})
+                    if (
+                        reference.order_id
+                        or reference.error
+                        or bridge.lookup_error == "invalid_order_id"
+                    ):
+                        if order_id:
+                            await asyncio.to_thread(
+                                bridge.call, "lookup_order", {"order_id": order_id}
+                            )
+                    else:
+                        await asyncio.to_thread(
+                            bridge.classify_request,
+                            ClassifiedRequest(
+                                intent=route or "order_tracking", language=language_of(message)
+                            ),
+                        )
                 elif not bridge.refused:
                     if self.model_factory:
                         model = self.model_factory()

@@ -16,8 +16,8 @@ from app.execution.proposals import approval_for
 from app.execution.schemas import ExecutionError
 from app.execution.sessions import require_session
 from app.execution.state import lock_state, transition
-from app.guards.injection import ORDER_IDS
 from app.models import Conversation, Message, Order
+from app.order_ids import parse_order_reference
 
 
 def locked_state(db, conversation_id):
@@ -147,8 +147,9 @@ def reserve(runtime, settings, session_id, conversation_id, body, message, *, bi
                 # A normal chat turn may change intent. Only the explicit resume control
                 # preserves an approved proposal; it carries no new free-text request.
                 invalidate(db, state, now)
-        supplied = {m.upper() for m in ORDER_IDS.findall(message)}
-        if len(supplied) > 1:
+        reference = parse_order_reference(message)
+        supplied = {reference.order_id} if reference.order_id else set()
+        if reference.error == "ambiguous_order" and bind_order:
             raise ExecutionError("ambiguous_order", "Specify one active order per request", 422)
         if body.request_update:
             change_request(db, state, body.request_update.model_dump(mode="json"), now)

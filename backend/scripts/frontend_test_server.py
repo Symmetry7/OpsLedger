@@ -6,6 +6,7 @@ reset the real project database. No environment credentials or live models are l
 
 import asyncio
 import json
+import sys
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -23,6 +24,9 @@ from app.evals.mock_provider import ScriptedModel
 from app.guards.injection import ORDER_IDS
 from app.main import create_app
 from app.seed import seed_database
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tests.offline_retrieval import OfflineRetrieval
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -87,6 +91,7 @@ class DisposableBackend:
             engine,
             execution_clock=lambda: datetime(2026, 12, 31, 10, tzinfo=UTC),
             agent_model_factory=lambda: BrowserTestModel([]),
+            policy_retrieval_factory=lambda _engine, chunks: OfflineRetrieval(chunks),
         )
 
     async def __call__(self, scope, receive, send):

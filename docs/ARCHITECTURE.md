@@ -1,6 +1,106 @@
 # Architecture
 
-## Current system
+## Current upgrade candidate — 2027-01-02
+
+Implemented locally; production migration/deployment remain gated by explicit approval.
+See [current verification](VERIFICATION.md) for actual results and release limitations.
+
+```mermaid
+flowchart LR
+    UI[React Ledger and conversation workspace] --> API[FastAPI on existing free Render Singapore]
+    API --> GUARD[Session ownership and injection checks]
+    GUARD --> ROUTE[Normalized IDs and high-confidence intent]
+    ROUTE --> DIRECT[Verified status and stateless social replies]
+    ROUTE --> ADK[Bounded Gemini ADK structured interpretation]
+    ADK --> TOOLS[Six strictly typed adapters]
+    TOOLS --> RULES[Deterministic policy and money]
+    TOOLS --> RETRIEVE[Vector Search or Hybrid RRF]
+    RETRIEVE --> DB[(Neon relational data and pgvector)]
+    CORPUS[Authoritative packaged JSON sections] --> INDEX[Explicit incremental embedding ingestion]
+    INDEX --> DB
+    RULES --> APPROVE[Exact proposal and separate human approval]
+    APPROVE --> EXEC[Durable idempotent execution and recovery]
+    EXEC --> DB
+    DIRECT --> DB
+    RULES --> GROUND[Typed evidence and cited template renderer]
+    RETRIEVE --> GROUND
+```
+
+### Input, interpretation and memory
+
+`app/order_ids.py` and `frontend/src/orderIds.ts` share JSON contract cases. User text
+accepts `ORD0009`, `ORD 0009`, `ORD - 0009` and case variants, canonically `ORD-0009`.
+Four ASCII digits are required; suffixes, guessed digits and multiple distinct orders
+are rejected/clarified. Exact Chaos IDs remain supported. Typed tools require canonical
+IDs. Recognition is not ownership evidence: every tool checks the SQL session/account.
+The browser prompts before switching an existing demo session to another account,
+creating a separate capability; approvals never transfer.
+
+High-confidence status/ID requests and social replies avoid inference. Product hints
+use bounded token similarity against authorized SQL product names and SKUs; repeated
+matching products remain separate order choices. Unknown requests use the existing
+bounded ADK/Gemini agent and closed `classify_request` schema. Classification cannot
+supply account authority, arbitrary order IDs or approval. `explain_refund` re-evaluates
+the saved request without creating proposals or executing money.
+
+`conversations`, bounded `messages` history and existing `agent_states` remain the only
+durable conversation store. Migration 0004 adds `agent_states.last_intent`; active order
+and original request conditions stay scoped to the conversation. Bare IDs continue a
+verified prior policy/return intent when unambiguous, otherwise return a useful summary.
+Material changes retain the original stale-proposal invalidation mechanism.
+
+### PostgreSQL policy retrieval
+
+Migration **0004** enables `vector` and adds `policy_embeddings`: stable citation PK,
+document/section IDs, policy version/effective date, exact section content, content hash,
+model ID/revision, `VECTOR(384)` and indexed timestamp. The pinned ONNX output was
+measured as 384 dimensions before defining the migration. SQLite uses JSON storage
+for lifecycle tests; it cannot advertise genuine semantic retrieval. No business data
+is reset. PostgreSQL unifies relational and vector storage without another service.
+
+Index ingestion is explicit, atomic and idempotent. It accepts only the authoritative
+packaged JSON corpus, re-embeds changed content/model revisions and removes only obsolete
+derived policy rows. Requests validate corpus hashes/revisions; stale indexes fail closed.
+Query and document embeddings share the same pinned MiniLM revision. The assignment,
+customer notes and external webpages are never ingested as business policy.
+
+Exact cosine search uses the official pgvector SQLAlchemy integration and parameterized
+Psycopg queries. Hybrid executes an independent PostgreSQL `websearch_to_tsquery` /
+`ts_rank_cd` ranking and fuses cosine/FTS ranks using `sum(1/(60 + rank))`. Each list
+has at most 50 candidates; stable citations deduplicate and break score ties. No ANN
+index is justified for 33 sections. FTS is internal to Hybrid, not a third selectable
+mode. Modes are exactly `vector` and `hybrid`; Hybrid is the default.
+
+The candidate semantic gate is 0.4, an authored-set heuristic, not a calibrated
+confidence probability. Small explicit typo/phrase rewrites help the English model
+with supported Hindi/Hinglish questions; unknown/mixed topics remain present. ADK
+handles other paraphrases through bounded search-tool inputs. Applicability,
+supersession, region, tier and effective dates still resolve against the full corpus,
+independently of ranking/top-k. Citations map to preserved authoritative source text.
+
+Natural policy templates consume typed resolver decisions; validated financial
+breakdowns supply every amount. Unsupported/unresolved evidence abstains or clarifies.
+Unrestricted model prose is discarded. Responses identify PostgreSQL, explicit offline
+fixtures or non-execution. `/api/policies/retrieval-status` reports actual readiness;
+unavailable retrieval is not advertised and returns an honest 503.
+
+### Ledger and resource boundaries
+
+Only Ledger views receive compact original product photos, clearer headings and
+responsive table/detail improvements. Eight 384px WebPs total 43,882 bytes and map to
+existing fixture types. They are illustrative, not branded inventory photos. Homepage,
+orb rendering, branding and chat layout remain intact. Inactive PostHog UI is removed;
+local audit traces and historical evidence remain. External telemetry remains disabled.
+
+The embedding runtime uses one CPU thread and a bounded inference lock. Artifacts are
+prepared during build at an explicit relative path, verified before serving and never
+downloaded on requests. Full Windows application/model memory measured about 259 MiB
+resident and 291 MiB peak; hosted Linux startup/runtime memory remain release checks.
+
+## Historical pre-upgrade system
+
+The remaining sections preserve earlier phase design and verification scope. BM25
+references below describe historical implementation, not the active retrieval contract.
 
 ```mermaid
 flowchart LR

@@ -7,7 +7,6 @@ from pydantic import ValidationError
 from sqlalchemy import select
 
 from app.models import Order, Refund
-from app.policies.bm25 import BM25Index, tokenize
 from app.policies.ingest import DOCUMENTS_DIR, load_documents, split_sections
 from app.policies.precedence import PolicyResolver, applicability
 from app.policies.service import PolicyKnowledgeBase
@@ -19,9 +18,10 @@ from app.policies.types import (
     SearchRequest,
 )
 from app.seed import INJECTION_NOTES, SEED_AS_OF
+from tests.historical_bm25 import BM25Index, tokenize
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def kb():
     return PolicyKnowledgeBase()
 
@@ -478,7 +478,10 @@ def test_exact_bm25_ties_sort_by_citation(tmp_path):
         "POL-ALPHA@1.0#TEST-01",
         "POL-ZETA@1.0#TEST-01",
     ]
-    assert response.results[0].relevance_score == response.results[1].relevance_score
+    # Equal component scores have deterministic citation order. RRF ranks are
+    # ordinal, so tied source scores receive distinct, stable fused scores.
+    assert response.results[0].keyword_score == response.results[1].keyword_score
+    assert response.results[0].relevance_score > response.results[1].relevance_score
 
 
 def test_broad_queries_do_not_return_incidental_prose_matches(kb):

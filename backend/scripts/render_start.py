@@ -56,8 +56,8 @@ def configuration_errors(settings: Settings) -> list[str]:
         errors.append("GOOGLE_API_KEY must be configured server-side.")
     if not settings.llm_model:
         errors.append("LLM_MODEL must be an exact previously verified Gemini model ID.")
-    if settings.enable_semantic_retrieval or settings.retrieval_mode != "bm25":
-        errors.append("The initial free-service runtime uses BM25; semantic hosting needs review.")
+    if not settings.retrieval_enabled:
+        errors.append("Enable verified PostgreSQL retrieval with RETRIEVAL_ENABLED=true.")
     return errors
 
 
@@ -72,8 +72,8 @@ def verify_database(value: str) -> dict:
         with engine.connect() as connection:
             connection.execute(text("SET TRANSACTION READ ONLY"))
             revision = connection.scalar(text("SELECT version_num FROM alembic_version"))
-            if revision != "0003":
-                return {"status": "blocked", "reason": "Expected migration revision 0003."}
+            if revision != "0004":
+                return {"status": "blocked", "reason": "Expected migration revision 0004."}
             seeded = connection.scalar(
                 text("SELECT count(*) FROM audit_events WHERE id = 'AUD-SEED-V1'")
             )

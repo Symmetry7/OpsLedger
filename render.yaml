@@ -10,7 +10,8 @@ services:
     autoDeployTrigger: 'off'
     buildCommand: >-
       python -m pip install --require-hashes -r requirements-runtime.lock &&
-      python -m pip install --no-deps .
+      python -m pip install --no-deps . &&
+      python -m app.policies.embedding --prepare-model
     startCommand: python scripts/render_start.py
     healthCheckPath: /health
     envVars:
@@ -49,8 +50,14 @@ services:
       - key: AGENT_GLOBAL_REQUESTS_PER_DAY
         value: '100'
       - key: RETRIEVAL_MODE
-        value: bm25
-      - key: ENABLE_SEMANTIC_RETRIEVAL
-        value: 'false'
+        value: hybrid
+      - key: RETRIEVAL_ENABLED
+        value: 'true'
+      - key: SEMANTIC_MIN_SIMILARITY
+        value: '0.4'
+      - key: EMBEDDING_MODEL_DIR
+        value: .cache/minilm-model
+      - key: EMBEDDING_INDEX_DIR
+        value: .cache/policy-index
       - key: POSTHOG_ENABLED
         value: 'false'

@@ -45,8 +45,8 @@ def test_lookup_refund_and_operation_state(session):
 
 def test_tools_handle_missing_orders(session):
     tools = registry(session)
-    assert tools.execute("lookup_order", {"order_id": "missing"}).status == "not_found"
-    result = tools.execute("check_refund_eligibility", {"order_id": "missing", "reason": "return"})
+    assert tools.execute("lookup_order", {"order_id": "ORD-9999"}).status == "not_found"
+    result = tools.execute("check_refund_eligibility", {"order_id": "ORD-9999", "reason": "return"})
     assert result.status == "not_found" and result.facts_used is None
 
 

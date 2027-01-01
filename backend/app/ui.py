@@ -98,9 +98,7 @@ def metadata(request: Request):
             for key, label, order, message, chaos in descriptions
             if order in orders
         ),
-        retrieval_modes=("bm25", "vector", "hybrid")
-        if service.runtime.kb.embedding_index
-        else ("bm25",),
+        retrieval_modes=service.runtime.kb.available_modes(),
         model=service.settings.llm_model,
         inference_source="explicit_test_provider" if service.model_factory else "live",
         posthog_status="enabled_delivery_unverified"

@@ -27,14 +27,18 @@ The demo contains **40 synthetic orders across 12 accounts**, shipment records, 
 
 > **Demo boundary:** all customers, orders and policies are fictional. Refund and shipment services are internal simulations; no real money moves. The public demo uses free hosting and can take time to wake up.
 
+> **Upgrade release status:** the intelligence/pgvector/Ledger candidate is under final verification. Public URLs are preserved; migration 0004 and release require the owner's separate production migration approval. See [actual results and limitations](docs/VERIFICATION.md).
+
 | Capability | How it works |
 | --- | --- |
 | Grounded order status | Reads authorized order/shipment facts. Handles missing IDs, invalid formats and unavailable orders; explicitly states when an estimated delivery date is unknown. |
-| Policy-backed answers | BM25 finds relevant sections. Deterministic rules resolve applicability, precedence and scoped addenda; responses carry source references. |
+| Policy-backed answers | Neon pgvector cosine search or PostgreSQL full-text + vector Hybrid RRF. Deterministic rules resolve applicability and scoped addenda; grounded explanations carry citations. |
 | Refund decisions | Calculates amounts in integer minor units, checks prior refunds and policy constraints, and prepares an exact proposal. |
 | Human approval | Requires a separate human capability bound to the proposal, amount, currency and session before execution. |
 | Durable recovery | Persists operation state, checkpoints and idempotency records. Reconciles uncertain payment outcomes before retrying. |
 | Natural conversation | Exact-match English, Hindi and Hinglish greetings use an authenticated path with no model calls or database writes. Mixed substantive requests continue through the agent. |
+| Flexible order requests | Shared ID normalization, account-scoped product typo suggestions, bounded intent classification and SQL-backed follow-up context. |
+| Product Ledger | Compact product photos, searchable orders, shipment states, tier/region filters and linked refund history. |
 | Responsive workspace | Thinking feedback, a short complete-response reveal, interruptible smooth scrolling and reduced-motion support. |
 
 ## Walkthrough & feature showcase
@@ -109,7 +113,7 @@ See [architecture and schema](docs/ARCHITECTURE.md), [policy resolution](docs/PO
 | API | Python 3.12, FastAPI, Pydantic |
 | Data | SQLAlchemy 2, Alembic, PostgreSQL/Psycopg; SQLite for local development/tests |
 | Agent | Google ADK with native Gemini function calling |
-| Knowledge | Versioned JSON policies, BM25; optional prepared vector/hybrid retrieval |
+| Knowledge | Versioned JSON policies; pinned MiniLM ONNX; Neon pgvector cosine and PostgreSQL FTS Hybrid RRF |
 | Execution | Transactional state, approval capabilities, idempotency, checkpoints and recovery |
 | Hosting | Vercel, free Render web service in Singapore, existing Neon database |
 | Verification | Pytest, deterministic outcome/trajectory evaluations, Playwright, Ruff, TypeScript |
@@ -148,7 +152,8 @@ Edit the private `.env` file. Set `GOOGLE_API_KEY` for substantive model-assiste
 | `GOOGLE_API_KEY` | Server-only Gemini credential; never a `VITE_` variable. |
 | `LLM_MODEL` | Verified configuration: `gemini-3.1-flash-lite`; availability/quota depend on the provider. |
 | `CORS_ORIGINS` | Exact-origin JSON array; local: `["http://localhost:5173"]`. |
-| `RETRIEVAL_MODE` | `bm25` by default; semantic modes require prepared assets. |
+| `RETRIEVAL_MODE` | `hybrid` (default) or `vector`; both require prepared assets and PostgreSQL. |
+| `RETRIEVAL_ENABLED` | `false` for offline SQLite development, `true` for verified PostgreSQL retrieval. No silent fallback. |
 | `POSTHOG_ENABLED` | `false` by default; telemetry is optional. |
 | `VITE_API_BASE_URL` | Public API origin for a separately hosted frontend; local development uses Vite's proxy. |
 
@@ -181,12 +186,17 @@ OpsLedger/
 │   │   ├── execution/         # Proposals, approvals, leases, idempotency and recovery
 │   │   ├── guards/            # Injection checks and grounded rendering
 │   │   ├── policies/          # Corpus, retrieval, precedence and ingestion
+│   │   │   ├── postgres.py   # Exact pgvector cosine + independent native FTS
+│   │   │   ├── models.py     # Derived policy embedding schema
+│   │   │   ├── index.py      # Explicit idempotent indexing release CLI
+│   │   │   └── query.py      # Bounded multilingual/typo retrieval hints
 │   │   ├── tools/             # Authorized lookup, eligibility and execution
 │   │   ├── llm/               # Provider integration and usage accounting
 │   │   ├── evals/             # Cases, outcome/trajectory scorers and runners
 │   │   ├── observability/     # Sanitized events and optional telemetry
 │   │   ├── main.py            # FastAPI application and health routes
 │   │   ├── models.py          # Relational data model
+│   │   ├── order_ids.py       # Strict user-input normalization contract
 │   │   └── seed.py            # Explicit synthetic fixtures
 │   ├── scripts/               # Startup and verification utilities
 │   ├── tests/                 # Backend regression suite
@@ -196,10 +206,13 @@ OpsLedger/
 │   └── requirements-runtime.lock
 ├── frontend/
 │   ├── public/brand/          # OpsLedger logo and brand assets
+│   ├── public/products/       # Eight optimized original catalog images
 │   ├── src/
 │   │   ├── main.tsx           # Workspace and conversation interactions
 │   │   ├── components.tsx     # Shared components
 │   │   ├── Library.tsx        # Policy and ledger views
+│   │   ├── ProductImage.tsx   # Verified product mapping and image fallback
+│   │   ├── orderIds.ts        # Browser normalization, shared contract fixtures
 │   │   ├── api.ts             # Typed API client
 │   │   ├── orb.ts             # Ribbon-sphere shader and rendering lifecycle
 │   │   └── styles/            # Reference and application styling
@@ -226,19 +239,23 @@ This map highlights maintained source and documentation, omitting generated outp
 
 ## Verification
 
-Implementation verification recorded **31 December 2026**. The latest homepage release
-has its own [rendering, browser and live verification record](docs/ORB_VERIFICATION.md).
+Current upgrade verification recorded **2 January 2027**; see [complete evidence and
+limitations](docs/VERIFICATION.md). The homepage's historical release has a separate
+[record](docs/ORB_VERIFICATION.md).
 
 | Check | Recorded result | Evidence / boundary |
 | --- | --- | --- |
-| Backend regressions | **608 passed** | Full SQLite suite, warnings treated as errors. |
-| Browser regressions | **31 passed** | Approval, isolation, recovery, conversation, startup and orb behavior; 13 affected rendering checks rerun after the final resolution adjustment. |
+| Backend regressions | **704 passed, 1 skipped** | Full SQLite final round; real PostgreSQL test executed separately. Warnings as errors. |
+| Browser regressions | **61 passed** | Ledger sizes/photos/fallback, account confirmation, unavailable retrieval, plus original approvals/recovery/chat/startup/orb. |
 | Deterministic evaluations | **15/15 passed** | Offline scripted provider; outcome/trajectory checks, not live-model quality. |
-| PostgreSQL integration | **24 targeted checks passed** | Isolated Neon verification; not the full 608-test suite. |
+| PostgreSQL/pgvector integration | **1 comprehensive test passed** | Real pinned ONNX, dimensions, ingestion, cosine/FTS, citations, adversarial parameters, revision failure/recovery. |
+| Selected actual live Gemini | **3/3 expected states** | 8 calls, 16,559 tokens, $0.00467 estimated cost; not the complete live mandatory suite. |
+| Retrieval benchmark | **Vector 35/40; Hybrid 38/40** | Identical authored queries; Recall@3 83.87% / 93.55%. Remaining misses documented. |
 | Hero geometry | **28px desktop / 20px mobile** | 1920×1080, 1440×900, 1366×768 and 390×844, plus short viewports and zoom. |
 | Static checks | **Passed** | TypeScript, production build, Ruff lint/format and frontend formatting. |
 
-See the [latest regression record](docs/CHAT_FIXES_VERIFICATION.md), [PostgreSQL evidence](docs/PHASE7_NEON.md) and [Phase 5 evaluation record](docs/VERIFICATION_PHASE5.md).
+See [current verification](docs/VERIFICATION.md). Earlier [chat](docs/CHAT_FIXES_VERIFICATION.md),
+[Neon](docs/PHASE7_NEON.md) and [Phase 5](docs/VERIFICATION_PHASE5.md) records retain their historical scope.
 
 Run local checks:
 
@@ -264,11 +281,22 @@ Create `tmp` before saving reports. Browser tests use disposable infrastructure;
 | Database | Existing Neon PostgreSQL with TLS; server-side credentials. |
 | Production CORS | `["https://opsledger-ai.vercel.app"]` |
 
-The deployed runtime uses BM25. Optional telemetry remains disabled. See [deployment](docs/DEPLOYMENT.md) and [Render setup](docs/RENDER_SETUP.md) for environment handling.
+The incumbent deployed runtime uses BM25 until the reviewed upgrade is approved and
+released. The candidate removes active BM25 and defaults to PostgreSQL Hybrid RRF.
+Telemetry remains disabled. See the [migration, rollout and rollback procedure](docs/DEPLOYMENT.md).
 
 ### Current limits
 
-The complete **live Gemini 15-case quality gate remains open** after provider quota/timeouts; passing deterministic tests does not close it. Free hosting can cold-start, and model quota or demo rate limits can interrupt model-assisted requests. Optional vector/hybrid retrieval and PostHog are not claimed as verified production features. The walkthrough is a concept presentation rather than a recording of the deployed build.
+The complete **live Gemini 15-case quality gate remains open**; the new selected live
+check does not close it. Hybrid missed two of forty authored retrieval queries; the
+English MiniLM model and explicit phrase translations do not cover every language or
+paraphrase. Free hosting can cold-start. Upgraded hosted memory/startup and production
+Vector/Hybrid behavior remain post-approval gates. The walkthrough remains a concept
+presentation; Ledger screenshots below are actual local implementation captures.
+
+| Desktop Ledger | Mobile Ledger |
+| :---: | :---: |
+| ![Actual desktop Ledger](docs/screenshots/upgrade-ledger-desktop.png) | ![Actual mobile Ledger](docs/screenshots/upgrade-ledger-mobile.png) |
 
 ## Documentation
 
@@ -277,7 +305,7 @@ The complete **live Gemini 15-case quality gate remains open** after provider qu
 | [Architecture](docs/ARCHITECTURE.md) | Components, schema, invariants and implementation history |
 | [Policies](docs/POLICIES.md) | Fictional documents, conflicting rules and citations |
 | [API contract](docs/FRONTEND_API.md) | Sessions, capabilities, proposals and execution |
-| [Latest verification](docs/CHAT_FIXES_VERIFICATION.md) | Grounded status, conversation and interaction regressions |
+| [Latest verification](docs/VERIFICATION.md) | Three rounds, PostgreSQL, live-model budgets, retrieval benchmarks and limitations |
 | [Assignment checklist](docs/ASSIGNMENT_CHECKLIST.md) | Phase tracking; historical sections retain their original verification status |
 | [Engineering directive](docs/ENGINEERING_DIRECTIVE.md) | Safety boundaries and development constraints |
 | [Third-party notices](docs/THIRD_PARTY_NOTICES.md) | Attribution for reused reference material |

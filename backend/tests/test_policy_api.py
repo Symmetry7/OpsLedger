@@ -5,7 +5,7 @@ from app.config import Settings
 from app.main import create_app
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def policy_client():
     app = create_app(Settings(_env_file=None, database_url="sqlite://"))
 

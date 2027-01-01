@@ -66,6 +66,14 @@ def run_case(case, mode, settings, directory, variant=None):
         agent_model_factory=(lambda: ScriptedModel(next(plans))) if mode == "mock" else None,
         agent_evaluation_variant=variant,
     )
+    if mode == "mock":
+        # Explicit offline ranking double; never reported as real vector/FTS evaluation.
+        import sys
+
+        sys.path.insert(0, str(ROOT / "backend"))
+        from tests.offline_retrieval import OfflineRetrieval
+
+        app.state.policy_kb.retrieval = OfflineRetrieval(app.state.policy_kb.chunks)
     responses, events, pending = [], [], None
     try:
         with TestClient(app) as client:

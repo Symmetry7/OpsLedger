@@ -1,5 +1,26 @@
 # Standing OpsLedger engineering directive
 
+## Intelligence and retrieval upgrade (2027-01-02)
+
+The owner's current directive authorizes incremental implementation of phases 0–12:
+audit; normalized IDs, multilingual intent/product matching and SQL context; grounded
+conversation; Neon pgvector; vector and PostgreSQL FTS hybrid RRF; grounded policy
+explanations; Ledger-only design/photos; inactive telemetry UI cleanup; security/cost
+checks; extended evaluations; three verification rounds; approved deployment; documentation.
+This supersedes the historical stop-at-each-phase instruction below for this upgrade.
+Preserve the homepage/orb/chat design and all deterministic financial safeguards.
+No paid infrastructure, provider changes, production financial test mutations or secret
+publication. Production migrations require separate approval after isolated verification.
+The original 15 cases remain intact; add at least 40 new regression cases. Report actual
+offline, mocked, live-provider, PostgreSQL and browser results separately. Do not treat
+implementation, a successful build, or historical measurements as production verification.
+
+Execution order: establish the fresh baseline; verify each implementation phase;
+perform functional, adversarial and final-release rounds; request approval for the
+concrete additive production migration; deploy only a verified resource-safe build;
+verify deployed commits and read-only behavior. Record progress in the existing
+verification/architecture documents rather than duplicating the documentation tree.
+
 Source: the project owner's Phase 3 directive, sections A1-A10. This applies to future
 phases. Read the complete AntBox assignment and current project documentation before
 implementation; the assignment remains the primary source of truth. Stop at the requested

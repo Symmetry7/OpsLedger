@@ -5,6 +5,7 @@ from app.agent import models as agent_models  # noqa: F401
 from app.config import Settings
 from app.db import Base, make_engine
 from app.execution import models as execution_models  # noqa: F401
+from app.policies import models as policy_models  # noqa: F401
 
 target_metadata = Base.metadata
 url = context.config.attributes.get("database_url") or Settings().migration_database_url

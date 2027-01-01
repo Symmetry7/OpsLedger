@@ -111,7 +111,7 @@ test("policy preset, exact source expansion, policy versions and real search", a
   await expect(page.locator(".ops-result")).toContainText("500");
   await expect(
     page.getByLabel("Retrieval").locator("option[value=hybrid]"),
-  ).toBeDisabled();
+  ).toBeEnabled(); // Explicit labelled offline retrieval fixture; production availability is separate.
   await shot(page, "policy-explorer-desktop");
   await page
     .getByLabel("Search policy sections")
@@ -377,7 +377,7 @@ test("orders filters, missing evidence, analytics provenance and mobile views", 
     "5/7 passed",
   );
   await expect(page.locator(".ops-library-content")).toContainText(
-    "Disabled. Local execution",
+    "Measurement limitations",
   );
   await shot(page, "analytics-mobile");
   expect(
