@@ -7,17 +7,108 @@ The preparation record below predates deployment and retains its historical stat
 
 ## Reviewed upgrade release procedure — 2027-01-02 (not executed)
 
-**Parallel development hold:** this candidate lives on `release/intelligence-pgvector`
-in `tmp/upgrade-release-worktree`, from common base `3c1a91f`. The original workspace
-is owned by the other session for authorization and migration **0005**. Its work is
-not included in this candidate. The owner designated this session for final integration
-and deployment, but has not authorized publication, deployment or production migration.
-Wait for the other completed branch/commit, review and integrate it, then rerun the
-combined authorization, memory, idempotency and migration suites before release approval.
-The procedure below covers the independently tested **0004 candidate only**. It is
-not an instruction to apply migrations while the other session is working. Review the
-compatibility build and revision gates again for the integrated 0005 release; the
-current `4caeac8` rollback build accepts only 0003/0004 and is insufficient for 0005.
+**Integrated candidate:** this session's `16a9b06` and the supplied Part 1 commit
+`8868892ed82d5dbd0e4852ba8bf494ef73ccacc1` are integrated in the isolated
+`release/intelligence-pgvector` worktree. The original workspace remains intact.
+The owner designated this session for integration/deployment, but has not authorized
+publication, deployment or production migration. Use the final integrated commit,
+matching API and browser together, after the recorded combined checks and approval.
+
+Target stays `srv-dcr084ec6qcc7380c0dg`, free/Singapore, existing Neon `neondb`,
+and `https://opsledger-ai.vercel.app`. Read-only inspection found the live backend
+at `3c1a91f` / deploy `dep-dcrbc7d9el5s73fphmpg`; memory limit 512 MiB. No paid
+resource or provider change is needed. Automatic Render deploys remain off.
+
+**Approval gate:** the owner explicitly requires production migration approval.
+Migration **0004** enables `vector`, creates derived `policy_embeddings` (33 rows,
+384-dimensional vectors) and adds `agent_states.last_intent`. It does not reset
+orders, accounts, shipments, refunds, conversations, approvals or execution state.
+The actual test database migration/index/search checks passed before this request.
+Migration **0005**, authored by the other session with parent 0004, adds only nullable
+`agent_states.pending` JSON for durable clarification. Apply the exact reviewed migration;
+do not recreate it. The integrated readiness check expects 0005. Both migrations are
+additive; new support tickets may create their explicit unscoped synthetic account.
+
+1. Publish/deploy the small compatibility commit `e92d3cb`
+   from `release/compat-0004`, keeping the existing BM25 configuration temporarily.
+   Its only behavior change accepts schema 0003, 0004 or 0005 in readiness/startup checks.
+   **46 tests passed** including all three revision gates. Verify `/health` and preserve
+   this compatible build as the rollback target before changing the database.
+2. After explicit approval, use the existing ignored `.env.neon` direct TLS migration
+   URL; run `alembic -c backend/alembic.ini upgrade 0005`, then the explicit indexing
+   command below. Capture aggregate before/after counts and do not run the seed CLI.
+3. Publish the audited upgrade source. Update only the existing service's build command
+   and non-secret retrieval settings to the reviewed Blueprint; preserve credentials,
+   exact CORS, free plan, Singapore and existing URLs. Remove the obsolete semantic flag.
+4. Build pinned model artifacts before startup, deploy the reviewed commit, and monitor
+   the specific deploy to `live`. A successful trigger/build is not release success.
+5. Verify deployed commit, logs, `/health`, database revision, CORS, both genuine search
+   modes, Hybrid default and their stable citations. Inspect actual memory/CPU through
+   Render during warm-up/search and readiness. Stop/rollback on crashes or resource
+   exhaustion. Verify the actual Vercel release and read-only public flows without login.
+
+Index synchronization is an explicit release action; startup never migrates, seeds or
+indexes. From an approved local release environment (never put credentials in arguments):
+
+```powershell
+uv run --no-project --env-file .env.neon .venv/Scripts/python.exe -m alembic -c backend/alembic.ini upgrade 0005
+uv run --no-project --env-file .env.neon .venv/Scripts/python.exe -m app.policies.index --approved-production
+uv run --no-project --env-file .env.neon .venv/Scripts/python.exe backend/scripts/render_start.py --check-database
+```
+
+Only use `--approved-production` after the explicit approval. Catch/sanitize driver
+failures before publishing logs; exception text can contain connection details.
+Indexing reads the locally prepared, integrity-checked pinned model. The production
+release environment must retain access to those local assets; requests never download.
+
+### Configuration migration
+
+| Previous configuration | Upgrade value |
+| --- | --- |
+| `RETRIEVAL_MODE=bm25` | `RETRIEVAL_MODE=hybrid` (or `vector`) |
+| `ENABLE_SEMANTIC_RETRIEVAL=false` | Remove; use `RETRIEVAL_ENABLED=true` |
+| Embedding deps excluded | Hash-locked runtime includes pinned embedding dependencies and pgvector 0.5.1 |
+| No build artifacts | Append `python -m app.policies.embedding --prepare-model` to build |
+| Implicit package-root asset paths | `EMBEDDING_MODEL_DIR=.cache/minilm-model`, `EMBEDDING_INDEX_DIR=.cache/policy-index` |
+| Semantic threshold 0.6 | Candidate threshold `SEMANTIC_MIN_SIMILARITY=0.4` |
+
+The new application rejects obsolete `bm25` as a mode. `RETRIEVAL_ENABLED=false`
+supports offline SQLite business development with honestly unavailable search; it
+does not start a hidden keyword fallback. Install/prepare semantic assets explicitly
+when using PostgreSQL. The Render build prepares pinned files in its working directory
+so source imports and installed-package imports resolve the same configured paths.
+
+### Rollback without erasing financial state
+
+If upgrade memory/startup/readiness/search checks fail, stop the rollout and deploy
+the retained **compatible** `e92d3cb` build. Restore `RETRIEVAL_MODE=bm25` and the
+previous disabled semantic setting for that historical build, preserving server secrets,
+CORS and capabilities. The compatibility build accepts revision 0005 and ignores the
+new derived table/columns. It restores the older application behavior, including its
+older conversation interface; it does not implement the new first-contact support API.
+Do not resume chat on an unresolved approved operation during rollback: inspect/reconcile
+that operation through its existing persisted receipt/checkpoint path first. New
+unscoped support tickets may require a fresh ticket in the restored frontend.
+Do not downgrade/drop production tables or rerun seed.
+Refresh active operation receipts/checkpoints before resuming work; never issue a new
+refund to compensate for a deployment problem. Recheck the actual deployment and saved
+configuration because a Render rollback is not a database/configuration restore.
+
+Local full-app embedding measurements were ~259 MiB resident / 291 MiB peak on Windows.
+They justify testing on the existing 512 MiB service, not claiming Linux fit before
+measurement. One worker/thread and a serialized encoder bound allocation. Existing
+frontend cold-start retries and UptimeRobot monitoring are preserved.
+
+Official references: [Render deploy lifecycle](https://render.com/docs/deploys),
+[health checks](https://render.com/docs/health-checks),
+[rollback semantics](https://render.com/docs/rollbacks),
+[pgvector SQLAlchemy integration](https://github.com/pgvector/pgvector-python),
+[pgvector cosine search](https://github.com/pgvector/pgvector),
+[Neon extensions](https://neon.com/docs/extensions/extension-explorer).
+
+## Historical preparation record (pre-initial deployment)
+
+## Reviewed upgrade release procedure — 2027-01-02 (not executed)
 
 Target stays `srv-dcr084ec6qcc7380c0dg`, free/Singapore, existing Neon `neondb`,
 and `https://opsledger-ai.vercel.app`. Read-only inspection found the live backend

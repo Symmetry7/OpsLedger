@@ -24,9 +24,9 @@ def explain_decision(decision: PolicyDecision, language="en"):
             "दस्तावेज़ के अनुसार वारंटी अवधि {value} दिन है।",
         ),
         "restocking_fee_bps": (
-            "The applicable restocking fee is {value} basis points (100 basis points = 1%).",
-            "Applicable restocking fee {value} basis points hai (100 basis points = 1%).",
-            "लागू रीस्टॉकिंग शुल्क {value} बेसिस पॉइंट है (100 बेसिस पॉइंट = 1%)।",
+            "The applicable restocking fee is {value}%.",
+            "Applicable restocking fee {value}% hai.",
+            "लागू वापसी शुल्क {value}% है।",
         ),
         "refund_processing_business_days": (
             "Refund processing targets {value} business days; this is a policy target, "
@@ -48,9 +48,12 @@ def explain_decision(decision: PolicyDecision, language="en"):
             "A separate human confirmation is required before a refund can execute."
         ),
         "refund_once": "Each order can be refunded only once, including a partial refund.",
-        "rounding_mode": "Refund calculations use the documented integer minor-unit rounding rule.",
+        "rounding_mode": "The refund is rounded down to the smallest unit of the payment currency.",
         "warranty_remedy": "The documented warranty remedy is: {value}.",
     }
+    if decision.key == "restocking_fee_bps" and type(value) is int:
+        whole, remainder = divmod(value, 100)
+        value = f"{whole}.{remainder:02d}".rstrip("0").rstrip(".")
     if decision.key in templates:
         sentence = templates[decision.key][{"en": 0, "hinglish": 1, "hi": 2}[language]]
     elif decision.key in special:

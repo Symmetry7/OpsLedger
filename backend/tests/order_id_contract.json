@@ -20,5 +20,11 @@
   ["XORD0009", null, null],
   ["éORD0009", null, null],
   ["keyboard 0009", null, null],
-  ["ORD-0009 OR 1=1", "ORD-0009", null]
+  ["ORD-0009 OR 1=1", "ORD-0009", null],
+  ["“ord - 0009”।", "ORD-0009", null],
+  ["ORD０００９", null, "invalid_order_id"],
+  ["ORD०००९", null, "invalid_order_id"],
+  ["éORD0009", null, null],
+  ["ORD0009suffix", null, "invalid_order_id"],
+  ["ORD00\u200b09", null, "invalid_order_id"]
 ]

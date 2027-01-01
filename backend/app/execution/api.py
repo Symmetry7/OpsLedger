@@ -20,12 +20,13 @@ from app.execution.schemas import (
     SessionCredentials,
     SessionInput,
     SessionView,
+    SupportOrderInput,
     TraceEvent,
     TraceView,
 )
-from app.execution.sessions import authenticate, create_session, session_view
+from app.execution.sessions import authenticate, create_session, scope_support_session, session_view
 from app.execution.state import owned_operation
-from app.models import AuditEvent, IdempotencyRecord, PendingApproval
+from app.models import AuditEvent, Conversation, IdempotencyRecord, PendingApproval
 from app.tools.registry import ToolRegistry
 
 router = APIRouter(prefix="/api", tags=["execution"])
@@ -84,10 +85,21 @@ def new_session(body: SessionInput, request: Request):
     return create_session(service(request).runtime, body.account_id)
 
 
+@router.post("/sessions/support", response_model=SessionCredentials, status_code=201)
+def new_support_session(request: Request):
+    return create_session(service(request).runtime, None)
+
+
+@router.post("/sessions/support/order", response_model=SessionView)
+def select_support_order(body: SupportOrderInput, request: Request, session_id: Owner):
+    return scope_support_session(service(request).runtime, session_id, body.order_id)
+
+
 @router.get("/sessions/current", response_model=SessionView)
 def current_session(request: Request, session_id: Owner):
     with service(request).runtime.factory() as db:
-        return session_view(db.get(OperatorSession, session_id))
+        row = db.get(OperatorSession, session_id)
+        return session_view(row, db.get(Conversation, row.conversation_id).account_id)
 
 
 @router.put("/sessions/chaos", response_model=SessionView)
@@ -97,7 +109,7 @@ def configure_chaos(body: ChaosInput, request: Request, session_id: Human):
     with service(request).runtime.factory.begin() as db:
         row = db.get(OperatorSession, session_id)
         row.chaos_enabled, row.chaos_profile = body.enabled, body.profile
-        return session_view(row)
+        return session_view(row, db.get(Conversation, row.conversation_id).account_id)
 
 
 @router.post("/refund-proposals", response_model=ProposalView, status_code=201)

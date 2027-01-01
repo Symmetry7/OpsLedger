@@ -15,7 +15,8 @@ test.beforeEach(async ({ page, request }) => {
   expect(
     (
       await request.post(
-        `http://127.0.0.1:${process.env.OPSLEDGER_TEST_BACKEND_PORT ?? "8010"}/__test/reset`,
+        (process.env.OPSLEDGER_TEST_API ?? "http://127.0.0.1:8010") +
+          "/__test/reset",
       )
     ).ok(),
   ).toBeTruthy();

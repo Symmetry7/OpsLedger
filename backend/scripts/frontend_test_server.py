@@ -30,8 +30,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tests.offline_retrieval import OfflineRetrieval
 
 ROOT = Path(__file__).resolve().parents[2]
-BACKEND_PORT = int(os.environ.get("OPSLEDGER_TEST_BACKEND_PORT", "8010"))
-FRONTEND_PORT = int(os.environ.get("OPSLEDGER_TEST_FRONTEND_PORT", "5174"))
 
 
 class BrowserTestModel(ScriptedModel):
@@ -89,7 +87,7 @@ class DisposableBackend:
                 database_url=url,
                 agent_requests_per_minute=30,
                 agent_max_ticket_tokens=2000000,
-                cors_origins=[f"http://127.0.0.1:{FRONTEND_PORT}"],
+                cors_origins=[os.getenv("OPSLEDGER_TEST_WEB", "http://127.0.0.1:5174")],
             ),
             engine,
             execution_clock=lambda: datetime(2026, 12, 31, 10, tzinfo=UTC),
@@ -118,7 +116,11 @@ if __name__ == "__main__":
         harness = DisposableBackend(Path(name))
         try:
             uvicorn.run(
-                harness, host="127.0.0.1", port=BACKEND_PORT, log_level="error", access_log=False
+                harness,
+                host="127.0.0.1",
+                port=int(os.getenv("OPSLEDGER_TEST_API_PORT", "8010")),
+                log_level="error",
+                access_log=False,
             )
         finally:
             for engine in harness.engines:

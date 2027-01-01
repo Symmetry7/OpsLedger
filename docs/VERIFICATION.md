@@ -1,3 +1,143 @@
+# Integrated release verification — 2027-01-02
+
+Integrated locally on `release/intelligence-pgvector` from this session's `16a9b06`
+and Part 1 `8868892ed82d5dbd0e4852ba8bf494ef73ccacc1` (its dependency snapshot is
+`adc9226`). The original worktree and its uncommitted documentation/untracked assets
+remain intact. Migration 0005 is the supplied revision, with parent 0004; it was not
+recreated. Conflicts preserve the supplied conversation/API/frontend implementation,
+both documentation records, product assets/screenshots and isolated test configuration.
+The test configuration accepts both sessions' port names and an explicit shared Python
+executable. No push, deployment or production migration has been performed.
+
+| Combined check | Actual result | Boundary |
+| --- | --- | --- |
+| Full backend | **716 passed, 1 skipped in 251.65s** | SQLite, warnings as errors; the explicit skip requires PostgreSQL. |
+| Full browser | **101/101 passed in 3.2m** | Chrome, scripted backend, separate ports 8131/5181, disposable SQLite; no production financial mutations. |
+| Mandatory AntBox evaluation | **15/15 passed**, 60 scripted calls | Original dataset hash unchanged; [full integrated evidence](evidence/integrated-mandatory-eval.json). |
+| Final affected regression | **23/23 passed in 26.30s** | Support and order-status tests after the final response-copy correction. |
+| Genuine pgvector | **1 passed in 34.81s** | Real pinned ONNX, exact cosine/native FTS, incremental index lifecycle and citation integrity on isolated Neon schema. |
+| PostgreSQL authorization/migration/concurrency | **12/12 passed in 507.82s** | All six support cases, schema/model comparison, downgrade/upgrade, history preservation, concurrent approval/execution/proposal creation and duplicate-key prevention on isolated Neon schemas. |
+| Static checks | Passed | TypeScript/Vite build (523ms Vite), Ruff lint, 124 Python files formatted and Prettier with native line endings. |
+| Rollback readiness compatibility | **46 passed in 21.59s** | `e92d3cb` on `release/compat-0004` accepts revisions 0003, 0004 and 0005; no deployment. |
+
+Browser cases include first-contact scope selection, malformed/wrapped/Unicode IDs,
+multi-turn pending intent, refund timeline with unknown bank-credit date, account
+boundaries, stale refresh handling, inspection/approval/receipt, duplicate-click
+prevention, response-loss reconciliation and all four requested Ledger sizes. Orb,
+shared components and reference styles remain unchanged from `16a9b06`.
+
+## Integrated bounded live-provider check
+
+Budget: three requests, nine model calls, 250,000 conservative reserved tokens. Actual:
+**3/3 expected states**, **five genuine Gemini calls**, **9,553 input + 227 output =
+9,780 reported tokens**, **$0.00272875 estimated cost** from configured prices;
+actual billing is unavailable. The typo/ambiguity request took 3402.902ms, Hinglish
+return request 3274.917ms, and follow-up explanation 165.346ms with **zero** model
+calls. Provider source and usage are recorded in
+[integrated live evidence](evidence/integrated-live-gemini.json). This is disposable
+local data with real inference, not hosted verification or the full mandatory live
+suite. The fallback can prepare a human-review proposal for an eligibility request;
+deterministic eligibility explanations themselves remain read-only. Neither executes
+without the separate bound human approval.
+
+The initial launcher stopped before provider calls because its imported CORS environment
+value failed JSON parsing. A worktree-only launcher then loaded only inference config,
+with a disposable SQLite URL and empty local CORS. No credential, shared `.env` or
+production configuration was changed. An initial long-running silent PostgreSQL batch
+was interrupted rather than counted as passed; the verbose individual pgvector rerun
+and remaining targeted safety run are reported separately. A diagnostic elapsed-time
+stack dump is not itself a failed assertion; slow remote cases are recorded honestly.
+
+The older branch-specific measurements and Part 1 author's verification follow unchanged
+in scope below; their pass counts are checkpoints, not substitute combined results.
+
+## Acceptance status and remaining boundaries
+
+| Requirement | Verified status |
+| --- | --- |
+| Canonical IDs, ambiguous/adversarial forms, product typos and follow-ups | Implemented and covered by Python/shared browser contracts and integrated conversation tests. |
+| English/Hindi/Hinglish and grounded explanations | Deterministic representative journeys pass; selected real fallback requests pass. Arbitrary phrasing still relies on the bounded model and is not guaranteed. |
+| Neon vector storage and independent Vector/Hybrid search | Genuine isolated PostgreSQL/ONNX test passes; production extension/ingestion remains approval-gated. Hybrid is the candidate default; production still runs the old release. |
+| Remove active BM25 | Removed from application; historical ranking fixtures/reports remain explicitly offline/historical. |
+| Citations and financial safeguards | Integrated SQLite/browser suites pass, with genuine PostgreSQL retrieval integrity; targeted PostgreSQL financial checks reported above separately. |
+| Ledger photography/polish, PostHog UI cleanup, preserved homepage/orb | Implemented; all four required viewports pass, actual screenshots inspected. External telemetry remains disabled. |
+| Original 15 cases and at least 40 additions | Preserved; 97 new focused cases at the independent checkpoint, plus Part 1 additions. Integrated mandatory evaluation passes 15/15. |
+| Three verification rounds | Functional/adversarial checkpoints and fresh integrated final regression recorded; the historical rounds were not all rerun on production. |
+| Actual hosted memory, migrations, startup, health, CORS and both retrieval modes | **Pending authorization and deployment.** Windows memory measurements do not prove Linux/Render fit. Existing free hosting/URLs are preserved. |
+| Broad live-model quality and held-out retrieval evaluation | **Limited.** Three selected live cases and the authored 40-query benchmark are not exhaustive or held-out quality proof. Hybrid retains two documented misses. |
+
+Read-only Render inspection after integration still shows live deploy
+`dep-dcrbc7d9el5s73fphmpg`, commit `3c1a91f`. No hosted upgrade success is claimed.
+
+## Part 1 — conversation, authorization and approval
+
+The starting checkout was at `3c1a91fdfe3ba5f4bb2b27a69fd8fc093f4a6b62` with the
+pgvector upgrade already present as local changes. The Part 1 branch records that
+dependency separately from the conversation changes.
+
+### Conversation contract
+
+The browser and Python share the examples in `backend/tests/order_id_contract.json`.
+Four ASCII digits with optional horizontal spacing or the ordinary hyphen normalize to
+`ORD-0000` form. The explicit Chaos IDs are valid. Equivalent mentions deduplicate.
+Malformed, multi-order and suffixed tokens require clarification. The Python parser
+runs before routing or reservation; recognizing an ID does not establish ownership.
+
+`POST /api/sessions/support` opens a support ticket with access to no orders.
+`POST /api/sessions/support/order` accepts a canonical ID and atomically selects its
+public synthetic account once. It requires the ticket capability and cannot move an
+already scoped ticket. The existing order tools check scoped ownership again. The
+synthetic ticket keeps its original conversation and capability when it first receives
+scope. Starting a different account requires a separate ticket and capabilities.
+The existing public synthetic catalog is the authority for that demo selection.
+
+Migration **0005**, parent **0004**, adds nullable `agent_states.pending`. The field
+holds the outstanding intent, language, condition, and relevant order ID for
+deterministic continuation. Completed runs record the assistant message sequence for
+citation restores. The conversation GET projects scoped product, shipment and refund
+facts without notes. Frontend refreshes use conversation and turn revisions to discard
+older results, and trace reads are optional. Approved unresolved refunds remain
+available for execution or reconciliation if a chat turn arrives. Inspection and the
+separate confirmation capability still gate money movement.
+
+### Before and after
+
+| Browser or API journey | Observed before | Part 1 result |
+| --- | --- | --- |
+| Public Chrome, `Track ORD0009` | HTTP 200 clarification, invalid-ID guidance, 815 ms | Disposable Chrome resolves `ORD-0009` directly and shows its recorded cancellation |
+| Public Chrome, `Track ORD-0004`, then return question | HTTP 200 for both turns at 818 ms and 3,117 ms, no proposal on this run | Disposable Chrome quotes INR 237.49 and INR 12.50 with inline policy citations. Explicit review opens approval |
+| Seeded backend, `Track ORD0009` then `Mera refund kab aayega?` | The timeline fell through to the provider and returned `provider_unavailable` in the offline reproduction | Reads the EUR 89.99 receipt without inference and leaves the bank-credit date unknown |
+| Seeded backend, return question followed by `ord 0004` | The unscoped support endpoint returned 404 | A single conversation keeps the question and unused condition through first order selection and a fresh GET |
+
+Public timing measures elapsed browser time through the chat response. The public
+reproduction created synthetic chat turns and did not approve or execute a refund.
+All financial verification uses disposable data and simulated services.
+
+### Verification
+
+- Checkout baseline: 85 focused tests passed. The two new seeded reproductions failed
+  before the patch. The mandatory 15-case evaluation remains part of the full suite.
+- Full SQLite suite: **713 passed, one PostgreSQL-only skip**. A final focused run
+  after authorization hardening and condition correction passed all **6** support tests.
+- Disposable Chrome: **80 of 82** passed on the broad run. The two failures were test
+  selectors/expectations for Ledger and the removal of raw notes from chat. Both
+  passed on the five-case rerun. The cross-runtime contract also passed the added
+  zero-width-character case. The browser uses fixed dates and a scripted provider.
+- Across 72 measured turns in the broad browser run, backend median and p95 were
+  **146.14 ms** and **247.47 ms**. Seventy-one turns reported no model usage. These
+  are disposable local measurements, separate from the public timings above.
+- Isolated Neon PostgreSQL: four support tests passed, covering migration 0005,
+  scoped history, pending approval expiration, and approved refund recovery. After
+  the seed gate was added, both first-contact tests passed on a fresh isolated schema.
+- TypeScript check, production Vite build and lint passed. Browser checks used no
+  production financial records. Neither search mode was changed.
+
+Deployment requires applying 0005 after the already existing 0004 migration and
+releasing the matching API and browser together. The public first-contact scope is
+for the synthetic seed catalog only. Existing hosted behavior, live inference
+quality and production configuration remain integration gates. The original
+fallback still depends on bounded model/tool interpretation for uncertain phrasing.
+
 # Intelligence, retrieval and Ledger upgrade — 2027-01-02
 
 Release candidate status: implemented locally; **production migration and deployment
@@ -8,17 +148,18 @@ records are preserved. Initial commit was `3c1a91f`; original untracked files re
 
 Read-only Git inspection confirmed a shared base `3c1a91f`. This session's independent
 changes are isolated on `release/intelligence-pgvector` in `tmp/upgrade-release-worktree`.
-The original workspace remains intact, including the other session's uncommitted
-authorization/support changes and migration 0005. No stash, reset, overwrite or migration
-0005 recreation was performed. This candidate contains revisions 0001–0004 only.
+At the initial isolation checkpoint the original workspace remained intact, including
+the other session's uncommitted authorization/support changes and migration 0005.
+No stash, reset, overwrite or migration 0005 recreation was performed. That checkpoint
+contained revisions 0001–0004; the integrated candidate now includes the supplied 0005.
 `release/compat-0004` separately contains the small readiness compatibility commit
 `4caeac8` (45 tests passed). All isolation reruns explicitly import this worktree's
 backend using `PYTHONPATH`; they do not import the concurrently edited source tree.
 
-The owner designated this session as final integrator/deployer. The other session's
-completed branch and commit are still required. Combined-branch verification and explicit
-authorization to push, deploy and migrate production remain gates. The 0004 compatibility
-build needs review for 0005 before it can serve as an integrated release rollback.
+The owner designated this session as final integrator/deployer and subsequently supplied
+the completed Part 1 commit. Combined results are above. Explicit authorization to push,
+deploy and migrate production remains required. Compatibility readiness now includes
+0005 in `e92d3cb`; the older 0004-only checkpoint is retained as history.
 
 ## Fresh baseline and reproduced causes
 
@@ -190,8 +331,7 @@ as placeholders. README local assets resolve, including actual desktop/mobile ca
 
 ## Remaining release gates
 
-Integration of the other completed authorization/0005 branch and combined regression,
-explicit approval for publication/deployment/production migrations/index synchronization,
+Explicit approval for publication/deployment/production migrations/index synchronization,
 actual deployed commit verification, upgraded hosted memory/startup/readiness/logs and
 read-only production Vector/Hybrid/CORS smoke checks remain outstanding. No complete
 upgrade or production success is claimed yet. No production financial tests are planned.

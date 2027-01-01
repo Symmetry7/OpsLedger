@@ -26,9 +26,10 @@ PATTERNS = {
 ORDER_IDS = re.compile(r"\bORD-(?:\d{4}|CHAOS-503|CHAOS-TIMEOUT)\b", re.I)
 
 
-def clean_text(text, secrets=()):
-    text = unicodedata.normalize("NFKC", text)
-    text = "".join(c for c in text if unicodedata.category(c) != "Cf")
+def clean_text(text, secrets=(), *, normalize=True):
+    if normalize:
+        text = unicodedata.normalize("NFKC", text)
+        text = "".join(c for c in text if unicodedata.category(c) != "Cf")
     for secret in secrets:
         if secret:
             text = text.replace(secret, "[REDACTED_SECRET]")

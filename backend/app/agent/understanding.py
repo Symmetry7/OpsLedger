@@ -60,9 +60,9 @@ def deterministic_intent(message):
         return "order_tracking"
     reference = parse_order_reference(message)
     if reference.order_id and re.fullmatch(
-        r"\s*(?:(?:give me|check|show|look up|lookup|please look up|hi|hello)\s+)?"
+        r"\s*(?:(?:give me|what about|check|show|look up|lookup|please look up|hi|hello)\s+)?"
         r"ORD-(?:[0-9]{4}|CHAOS-503|CHAOS-TIMEOUT)[.!?\s]*",
-        reference.normalized_message,
+        reference.normalized_message.strip(" \t\n()[]{}\"'“”‘’।«»"),
         re.I,
     ):
         return "product_lookup"
@@ -72,8 +72,7 @@ def deterministic_intent(message):
 def product_matches(db, account_id, query):
     """Token similarity against ONLY authorized product names/SKUs; return ties, never guess.
 
-    Scores are lexical suggestions, not model confidence. A distinctive token must
-    match at >= .8, and at least half the product words must be covered. Repeated
+    A distinctive exact word or a conservative multi-word similarity can match. Repeated
     orders for the best product remain separate choices. No customer notes are read.
     """
     words = re.findall(r"[a-z0-9]+", query.casefold())[:80]
@@ -97,9 +96,12 @@ def product_matches(db, account_id, query):
             for token, score in zip(tokens, scores, strict=True)
             if len(token) >= 4 and score >= 0.8
         ]
-        exact_sku = sku.casefold() in query.casefold()
-        if exact_sku or (matched and sum(s >= 0.8 for s in scores) >= (len(tokens) + 1) // 2):
-            ranked.append((1.0 if exact_sku else sum(scores) / len(scores), identifier, name))
+        exact_sku = bool(re.search(r"(?<![\w-])" + re.escape(sku) + r"(?![\w-])", query, re.I))
+        exact_name_word = any(len(token) >= 5 and token in words for token in tokens)
+        fuzzy_name = matched and sum(s >= 0.8 for s in scores) >= (len(tokens) + 1) // 2
+        if exact_sku or exact_name_word or fuzzy_name:
+            score = 2.0 if exact_sku else sum(scores) / len(scores)
+            ranked.append((score, identifier, name))
     if not ranked:
         return ()
     best = max(r[0] for r in ranked)

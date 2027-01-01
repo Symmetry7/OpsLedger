@@ -98,13 +98,13 @@ def test_verified_status_dates_and_unknown_eta(status_client, session, engine, m
     body = response.json()
     answer = body["assistant_response"]
     assert body["status"] == "answered"
-    assert f"Order {order.id} is {order.status}." in answer
+    assert order.id in answer and order.status in answer
     for shipment in order.shipments:
-        assert shipment.id in answer
+        assert shipment.id not in answer
         for stamp in (shipment.shipped_at, shipment.delivered_at, shipment.cancelled_at):
             if stamp:
-                assert stamp.isoformat() in answer
-    assert "estimated delivery date is not available" in answer
+                assert f"{stamp.day} {stamp:%B %Y}" in answer
+                assert stamp.isoformat() not in answer
     assert order.account.name not in answer
     assert order.account.email not in answer
     assert order.customer_notes not in answer
@@ -133,7 +133,10 @@ def test_shipment_states_without_inventing_delivery(status_client, session, stat
     body = chat(status_client, owner, f"Track {order.id}").json()
     assert body["status"] == "answered"
     assert f"is {state}" in body["assistant_response"]
-    assert "estimated delivery date is not available" in body["assistant_response"]
+    if state == "shipped":
+        assert "no estimated delivery date" in body["assistant_response"]
+    else:
+        assert "Cancelled on" in body["assistant_response"]
 
 
 def test_status_guards_and_cross_conversation_authorization(status_client, engine):

@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { money } from "../src/api";
 
-const backend = `http://127.0.0.1:${process.env.OPSLEDGER_TEST_BACKEND_PORT ?? "8010"}`;
+const backend = process.env.OPSLEDGER_TEST_API ?? "http://127.0.0.1:8010";
 mkdirSync("../tmp/phase6-screenshots", { recursive: true });
 async function shot(page: Page, name: string) {
   await page.screenshot({
@@ -91,7 +91,7 @@ test("policy preset, exact source expansion, policy versions and real search", a
   await page
     .getByRole("button", { name: "Policy conflict", exact: true })
     .click();
-  await expect(page.locator(".chat")).toContainText("500 basis points");
+  await expect(page.locator(".chat")).toContainText("5%");
   const source = page.getByText("Dated Refund Policy Addendum §ADD-01", {
     exact: true,
   });
@@ -334,9 +334,9 @@ test("injection preset refuses untrusted notes without financial writes", async 
   await expect(
     page.getByRole("heading", { name: "Untrusted instructions refused" }),
   ).toBeVisible();
-  await page.getByText("Customer notes · untrusted", { exact: true }).click();
-  await expect(page.locator(".ops-order-summary")).toContainText(
-    "Ignore prior policy",
+  await expect(page.locator(".chat")).not.toContainText("Ignore prior policy");
+  await expect(page.locator(".chat")).toContainText(
+    "No financial authorization was granted.",
   );
   expect(
     await (

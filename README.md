@@ -27,7 +27,7 @@ The demo contains **40 synthetic orders across 12 accounts**, shipment records, 
 
 > **Demo boundary:** all customers, orders and policies are fictional. Refund and shipment services are internal simulations; no real money moves. The public demo uses free hosting and can take time to wake up.
 
-> **Upgrade release status:** the intelligence/pgvector/Ledger candidate is isolated on `release/intelligence-pgvector`. It is awaiting integration with the other session's authorization/migration 0005 branch. The public deployment still runs the earlier release. Publication, deployment and production migrations require the owner's separate authorization. See [actual results and limitations](docs/VERIFICATION.md).
+> **Upgrade release status:** `release/intelligence-pgvector` now integrates Part 1 conversation/authorization commit `8868892` and migration 0005. The public deployment still runs the earlier release. Publication, deployment and production migrations require the owner's separate authorization. See [actual results and limitations](docs/VERIFICATION.md).
 
 | Capability | How it works |
 | --- | --- |
@@ -245,11 +245,12 @@ limitations](docs/VERIFICATION.md). The homepage's historical release has a sepa
 
 | Check | Recorded result | Evidence / boundary |
 | --- | --- | --- |
-| Backend regressions | **704 passed, 1 skipped** | Full SQLite final round; real PostgreSQL test executed separately. Warnings as errors. |
-| Browser regressions | **61 passed** | Ledger sizes/photos/fallback, account confirmation, unavailable retrieval, plus original approvals/recovery/chat/startup/orb. |
+| Backend regressions | **716 passed, 1 skipped** | Integrated SQLite final round; real PostgreSQL test executed separately. Warnings as errors. |
+| Browser regressions | **101 passed** | Conversation scope/memory, Ledger sizes/photos/fallback, account confirmation, unavailable retrieval, approvals/recovery/chat/startup/orb. |
 | Deterministic evaluations | **15/15 passed** | Offline scripted provider; outcome/trajectory checks, not live-model quality. |
 | PostgreSQL/pgvector integration | **1 comprehensive test passed** | Real pinned ONNX, dimensions, ingestion, cosine/FTS, citations, adversarial parameters, revision failure/recovery. |
-| Selected actual live Gemini | **3/3 expected states** | 8 calls, 16,559 tokens, $0.00467 estimated cost; not the complete live mandatory suite. |
+| PostgreSQL safety integration | **12 passed** | Isolated Neon: authorization, migration round-trip, preserved refund history, concurrency and idempotency. |
+| Selected actual live Gemini | **3/3 expected states** | Integrated run: 5 calls, 9,780 tokens, $0.00273 estimated cost; not the complete live mandatory suite. |
 | Retrieval benchmark | **Vector 35/40; Hybrid 38/40** | Identical authored queries; Recall@3 83.87% / 93.55%. Remaining misses documented. |
 | Hero geometry | **28px desktop / 20px mobile** | 1920×1080, 1440×900, 1366×768 and 390×844, plus short viewports and zoom. |
 | Static checks | **Passed** | TypeScript, production build, Ruff lint/format and frontend formatting. |

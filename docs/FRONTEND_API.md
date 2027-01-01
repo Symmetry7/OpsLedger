@@ -4,7 +4,7 @@
 contract; typed request fields and database lookups remain canonical/scoped. Switching
 an existing demo account requires confirmation and creates new capabilities. The client
 stores an optional account selection hint; it never establishes backend authorization.
-Readiness requires migration 0004. Retrieval modes are exactly `vector` and `hybrid`;
+Readiness requires migration 0005. Retrieval modes are exactly `vector` and `hybrid`;
 `GET /api/policies/retrieval-status` reports availability and default, and search returns
 `retrieval_source` (`postgresql_pgvector`, `offline_test_double`, `not_executed` or
 `unknown`). Missing/stale infrastructure returns 503; the Ledger disables unavailable
@@ -16,7 +16,16 @@ design matching request was canceled and no changes from that archive were appli
 
 ## Session and trust boundary
 
-Create a fictional account session with `POST /api/sessions` and
+First-contact chat creates an unscoped ticket with `POST /api/sessions/support`.
+It has no order access until the capability-authenticated
+`POST /api/sessions/support/order` receives one canonical, verified synthetic order.
+The same conversation is scoped once; the endpoint rejects reassignment of a scoped
+ticket. A cross-account change requires a separately confirmed ticket. Conversation
+GET returns scoped `active_order`, account ID and per-message citations; stale browser
+refreshes cannot overwrite a newer ticket/turn. Unresolved approved refunds block new
+substantive chat until execution or reconciliation.
+
+Explicit account-based demos can still create a session with `POST /api/sessions` and
 `{"account_id":"ACC-004"}`. The response contains `conversation_id`, expiry, a
 `session_token` and a **separate** `human_approval_token`. Existing public order records
 provide the synthetic account IDs for an account picker; there is no account login API.
@@ -32,7 +41,7 @@ Render all messages and notes as text; do not inject HTML. Customer notes are un
 
 | Need | Endpoint | Contract |
 | --- | --- | --- |
-| Readiness / liveness | `GET /health`, `GET /health/live` | Readiness checks migration 0004 and DB access; neither promises provider availability. |
+| Readiness / liveness | `GET /health`, `GET /health/live` | Readiness checks migration 0005 and DB access; neither promises provider availability. |
 | Current session / toggle | `GET /api/sessions/current`, `PUT /api/sessions/chaos` | Toggle body: `{"enabled":true,"profile":"recover","confirmed":true}`; human capability required. |
 | Chat | `POST /api/conversations/{conversation_id}/chat` | `ChatInput` to `ChatResponse`; bearer required. |
 | Reload history and current proposal | `GET /api/conversations/{conversation_id}?after_sequence=0&limit=50` | `ConversationView`; bearer and originating conversation required, otherwise 404. Limit 1–100. |

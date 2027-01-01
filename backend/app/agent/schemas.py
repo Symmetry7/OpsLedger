@@ -5,7 +5,7 @@ from uuid import uuid4
 from pydantic import AwareDatetime, Field, StrictBool, StrictInt, StrictStr, model_validator
 
 from app.execution.schemas import ExecutionResult, ProposalInput, ProposalView
-from app.tools.schemas import ToolModel
+from app.tools.schemas import RefundFacts, ShipmentFacts, ToolModel
 
 
 class ChatInput(ToolModel):
@@ -83,6 +83,8 @@ class ChatResponse(ToolModel):
     model_usage: tuple[ModelUsage, ...] = ()
     duration_ms: float
     error_code: StrictStr | None = None
+    intent: StrictStr | None = None
+    message_sequence: StrictInt | None = None
     ticket_usage: dict = Field(default_factory=dict)
 
 
@@ -99,11 +101,22 @@ class HistoryMessage(ToolModel):
     role: Literal["user", "assistant", "tool"]
     content: StrictStr
     created_at: AwareDatetime
+    citations: tuple[Citation, ...] = ()
+
+
+class SupportOrder(ToolModel):
+    id: StrictStr
+    product_name: StrictStr
+    status: StrictStr
+    shipments: tuple[ShipmentFacts, ...]
+    refunds: tuple[RefundFacts, ...]
 
 
 class ConversationView(ToolModel):
     conversation_id: StrictStr
     active_order_id: StrictStr | None
+    active_order: SupportOrder | None = None
+    account_id: StrictStr | None = None
     status: Literal["open", "resolved", "escalated"]
     messages: tuple[HistoryMessage, ...]
     next_sequence: StrictInt | None = None

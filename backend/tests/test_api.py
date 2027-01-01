@@ -96,6 +96,8 @@ def test_api_exposes_no_mutation_routes(client):
         "/api/policies/search": "post",
         "/api/refund-eligibility": "post",
         "/api/sessions": "post",
+        "/api/sessions/support": "post",
+        "/api/sessions/support/order": "post",
         "/api/sessions/chaos": "put",
         "/api/refund-proposals": "post",
         "/api/approvals/{approval_id}/approve": "post",

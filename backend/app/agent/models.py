@@ -14,6 +14,7 @@ class AgentState(Base):
     last_intent: Mapped[str] = mapped_column(
         String(32), default="clarification", server_default="clarification"
     )
+    pending: Mapped[dict | None] = mapped_column(JSON)
     proposal_id: Mapped[str | None] = mapped_column(ForeignKey("refund_proposals.id"))
     lease_token: Mapped[str | None] = mapped_column(String(40))
     lease_until: Mapped[datetime | None] = mapped_column(UTCDateTime)

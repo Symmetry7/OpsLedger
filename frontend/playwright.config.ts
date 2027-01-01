@@ -3,8 +3,6 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const backendPort = process.env.OPSLEDGER_TEST_BACKEND_PORT ?? "8010";
-const frontendPort = process.env.OPSLEDGER_TEST_FRONTEND_PORT ?? "5174";
 const python =
   process.env.OPSLEDGER_TEST_PYTHON ??
   path.join(
@@ -12,6 +10,14 @@ const python =
     ".venv",
     process.platform === "win32" ? "Scripts/python.exe" : "bin/python",
   );
+const webPort =
+  process.env.OPSLEDGER_TEST_WEB_PORT ??
+  process.env.OPSLEDGER_TEST_FRONTEND_PORT ??
+  "5174";
+const web = "http://127.0.0.1:" + webPort;
+const backend =
+  process.env.OPSLEDGER_TEST_API ??
+  `http://127.0.0.1:${process.env.OPSLEDGER_TEST_BACKEND_PORT ?? "8010"}`;
 export default defineConfig({
   testDir: "./tests",
   workers: 1,
@@ -19,11 +25,19 @@ export default defineConfig({
   timeout: 30000,
   reporter: [
     ["list"],
-    ["json", { outputFile: "../tmp/phase6-playwright-results.json" }],
+    [
+      "json",
+      {
+        outputFile:
+          process.env.OPSLEDGER_TEST_REPORT ??
+          "../tmp/phase6-playwright-results.json",
+      },
+    ],
   ],
-  outputDir: "../tmp/phase6-browser-results",
+  outputDir:
+    process.env.OPSLEDGER_TEST_OUTPUT ?? "../tmp/phase6-browser-results",
   use: {
-    baseURL: `http://127.0.0.1:${frontendPort}`,
+    baseURL: web,
     channel: "chrome",
     viewport: { width: 1440, height: 900 },
     screenshot: "only-on-failure",
@@ -34,15 +48,21 @@ export default defineConfig({
     {
       command: `"${python}" backend/scripts/frontend_test_server.py`,
       cwd: root,
-      url: `http://127.0.0.1:${backendPort}/health`,
+      url: backend + "/health",
+      env: {
+        OPSLEDGER_TEST_WEB: web,
+        OPSLEDGER_TEST_API_PORT: new URL(backend).port,
+      },
       reuseExistingServer: !process.env.CI,
       timeout: 60000,
     },
     {
-      command: `npm run dev --workspace frontend -- --port ${frontendPort}`,
+      command:
+        "npm run dev --workspace frontend -- --bypass-lock --strictPort --port " +
+        webPort,
       cwd: root,
-      url: `http://127.0.0.1:${frontendPort}`,
-      env: { VITE_API_BASE_URL: `http://127.0.0.1:${backendPort}` },
+      url: web,
+      env: { VITE_API_BASE_URL: backend },
       reuseExistingServer: !process.env.CI,
       timeout: 60000,
     },

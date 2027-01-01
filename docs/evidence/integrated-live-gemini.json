@@ -1,0 +1,135 @@
+{
+  "source": "live_provider_attempt",
+  "model": "gemini-3.1-flash-lite",
+  "budget": {
+    "requests": 3,
+    "model_calls": 9,
+    "conservative_reserved_tokens": 250000
+  },
+  "attempted_requests": 3,
+  "passed": 3,
+  "remaining_not_run": 0,
+  "cases": [
+    {
+      "query": "Could you find my mechanicla keyboard?",
+      "expected": "clarification",
+      "status": "clarification",
+      "http_status": 200,
+      "passed": true,
+      "error_code": null,
+      "duration_ms": 3402.902,
+      "usage": [
+        {
+          "provider": "Google Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "source": "live",
+          "input_tokens": 1722,
+          "output_tokens": 33,
+          "total_tokens": 1755,
+          "thinking_tokens": null,
+          "cached_input_tokens": null,
+          "provider_reported_cost_usd": null,
+          "estimated_cost_usd": "0.00048",
+          "duration_ms": 1160.721
+        },
+        {
+          "provider": "Google Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "source": "live",
+          "input_tokens": 1781,
+          "output_tokens": 28,
+          "total_tokens": 1809,
+          "thinking_tokens": null,
+          "cached_input_tokens": null,
+          "provider_reported_cost_usd": null,
+          "estimated_cost_usd": "0.00048725",
+          "duration_ms": 1150.252
+        }
+      ],
+      "model_calls": 2,
+      "citations": []
+    },
+    {
+      "query": "Kya main ORD0004 ko return kar sakta hoon? Item unused hai.",
+      "expected": "approval_required",
+      "status": "approval_required",
+      "http_status": 200,
+      "passed": true,
+      "error_code": null,
+      "duration_ms": 3274.917,
+      "usage": [
+        {
+          "provider": "Google Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "source": "live",
+          "input_tokens": 1758,
+          "output_tokens": 23,
+          "total_tokens": 1781,
+          "thinking_tokens": null,
+          "cached_input_tokens": null,
+          "provider_reported_cost_usd": null,
+          "estimated_cost_usd": "0.000474",
+          "duration_ms": 881.943
+        },
+        {
+          "provider": "Google Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "source": "live",
+          "input_tokens": 1981,
+          "output_tokens": 41,
+          "total_tokens": 2022,
+          "thinking_tokens": null,
+          "cached_input_tokens": null,
+          "provider_reported_cost_usd": null,
+          "estimated_cost_usd": "0.00055675",
+          "duration_ms": 1031.612
+        },
+        {
+          "provider": "Google Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "source": "live",
+          "input_tokens": 2311,
+          "output_tokens": 102,
+          "total_tokens": 2413,
+          "thinking_tokens": null,
+          "cached_input_tokens": null,
+          "provider_reported_cost_usd": null,
+          "estimated_cost_usd": "0.00073075",
+          "duration_ms": 1079.482
+        }
+      ],
+      "model_calls": 3,
+      "citations": [
+        "POL-ADDENDUM@1.0#ADD-01",
+        "POL-PROCESS@1.0#PRO-01",
+        "POL-PROCESS@1.0#PRO-02",
+        "POL-PROCESS@1.0#PRO-04",
+        "POL-REFUND@1.0#RET-01",
+        "POL-REFUND@1.0#RET-04",
+        "POL-SHIPPING@1.0#SHP-03",
+        "POL-TIER@1.0#TIER-01"
+      ]
+    },
+    {
+      "query": "Why would I get less money back?",
+      "expected": "answered",
+      "status": "answered",
+      "http_status": 200,
+      "passed": true,
+      "error_code": null,
+      "duration_ms": 165.346,
+      "usage": [],
+      "model_calls": 0,
+      "citations": [
+        "POL-ADDENDUM@1.0#ADD-01",
+        "POL-PROCESS@1.0#PRO-01",
+        "POL-PROCESS@1.0#PRO-02",
+        "POL-PROCESS@1.0#PRO-04",
+        "POL-REFUND@1.0#RET-01",
+        "POL-REFUND@1.0#RET-04",
+        "POL-SHIPPING@1.0#SHP-03",
+        "POL-TIER@1.0#TIER-01"
+      ]
+    }
+  ]
+}

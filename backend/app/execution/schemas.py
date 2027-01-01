@@ -30,9 +30,14 @@ class SessionInput(ToolModel):
     account_id: Identifier
 
 
+class SupportOrderInput(ToolModel):
+    order_id: OrderID
+
+
 class SessionView(ToolModel):
     session_id: Identifier
     conversation_id: Identifier
+    account_id: Identifier | None = None
     expires_at: AwareDatetime
     chaos_enabled: StrictBool
     chaos_profile: Profile

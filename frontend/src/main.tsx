@@ -14,7 +14,7 @@ import {
   type Message,
   type Operation,
   type Order,
-  type OrderDetail,
+  type SupportOrder,
   type Preset,
   type Proposal,
   type Session,
@@ -44,7 +44,7 @@ type ChatBody = {
     merchandise_condition: string;
   };
 };
-type Intent = { account: string; message?: string; preset?: Preset };
+type Intent = { account?: string; message?: string; preset?: Preset };
 type SocialTurn = {
   request_id: string;
   after_sequence: number;
@@ -168,7 +168,7 @@ function App() {
     [trace, setTrace] = useState<Trace | null>(null),
     [proposal, setProposal] = useState<Proposal | null>(null),
     [operation, setOperation] = useState<Operation | null>(null),
-    [order, setOrder] = useState<OrderDetail | null>(null);
+    [order, setOrder] = useState<SupportOrder | null>(null);
   const [optimistic, setOptimistic] = useState(""),
     [busy, setBusy] = useState(false),
     busyRef = useRef(false),
@@ -184,6 +184,8 @@ function App() {
     [menu, setMenu] = useState(false),
     [version, setVersion] = useState(0);
   const [connecting, setConnecting] = useState(true);
+  const turnRevision = useRef(0);
+  const refreshRevision = useRef(0);
   const startupController = useRef<AbortController | null>(null);
   const [socialTurns, setSocialTurns] = useState(() =>
     storedSocialTurns(session),
@@ -263,7 +265,14 @@ function App() {
               remember({ ...s, ...current });
               await refresh({ ...s, ...current });
             } catch (e) {
-              if (!signal.aborted) setError(errorText(e));
+              if (
+                !signal.aborted &&
+                sessionRef.current?.conversation_id === s.conversation_id
+              ) {
+                if (e instanceof ApiError && e.status === 401)
+                  discardExpiredSession(s);
+                else setError(errorText(e));
+              }
             }
           }
           return;
@@ -294,22 +303,29 @@ function App() {
   }
   async function refresh(s = sessionRef.current, animate = false) {
     if (!s) return;
+    const ticket = s.conversation_id;
+    const turn = turnRevision.current;
+    const revision = ++refreshRevision.current;
+    const current = () =>
+      sessionRef.current?.conversation_id === ticket &&
+      turnRevision.current === turn &&
+      refreshRevision.current === revision;
     const first = await api<Conversation>(
-      `/api/conversations/${s.conversation_id}?limit=100`,
+      `/api/conversations/${ticket}?limit=100`,
       { session: s },
     );
-    let cursor = first.next_sequence,
-      messages = first.messages;
-    for (let page = 0; cursor !== null && page < 5; page++) {
+    let cursor = first.next_sequence;
+    let messages = first.messages;
+    while (cursor !== null && current()) {
       const next = await api<Conversation>(
-        `/api/conversations/${s.conversation_id}?limit=100&after_sequence=${cursor}`,
+        `/api/conversations/${ticket}?limit=100&after_sequence=${cursor}`,
         { session: s },
       );
       messages = [...messages, ...next.messages];
       if (next.next_sequence === cursor) break;
       cursor = next.next_sequence;
     }
-    if (sessionRef.current?.conversation_id !== s.conversation_id) return;
+    if (!current()) return;
     setConvo({ ...first, messages });
     if (animate)
       setNewResponseId(
@@ -318,44 +334,57 @@ function App() {
       );
     setProposal(first.current_proposal);
     setResponse(first.latest_response);
-    if (first.active_run) setTrace(first.active_run);
-    else if (first.latest_response)
-      setTrace(
-        await api<Trace>(first.latest_response.trace_reference, { session: s }),
-      );
-    if (first.active_order_id)
-      setOrder(
-        await api<OrderDetail>(
-          `/api/orders/${encodeURIComponent(first.active_order_id)}`,
-        ),
-      );
-    else setOrder(null);
-    if (first.current_proposal)
-      setOperation(
-        await api<Operation>(
-          `/api/operations/${first.current_proposal.operation_id}`,
-          { session: s },
-        ),
-      );
-    else setOperation(null);
+    setOrder(first.active_order ?? null);
+    setTrace(first.active_run);
+    setOperation(null);
+    if (!first.active_run && first.latest_response?.trace_reference) {
+      void api<Trace>(first.latest_response.trace_reference, { session: s })
+        .then((trace) => {
+          if (current()) setTrace(trace);
+        })
+        .catch(() => {});
+    }
+    if (first.current_proposal) {
+      void api<Operation>(
+        `/api/operations/${first.current_proposal.operation_id}`,
+        { session: s },
+      )
+        .then((operation) => {
+          if (current()) setOperation(operation);
+        })
+        .catch(() => {});
+    }
+    return first;
   }
   useEffect(() => {
+    if (!sessionRef.current) sessionStorage.removeItem("opsledger.session");
     void loadMetadata();
     return () => startupController.current?.abort();
   }, []);
   useEffect(() => {
     if (!busy || !session) return;
+    const revision = turnRevision.current;
+    let active = true;
     const id = setInterval(() => {
       void api<Conversation>(
         `/api/conversations/${session.conversation_id}?limit=1`,
         { session },
       )
         .then((c) => {
-          if (c.active_run) setTrace(c.active_run);
+          if (
+            active &&
+            turnRevision.current === revision &&
+            sessionRef.current?.conversation_id === session.conversation_id &&
+            c.active_run
+          )
+            setTrace(c.active_run);
         })
         .catch(() => {});
     }, 1000);
-    return () => clearInterval(id);
+    return () => {
+      active = false;
+      clearInterval(id);
+    };
   }, [busy, session?.session_id]);
   useEffect(() => {
     const view = scroller.current;
@@ -389,25 +418,9 @@ function App() {
     proposal?.proposal_id,
     operation?.phase,
   ]);
-  useEffect(() => {
-    const id = setInterval(() => {
-      if (
-        sessionRef.current &&
-        Date.parse(sessionRef.current.expires_at) <= Date.now()
-      )
-        setError(
-          "This demo session expired. Start a new ticket; approval cannot transfer to another session.",
-        );
-    }, 30000);
-    return () => clearInterval(id);
-  }, []);
-  async function createSession(account: string) {
-    const credentials = await api<Session>("/api/sessions", {
-      method: "POST",
-      body: { account_id: account },
-    });
-    const s = { ...credentials, account_id: account };
-    remember(s);
+  function clearTicket() {
+    ++turnRevision.current;
+    ++refreshRevision.current;
     setConvo(null);
     setResponse(null);
     setTrace(null);
@@ -416,10 +429,32 @@ function App() {
     setOrder(null);
     setSocialTurns([]);
     setNewResponseId(null);
+    setApprovalOpen(false);
+    setInspection(false);
     followTail.current = true;
     setError("");
     setActionError("");
     retry.current = null;
+  }
+  function discardExpiredSession(s: Session) {
+    if (sessionRef.current?.conversation_id !== s.conversation_id) return;
+    sessionRef.current = null;
+    setSession(null);
+    sessionStorage.removeItem("opsledger.session");
+    sessionStorage.removeItem(`opsledger.social.${s.conversation_id}`);
+    clearTicket();
+    setError("Your session expired. Send a message to start again.");
+  }
+  async function createSession(account?: string) {
+    const s = await api<Session>(
+      account ? "/api/sessions" : "/api/sessions/support",
+      {
+        method: "POST",
+        ...(account ? { body: { account_id: account } } : {}),
+      },
+    );
+    clearTicket();
+    remember(s);
     return s;
   }
   async function send(
@@ -429,6 +464,12 @@ function App() {
     replay?: ChatBody,
   ) {
     if (!message.trim() || busyRef.current || actionRef.current) return;
+    if (unresolvedApproval) {
+      setError(
+        "Check the approved refund’s status before sending another message.",
+      );
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setOptimistic(message);
@@ -439,29 +480,40 @@ function App() {
       const namedOrder = reference.error
         ? undefined
         : orders.find((o) => o.id === reference.orderId);
-      if (
-        !target &&
-        sessionRef.current &&
-        namedOrder &&
-        namedOrder.account_id !== sessionRef.current.account_id
-      ) {
-        if (unresolvedApproval) {
-          setError(
-            "Resolve the approved operation before switching demo accounts.",
-          );
-        } else {
-          setSwitchIntent({ account: namedOrder.account_id, message });
-        }
-        return;
+      let s = target ?? sessionRef.current;
+      if (s && Date.parse(s.expires_at) <= Date.now()) {
+        discardExpiredSession(s);
+        s = null;
       }
-      const s =
-        target ??
-        sessionRef.current ??
-        (await createSession(
-          namedOrder?.account_id ??
-            metadata?.presets[0]?.account_id ??
-            "ACC-004",
-        ));
+      s ??= await createSession();
+      const ticket = s.conversation_id;
+      const revision = ++turnRevision.current;
+      const current = () =>
+        turnRevision.current === revision &&
+        sessionRef.current?.conversation_id === ticket;
+      if (!s.account_id && reference.orderId) {
+        try {
+          const scope = await api<Session>("/api/sessions/support/order", {
+            method: "POST",
+            session: s,
+            body: { order_id: reference.orderId },
+          });
+          if (!current()) return;
+          s = { ...s, ...scope };
+          remember(s);
+        } catch (e) {
+          if (!(e instanceof ApiError) || ![404, 409].includes(e.status))
+            throw e;
+          if (e.status === 409) {
+            const scope = await api<Session>("/api/sessions/current", {
+              session: s,
+            });
+            if (!current()) return;
+            s = { ...s, ...scope };
+            remember(s);
+          }
+        }
+      }
       if (preset?.chaos && !s.chaos_enabled) {
         const current = await api<Session>("/api/sessions/chaos", {
           method: "PUT",
@@ -489,6 +541,7 @@ function App() {
         `/api/conversations/${s.conversation_id}/chat`,
         { method: "POST", body, session: s },
       );
+      if (!current()) return;
       retry.current = null;
       setResponse(result);
       if (result.response_source === "conversation") {
@@ -510,12 +563,30 @@ function App() {
         });
         setNewResponseId(`ST-${body.request_id}-assistant`);
       } else {
-        setProposal(result.approval_proposal);
-        await refresh(s, true);
+        const fresh = await refresh(s, true);
+        if (!current()) return;
+        if (
+          result.intent === "refund_request" &&
+          result.approval_proposal?.status === "pending" &&
+          fresh?.current_proposal?.proposal_id ===
+            result.approval_proposal.proposal_id
+        ) {
+          setInspection(false);
+          setApprovalOpen(true);
+        }
+        if (
+          namedOrder &&
+          s.account_id &&
+          namedOrder.account_id !== s.account_id &&
+          !unresolvedApproval
+        )
+          setSwitchIntent({ account: namedOrder.account_id, message });
       }
       setVersion((v) => v + 1);
     } catch (e) {
-      setError(errorText(e));
+      if (e instanceof ApiError && e.status === 401 && sessionRef.current)
+        discardExpiredSession(sessionRef.current);
+      else setError(errorText(e));
     } finally {
       setOptimistic("");
       busyRef.current = false;
@@ -535,7 +606,9 @@ function App() {
     }
     if (
       proposal?.status === "pending" ||
-      (sessionRef.current && sessionRef.current.account_id !== intent.account)
+      (sessionRef.current?.account_id &&
+        intent.account &&
+        sessionRef.current.account_id !== intent.account)
     ) {
       setSwitchIntent(intent);
       return;
@@ -572,9 +645,7 @@ function App() {
     setActing(true);
     setError("");
     try {
-      const s =
-        sessionRef.current ??
-        (await createSession(metadata?.presets[0]?.account_id ?? "ACC-004"));
+      const s = sessionRef.current ?? (await createSession());
       const current = await api<Session>("/api/sessions/chaos", {
         method: "PUT",
         session: s,
@@ -765,14 +836,7 @@ function App() {
             <button
               className="btn btn--sm ops-new-ticket"
               disabled={busy || acting || !metadata || connecting}
-              onClick={() =>
-                requestTicket({
-                  account:
-                    order?.account_id ??
-                    metadata?.presets[0]?.account_id ??
-                    "ACC-004",
-                })
-              }
+              onClick={() => requestTicket({})}
             >
               New ticket
             </button>
@@ -798,9 +862,7 @@ function App() {
               </button>
               <button
                 disabled={busy || acting || !metadata || connecting}
-                onClick={() =>
-                  requestTicket({ account: order?.account_id ?? "ACC-004" })
-                }
+                onClick={() => requestTicket({})}
               >
                 New ticket
               </button>
@@ -865,7 +927,7 @@ function App() {
             <div className="morph__panel">
               <span className="morph__grip" aria-hidden="true" />
               <div className="ops-ticket-bar">
-                <span>Ticket{order ? ` · ${order.account_id}` : ""}</span>
+                <span>Conversation</span>
                 <button
                   className="ops-text-button"
                   onClick={() => setLedger(true)}
@@ -916,7 +978,7 @@ function App() {
                             >
                               <GroundedText
                                 text={m.content}
-                                citations={response?.citations}
+                                citations={m.citations ?? response?.citations}
                               />
                             </div>
                           </div>
@@ -961,16 +1023,43 @@ function App() {
                           <code>{order.id}</code> <Icon name="chevron" />
                         </button>
                         <Status value={order.status} />
-                        <span>
-                          {money(order.total_minor, order.currency)} ·{" "}
-                          {order.account.tier}
-                        </span>
-                        {response?.security_warnings.length ? (
-                          <details className="ops-notes">
-                            <summary>Customer notes · untrusted</summary>
-                            <p>{order.customer_notes}</p>
+                        <span>{order.product_name}</span>
+                        {order.shipments.map((shipment) => (
+                          <details key={shipment.shipment_id}>
+                            <summary>Shipment details</summary>
+                            {(
+                              [
+                                "shipped_at",
+                                "delivered_at",
+                                "cancelled_at",
+                              ] as const
+                            ).map(
+                              (key) =>
+                                shipment[key] && (
+                                  <p key={key}>
+                                    {readable(key.replace("_at", ""))}{" "}
+                                    {new Intl.DateTimeFormat("en", {
+                                      dateStyle: "medium",
+                                      timeZone: "UTC",
+                                    }).format(new Date(shipment[key]))}
+                                  </p>
+                                ),
+                            )}
                           </details>
-                        ) : null}
+                        ))}
+                        {order.refunds.map((refund) => (
+                          <details key={refund.refund_id}>
+                            <summary>View refund details</summary>
+                            <p>
+                              {money(refund.amount_minor, refund.currency)}{" "}
+                              recorded on{" "}
+                              {new Intl.DateTimeFormat("en", {
+                                dateStyle: "medium",
+                                timeZone: "UTC",
+                              }).format(new Date(refund.created_at))}
+                            </p>
+                          </details>
+                        ))}
                       </div>
                     )}
                     {proposal && (
@@ -1043,7 +1132,11 @@ function App() {
                         </h3>
                         {operation.outcome ? (
                           <>
-                            <p>{operation.outcome.summary}</p>
+                            <p>
+                              {operation.outcome.receipt
+                                ? "Your refund was recorded."
+                                : operation.outcome.summary}
+                            </p>
                             {operation.outcome.receipt && (
                               <p>
                                 Recorded refund:{" "}
@@ -1059,13 +1152,16 @@ function App() {
                                 </code>
                               </p>
                             )}
-                            <p className="ops-muted">
-                              Lookup attempts:{" "}
-                              {operation.outcome.lookup_attempts} · payment
-                              attempts: {operation.outcome.payment_attempts} ·
-                              artificial backoff:{" "}
-                              {operation.outcome.artificial_backoff_ms} ms
-                            </p>
+                            <details className="ops-notes">
+                              <summary>Execution details</summary>
+                              <p className="ops-muted">
+                                Lookup attempts:{" "}
+                                {operation.outcome.lookup_attempts} · payment
+                                attempts: {operation.outcome.payment_attempts} ·
+                                artificial backoff:{" "}
+                                {operation.outcome.artificial_backoff_ms} ms
+                              </p>
+                            </details>
                           </>
                         ) : (
                           <p>
@@ -1218,12 +1314,11 @@ function App() {
             session={session}
             trace={trace}
             response={response}
-            ask={(o) =>
-              requestTicket({
-                account: o.account_id,
-                message: `Please look up ${o.id}`,
-              })
-            }
+            ask={(o) => {
+              setLedger(false);
+              if (convo?.active_order_id === o.id) return;
+              void send(`Please look up ${o.id}`);
+            }}
           />
         </Dialog>
       )}
@@ -1236,10 +1331,7 @@ function App() {
           className="ops-approval-dialog"
         >
           <div className="ops-dialog-body">
-            <p>
-              Confirm this exact backend-generated proposal for{" "}
-              <code>{order?.id ?? proposal.operation_id}</code>.
-            </p>
+            <p>Review the refund for {order?.product_name ?? "your order"}.</p>
             <Breakdown financial={proposal.financial} />
             {proposal.requires_inspection && (
               <label className="ops-checkbox">
@@ -1293,7 +1385,7 @@ function App() {
             <p>
               {proposal?.status === "pending"
                 ? "The current proposal is pending. Starting another ticket will explicitly reject it; approval will not transfer."
-                : "Start a separate ticket in the selected demo account? The current conversation and its authority will not transfer."}
+                : "Open a separate ticket for that order? Your current conversation will stay in its original ticket."}
             </p>
             {actionError && <ErrorNotice>{actionError}</ErrorNotice>}
             <div className="ops-dialog-actions">

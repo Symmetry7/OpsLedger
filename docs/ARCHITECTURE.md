@@ -36,6 +36,13 @@ IDs. Recognition is not ownership evidence: every tool checks the SQL session/ac
 The browser prompts before switching an existing demo session to another account,
 creating a separate capability; approvals never transfer.
 
+Integrated Part 1 adds `POST /api/sessions/support` for first contact with **no order
+authority**. `POST /api/sessions/support/order` atomically scopes that ticket once to
+an explicitly supplied canonical synthetic order. It requires the existing capability,
+the verified seed marker and expected synthetic account identity. A scoped ticket
+cannot select a different account. The original conversation and capabilities survive
+first selection; later account changes require a separately confirmed ticket.
+
 High-confidence status/ID requests and social replies avoid inference. Product hints
 use bounded token similarity against authorized SQL product names and SKUs; repeated
 matching products remain separate order choices. Unknown requests use the existing
@@ -48,6 +55,15 @@ durable conversation store. Migration 0004 adds `agent_states.last_intent`; acti
 and original request conditions stay scoped to the conversation. Bare IDs continue a
 verified prior policy/return intent when unambiguous, otherwise return a useful summary.
 Material changes retain the original stale-proposal invalidation mechanism.
+Migration **0005**, directly after 0004, adds nullable JSON `agent_states.pending` for
+the outstanding intent, language, condition and order slot. Deterministic support routes
+continue missing-ID and condition clarification without another model call. Eligibility
+explanations are read-only; only an explicit review/request prepares a proposal, and
+human inspection/approval still gates execution. An unresolved approved operation
+blocks substantive new chat and remains available for execution/reconciliation.
+Conversation responses project scoped order facts without notes; persisted assistant
+sequence numbers restore citations. Frontend ticket/turn/refresh revisions discard
+stale async results. Readiness/startup require the integrated revision **0005**.
 
 ### PostgreSQL policy retrieval
 
