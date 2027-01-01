@@ -17,6 +17,7 @@ dependencies = [
   "pydantic-settings==2.16.4",
   "google-adk==2.17.1",
   "python-dotenv==1.2.5",
+  "pgvector==0.5.1",
 ]
 
 [project.optional-dependencies]
@@ -34,6 +35,7 @@ include = ["app*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+markers = ["real_retrieval: disable explicit offline ranking double"]
 
 [tool.ruff]
 line-length = 100

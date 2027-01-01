@@ -1,4 +1,14 @@
-# Phase 6 frontend API integration contract
+# Frontend API integration contract
+
+2027-01-02 upgrade candidate: user-entered ID variants normalize through the shared
+contract; typed request fields and database lookups remain canonical/scoped. Switching
+an existing demo account requires confirmation and creates new capabilities. The client
+stores an optional account selection hint; it never establishes backend authorization.
+Readiness requires migration 0004. Retrieval modes are exactly `vector` and `hybrid`;
+`GET /api/policies/retrieval-status` reports availability and default, and search returns
+`retrieval_source` (`postgresql_pgvector`, `offline_test_double`, `not_executed` or
+`unknown`). Missing/stale infrastructure returns 503; the Ledger disables unavailable
+modes. Legacy phase descriptions below retain their historical context.
 
 Backend OpenAPI at `/openapi.json` and interactive `/docs` are the executable schemas.
 The functional implementation is described in [PHASE6.md](PHASE6.md); the newer 4K
@@ -22,7 +32,7 @@ Render all messages and notes as text; do not inject HTML. Customer notes are un
 
 | Need | Endpoint | Contract |
 | --- | --- | --- |
-| Readiness / liveness | `GET /health`, `GET /health/live` | Readiness checks migration 0003 and DB access; neither promises provider availability. |
+| Readiness / liveness | `GET /health`, `GET /health/live` | Readiness checks migration 0004 and DB access; neither promises provider availability. |
 | Current session / toggle | `GET /api/sessions/current`, `PUT /api/sessions/chaos` | Toggle body: `{"enabled":true,"profile":"recover","confirmed":true}`; human capability required. |
 | Chat | `POST /api/conversations/{conversation_id}/chat` | `ChatInput` to `ChatResponse`; bearer required. |
 | Reload history and current proposal | `GET /api/conversations/{conversation_id}?after_sequence=0&limit=50` | `ConversationView`; bearer and originating conversation required, otherwise 404. Limit 1–100. |

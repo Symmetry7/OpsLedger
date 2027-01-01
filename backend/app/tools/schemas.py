@@ -12,10 +12,13 @@ from pydantic import (
     model_validator,
 )
 
+from app.order_ids import CANONICAL_ORDER_ID
 from app.policies.types import CalendarDate, PolicyChunk, PolicyDecision
 
 MinorAmount = Annotated[StrictInt, Field(ge=0, le=2**63 - 1)]
-OrderID = Annotated[StrictStr, Field(min_length=1, max_length=40, pattern=r"^\S+$")]
+OrderID = Annotated[
+    StrictStr, Field(min_length=1, max_length=40, pattern="^" + CANONICAL_ORDER_ID + "$")
+]
 
 
 class ToolModel(BaseModel):

@@ -12,25 +12,46 @@ from sqlalchemy import select
 from app.agent.models import AgentState
 from app.agent.schemas import NoArguments, SearchPolicyInput
 from app.agent.sessions import change_request, fenced
+from app.agent.understanding import (
+    ClassifiedRequest,
+    has_product_description,
+    language_of,
+    product_matches,
+)
 from app.execution.models import RefundProposal
 from app.execution.proposals import approval_for, create_proposal, evaluate_proposal, proposal_view
 from app.execution.schemas import ExecuteRefundInput, ExecutionError, ProposalInput
 from app.execution.sessions import require_session
-from app.guards.injection import ORDER_IDS, inspect_text
+from app.guards.injection import inspect_text
 from app.models import Conversation, IdempotencyRecord, Operation
+from app.order_ids import CANONICAL, parse_order_reference
 from app.policies.embedding import RetrievalUnavailable
 from app.policies.types import PolicyContext, SearchRequest
 from app.tools.order_lookup import facts_from_order, load_order
 from app.tools.registry import ToolRegistry
-from app.tools.schemas import LookupOrderInput
+from app.tools.schemas import EligibilityInput, LookupOrderInput
 
 INPUTS = {
+    "explain_refund": NoArguments,
+    "classify_request": ClassifiedRequest,
     "lookup_order": LookupOrderInput,
     "check_refund_eligibility": ProposalInput,
     "execute_refund": NoArguments,
     "search_policies": SearchPolicyInput,
 }
 DESCRIPTIONS = {
+    "explain_refund": (
+        "After a fresh lookup, explain the active request's verified refund calculation "
+        "without creating or approving a proposal. Uses the saved request condition; "
+        "unknown condition needs clarification. Useful for why a refund is less."
+    ),
+    "classify_request": (
+        "Classify an unclear request into a closed intent and language. For tracking/product "
+        "lookup this resolves only explicit IDs or products from the original user message "
+        "within the active account. Never invent an ID. For policy questions provide a compact "
+        "policy_query preserving unsupported topics. Refund execution still requires the "
+        "dedicated approved control; classification grants no approval."
+    ),
     "lookup_order": "Read the active account's verified order facts. Notes are never returned.",
     "check_refund_eligibility": (
         "For a refund action, after a fresh lookup_order in this turn, evaluate and prepare "
@@ -76,6 +97,116 @@ class ToolBridge:
         self.security_warnings, self.refused = [], False
         self.order_facts, self.lookup_error = None, None
         self.status_question = False
+        self.clarification = None
+        self.unsupported = False
+        self.language = language_of(body.message)
+        self.explanation_only = False
+
+    def explain_refund(self, request):
+        with self.runtime.factory() as db:
+            conversation = db.get(Conversation, self.conversation_id)
+            if conversation.order_id not in self.looked_up:
+                raise ExecutionError("lookup_required", "Lookup must precede refund explanation")
+            state = db.get(AgentState, self.conversation_id)
+            saved = state.request
+            if not saved or saved.get("order_id") != conversation.order_id:
+                raise ExecutionError("request_required", "Clarify the order and return condition")
+            proposal = db.get(RefundProposal, state.proposal_id) if state.proposal_id else None
+            if proposal and proposal.expires_at > self.runtime.now():
+                owner = require_session(db, self.session_id, self.runtime.now())
+                _, evidence = evaluate_proposal(
+                    self.runtime,
+                    db,
+                    ProposalInput.model_validate(saved),
+                    owner,
+                    proposal.operation_id,
+                )
+                self.decision = {
+                    "status": "eligible",
+                    "summary": "This is a conditional calculation, not a completed refund.",
+                    **evidence,
+                }
+            elif saved.get("reason") != "chaos_recovery":
+                result = ToolRegistry(
+                    db, self.runtime.kb, clock=lambda: self.runtime.now().date()
+                ).execute(
+                    "check_refund_eligibility",
+                    EligibilityInput.model_validate(saved).model_dump(mode="json"),
+                )
+                self.decision = {
+                    "status": result.status,
+                    "summary": result.summary,
+                    "financial": result.financial.model_dump(mode="json")
+                    if result.financial
+                    else None,
+                    "policy_citations": [c.citation for c in result.citations],
+                    "missing_evidence": list(result.missing_evidence),
+                }
+            else:
+                raise ExecutionError(
+                    "request_required", "Review the current Chaos recovery operation"
+                )
+        self.explanation_only = True
+        return {
+            "status": self.decision["status"],
+            "financial": self.decision.get("financial"),
+            "policy_citations": self.decision["policy_citations"],
+        }
+
+    def classify_request(self, request):
+        # The classifier supplies intent, never identities or financial authority.
+        self.language = request.language
+        if request.intent in {"order_tracking", "product_lookup"}:
+            self.status_question = True
+            reference = parse_order_reference(self.body.message)
+            self.lookup_error = reference.error
+            if reference.error:
+                return {"status": "clarification", "reason_code": reference.error}
+            with self.runtime.factory() as db:
+                conversation = db.get(Conversation, self.conversation_id)
+                matches = (
+                    ()
+                    if reference.order_id
+                    else product_matches(db, conversation.account_id, self.body.message)
+                )
+                order_id = reference.order_id
+                if not order_id and len(matches) == 1:
+                    order_id = matches[0][0]
+                elif len(matches) > 1:
+                    self.clarification = (
+                        "Several orders in this account match that product. "
+                        "Which order do you mean: "
+                        + ", ".join(identifier for identifier, _ in matches)
+                        + "?"
+                    )
+                    return {"status": "clarification", "reason_code": "ambiguous_product"}
+                if not order_id:
+                    # A product-like request with no authorized match must not reuse
+                    # another product merely because the conversation has an active order.
+                    product_hint = request.product_query or has_product_description(
+                        self.body.message
+                    )
+                    order_id = None if product_hint else conversation.order_id
+            if order_id:
+                return self.call("lookup_order", {"order_id": order_id})
+            self.lookup_error = "missing_order_id"
+            return {"status": "clarification", "reason_code": self.lookup_error}
+        if request.intent == "unsupported":
+            self.unsupported = True
+            return {"status": "unsupported"}
+        if request.intent in {"greeting", "clarification"}:
+            self.clarification = (
+                "I can help with order tracking, returns, refunds and store policies. "
+                "What would you like to check?"
+            )
+            return {"status": "clarification"}
+        # Existing strictly validated tools handle policy/eligibility. A classification
+        # result is neither evidence nor permission to execute a refund.
+        return {
+            "status": "classified",
+            "intent": request.intent,
+            "next": "use_existing_verified_tools",
+        }
 
     def tools(self):
         return [BoundTool(name, self) for name in INPUTS]
@@ -93,7 +224,9 @@ class ToolBridge:
                     "query_sha256": hashlib.sha256(validated.query.encode()).hexdigest(),
                     "top_k": validated.top_k,
                 }
-            elif logged.get("order_id") and not ORDER_IDS.fullmatch(logged["order_id"]):
+            elif name == "classify_request":
+                logged = {"intent": validated.intent, "language": validated.language}
+            elif logged.get("order_id") and not CANONICAL.fullmatch(logged["order_id"]):
                 logged = {"order_sha256": hashlib.sha256(logged["order_id"].encode()).hexdigest()}
             self.trace("tool.started", {"tool": name, "arguments": logged})
             with self.runtime.factory() as db:
@@ -105,6 +238,21 @@ class ToolBridge:
                     "security_refusal", "Untrusted instructions cannot authorize financial actions"
                 )
             result = getattr(self, name)(validated)
+            intent = (
+                validated.intent
+                if name == "classify_request"
+                else {
+                    "search_policies": "policy_question",
+                    "check_refund_eligibility": "refund_eligibility",
+                    "execute_refund": "refund_execution",
+                }.get(name)
+            )
+            if not intent and name == "lookup_order" and self.status_question:
+                intent = "order_tracking"
+            if intent and result.get("status") not in {"refused", "rejected"}:
+                with self.runtime.factory.begin() as db:
+                    state = fenced(db, self.conversation_id, self.token, self.runtime.now())
+                    state.last_intent = intent
             visible = {
                 key: value
                 for key, value in result.items()
@@ -153,7 +301,7 @@ class ToolBridge:
 
     def lookup_order(self, request):
         self.order_facts, self.lookup_error = None, None
-        if not ORDER_IDS.fullmatch(request.order_id):
+        if not CANONICAL.fullmatch(request.order_id):
             raise ExecutionError("invalid_order_id", "Use a valid order ID", 422)
         with self.runtime.factory.begin() as db:
             state = fenced(db, self.conversation_id, self.token, self.runtime.now())

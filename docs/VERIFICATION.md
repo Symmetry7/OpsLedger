@@ -1,3 +1,204 @@
+# Intelligence, retrieval and Ledger upgrade — 2027-01-02
+
+Release candidate status: implemented locally; **production migration and deployment
+are not yet authorized or executed**. Existing public URLs and production financial
+records are preserved. Initial commit was `3c1a91f`; original untracked files remain.
+
+## Parallel development and ownership
+
+Read-only Git inspection confirmed a shared base `3c1a91f`. This session's independent
+changes are isolated on `release/intelligence-pgvector` in `tmp/upgrade-release-worktree`.
+The original workspace remains intact, including the other session's uncommitted
+authorization/support changes and migration 0005. No stash, reset, overwrite or migration
+0005 recreation was performed. This candidate contains revisions 0001–0004 only.
+`release/compat-0004` separately contains the small readiness compatibility commit
+`4caeac8` (45 tests passed). All isolation reruns explicitly import this worktree's
+backend using `PYTHONPATH`; they do not import the concurrently edited source tree.
+
+The owner designated this session as final integrator/deployer. The other session's
+completed branch and commit are still required. Combined-branch verification and explicit
+authorization to push, deploy and migrate production remain gates. The 0004 compatibility
+build needs review for 0005 before it can serve as an integrated release rollback.
+
+## Fresh baseline and reproduced causes
+
+- Read AGENTS, the full AntBox assignment, engineering directive, architecture,
+  deployment, Neon and latest chat/orb verification records before implementation.
+- Fresh baseline: **608 backend tests in 237.16s**, warnings as errors; **32 browser
+  tests in 1.6m**; TypeScript/Vite production build passed (655ms Vite).
+- Four requested ID forms (`ORD0009`, `ORD 0009`, `ord0009`, `ORD - 0009`) reproduced
+  `invalid_order_id`. Status parsing, SQL binding and initial browser account selection
+  used incompatible matching logic. A shared canonicalization contract now covers them.
+- Production retrieval was BM25; optional local vectors did not use PostgreSQL.
+  The production lock omitted embedding dependencies. Both were inspected directly.
+- Initial pytest setup failed on existing Windows temporary/cache directory permissions.
+  A fresh `--basetemp` and `-p no:cacheprovider` repaired the environment; no safety
+  assertion or application safeguard was disabled.
+
+## Verification rounds
+
+| Independent round | Actual result | Scope |
+| --- | --- | --- |
+| 1. Functional | **698 passed in 261.68s**, warnings as errors | Full SQLite regression including input, product matching, conversation, policy and execution checks at that checkpoint. |
+| 2. Reliability/adversarial | **155 passed in 107.00s**, warnings as errors | Injection, account/session boundaries, approvals, duplicates, concurrency, leases, Chaos recovery, provider errors, retrieval availability and index lifecycle. |
+| 3. Candidate regression | **704 passed, 1 skipped in 248.96s** in the isolated worktree | Full SQLite suite; the one explicit skip requires PostgreSQL and is run separately below. This verifies this branch, not the pending integration with the other session. |
+
+The new focused backend modules collect **97 regression cases** (input understanding,
+conversation follow-ups, embedding lifecycle and retrieval contracts), exceeding the
+40-case addition requirement without removing existing tests. Isolated browser result:
+**61/61 passed in 1.9m**, including all four requested Ledger viewports and original
+homepage/orb, financial approval, recovery and accessibility checks. This is an explicit
+offline-provider HTTP/browser run, not live Gemini or hosted production evidence.
+
+The original mandatory dataset remains unchanged:
+`84a88632ee9921536f1637f137577b7808669e37f7c408261b488d69e7e9de8c`.
+Fresh deterministic ADK evaluation: **15/15**, five categories 3/3, 60 scripted model
+calls and zero external inference. The historical ranking double is confined to tests
+and explicit mock evaluation; it cannot establish vector/FTS quality. Retrieval responses
+label that fixture. Genuine PostgreSQL checks below do not use that double.
+
+## Real PostgreSQL and retrieval evidence
+
+The existing authorized `*_test` database was used, with randomly named schemas removed
+after each run. Production was inspected read-only: pgvector 0.8.7 is available but was
+not installed there. No production migration, embedding ingestion or financial mutation
+has occurred. Test fixture URLs now reject non-`*_test` PostgreSQL databases.
+
+Actual integration: **1 passed in 36.07s** in the isolated worktree. It verifies additive migration 0004, actual
+ONNX vectors in `VECTOR(384)`, idempotent ingestion, independent cosine and native FTS,
+resolver supersession/citations, bound adversarial query text, incompatible revision
+failure (503 and unavailable status), and incremental reindex recovery. Separate SQLite
+lifecycle checks cover changed/removed sections, invalid dimensions/nonfinite/zero
+vectors and preservation of all 40 orders/eight original refunds.
+
+Pinned model: `sentence-transformers/all-MiniLM-L6-v2`, ONNX artifact revision
+`d13954661f83248295ba75c1ed411eef3b7b936e`. Its actual measured output is **384**.
+All 33 sections were indexed; repeated ingestion re-embedded **zero** rows.
+
+Identical authored set: 40 queries, 31 relevant and nine unsupported, including spelling
+errors, semantic paraphrases, Hindi/Hinglish, conflicts and supersession. Two timed
+repetitions per query/mode after warm-up. Measurements include network round trips from
+this Windows workstation to Neon Singapore, not hosted Render request latency.
+
+| Measurement | Vector Search | Hybrid RRF |
+| --- | ---: | ---: |
+| Expected result/abstention cases | 35/40 | 38/40 |
+| Recall@3 (ranked results only) | 83.87% | 93.55% |
+| MRR@3 | 0.8011 | 0.8871 |
+| Unsupported abstention | 9/9 | 9/9 |
+| Citation referential integrity | 100% | 100% |
+| Median end-to-end retrieval | 406.72 ms | 506.99 ms |
+| p95 retrieval | 472.89 ms | 575.99 ms |
+| Median query embedding | 6.73 ms | 6.56 ms |
+
+Referential integrity means returned IDs map to preserved source sections; it is not an
+independent answer-entailment score. The initial run is preserved separately: 21/40
+Vector and 24/40 Hybrid, at threshold 0.6. Explicit supported phrase/typo normalization
+and a 0.4 candidate gate improved results without changing source policy facts. This
+is tuning on an authored set, not a held-out generalization claim. Two Hybrid misses
+remain: "handling charge for sending this back" abstains, and a faulty-item fee paraphrase
+does not rank the expected waiver in its top three. Vector also misses three short
+return-window rewrites. Hybrid is preferred on this evidence; no ANN index was added.
+
+Evidence: [initial benchmark](evidence/upgrade-retrieval-initial.json),
+[final benchmark](evidence/upgrade-retrieval-final.json).
+
+## Actual live Gemini check and cost
+
+The first attempt reached **zero** provider calls because an experimental 8KB test
+context cap rejected typed schemas. The failure is retained in
+[context failure evidence](evidence/upgrade-live-context-failure.json). The application
+retains its existing 24KB bound; no safeguard was relaxed in application settings.
+
+Revised declared budget: three requests, nine calls, 250,000 conservative reserved
+tokens. Actual real Gemini Flash-Lite result: **3/3 expected response states**, eight
+calls, 16,132 input + 427 output = **16,559 provider-reported tokens**. Estimated cost
+using configured prices: **$0.00467350**; provider-reported billing is unavailable.
+End-to-end latencies: 3380.879, 3043.220 and 3247.516 ms. Cases cover ambiguous typo
+product lookup, Hinglish return eligibility and a multi-turn refund explanation.
+No financial execution was requested; all data was disposable SQLite. This selected
+check is not a complete 15-case live evaluation or a broad multilingual benchmark.
+[Live evidence](evidence/upgrade-live-gemini.json).
+
+## Resource and visual checks
+
+Standalone pinned embedding load + one query: 2.08s; 192.43 MiB resident, 225.37 MiB
+peak. Full application imports plus model/query: 258.59 MiB resident, 291.13 MiB peak
+on Windows. These are process measurements, not Linux/container guarantees. Render
+read-only inspection confirms the existing service is free/Singapore with a 512 MiB
+limit; incumbent (pre-upgrade) memory was approximately 140–143 MiB. Actual upgraded
+Render startup and memory remain post-approval checks. No paid resource was created.
+
+Eight original catalog assets total **43,882 bytes**. Browser checks at 1920×1080,
+1440×900, 1366×768 and 390×844 verify real image loading, canonical order search,
+keyboard detail navigation and no page/dialog horizontal overflow. Desktop/mobile
+screenshots were visually inspected. Image failure fallback, account-switch confirmation,
+two-mode retrieval selection and removed PostHog UI are covered. Homepage/orb regression
+remains in the original suite. Actual captures are stored in
+[desktop](screenshots/upgrade-ledger-desktop.png) and
+[mobile](screenshots/upgrade-ledger-mobile.png).
+
+Isolated production build/types passed (455ms Vite), Ruff lint passed and 121 Python
+files passed formatting. Render's official Blueprint JSON schema validation passed.
+The Windows worktree checkout used CRLF; default Prettier reported line-ending-only
+differences, including unchanged homepage/orb files. Checking with `--end-of-line auto`
+passed without rewriting those files or changing their design.
+
+## Failures found and exact fixes
+
+1. Incompatible ID parsing: centralized strict canonicalization and cross-runtime fixtures;
+   SQL and tool ownership remain authoritative.
+2. Plain lookups now bypass inference, so two scripted test plans stopped consuming their
+   old first step. Updated input/plan alignment while retaining loop caps and per-turn
+   lookup-before-eligibility assertions.
+3. RRF assigns ordinal ranks even to tied source scores. Retained deterministic citation
+   order and component-tie assertions; updated obsolete equal-fused-score expectation.
+4. Strict tool-ID validation exposed synthetic `TEST-ORDER`/`missing` fixtures. Replaced
+   them with canonical synthetic/nonexistent IDs; all original financial assertions remain.
+5. Raw cosine can be negative. Clamp the displayed nonnegative relevance score while
+   preserving cosine ranking and conservative evidence gating.
+6. Repeated explanatory citation links made source selectors ambiguous. Keep one inline
+   citation for the decision and refer back to it in the supersession explanation.
+7. Build/source versus installed-package paths could disagree. Explicit relative embedding
+   paths now align the Render build and runtime; startup never downloads model files.
+8. Concurrent sessions could share the browser harness's default ports and reset its
+   disposable database. Initial isolated reruns returned 58/61 and 60/61, with intermittent
+   approval/mobile/timeout failures; all three affected tests passed alone. Test-only
+   backend/frontend ports and Python executable are now configurable. A fresh complete
+   run on dedicated **8117/5177** passed 61/61. Shared-port interference is a plausible
+   contributor, not a proven root cause of every failure; the failures remain recorded.
+   No financial assertions, retries or approval safeguards were weakened. Future parallel
+   sessions must use distinct worktrees, ports and disposable databases.
+
+### Reproducing this worktree's browser check
+
+```powershell
+$env:PYTHONPATH=(Resolve-Path backend).Path
+$env:OPSLEDGER_TEST_PYTHON=(Resolve-Path ../../.venv/Scripts/python.exe).Path
+$env:OPSLEDGER_TEST_BACKEND_PORT='8117'
+$env:OPSLEDGER_TEST_FRONTEND_PORT='5177'
+npm.cmd run test:e2e --workspace frontend
+```
+
+Choose unused ports for each concurrent session. The standard Playwright configuration
+passes these settings to its disposable backend and Vite server. The successful run
+above used the same dedicated ports with explicitly started servers and an ignored
+worktree-only Playwright config; browser traces/HAR remain disabled to protect capabilities.
+Known configured credential scanning and a high-confidence credential-pattern check
+found no credentials in the proposed files; documented/synthetic DSNs were reviewed
+as placeholders. README local assets resolve, including actual desktop/mobile captures.
+
+## Remaining release gates
+
+Integration of the other completed authorization/0005 branch and combined regression,
+explicit approval for publication/deployment/production migrations/index synchronization,
+actual deployed commit verification, upgraded hosted memory/startup/readiness/logs and
+read-only production Vector/Hybrid/CORS smoke checks remain outstanding. No complete
+upgrade or production success is claimed yet. No production financial tests are planned.
+
+---
+
+
 # Phase 1 verification evidence
 
 Current frontend/deployment-preparation evidence: [VERIFICATION_PHASE6.md](VERIFICATION_PHASE6.md).

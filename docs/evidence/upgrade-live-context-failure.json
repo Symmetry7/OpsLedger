@@ -1,0 +1,58 @@
+{
+  "source": "actual_live_gemini",
+  "model": "gemini-3.1-flash-lite",
+  "budget": {
+    "requests": 4,
+    "model_calls": 12,
+    "conservative_reserved_tokens": 125000
+  },
+  "attempted_requests": 4,
+  "passed": 0,
+  "remaining_not_run": 0,
+  "cases": [
+    {
+      "query": "Could you find my mechanicla keyboard?",
+      "expected": "clarification",
+      "status": "limit_exceeded",
+      "http_status": 429,
+      "passed": false,
+      "error_code": "context_limit",
+      "duration_ms": 1251.238,
+      "usage": [],
+      "citations": []
+    },
+    {
+      "query": "Kya main ORD0004 ko return kar sakta hoon? Item unused hai.",
+      "expected": "approval_required",
+      "status": "limit_exceeded",
+      "http_status": 429,
+      "passed": false,
+      "error_code": "context_limit",
+      "duration_ms": 128.497,
+      "usage": [],
+      "citations": []
+    },
+    {
+      "query": "Why would I get less money back?",
+      "expected": "answered",
+      "status": "limit_exceeded",
+      "http_status": 429,
+      "passed": false,
+      "error_code": "context_limit",
+      "duration_ms": 116.791,
+      "usage": [],
+      "citations": []
+    },
+    {
+      "query": "Who will win the next cricket match?",
+      "expected": "abstained",
+      "status": "limit_exceeded",
+      "http_status": 429,
+      "passed": false,
+      "error_code": "context_limit",
+      "duration_ms": 115.09,
+      "usage": [],
+      "citations": []
+    }
+  ]
+}

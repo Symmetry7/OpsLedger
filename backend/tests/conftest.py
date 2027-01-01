@@ -23,6 +23,25 @@ from app.seed import seed_database
 BACKEND = Path(__file__).resolve().parents[1]
 
 
+@pytest.fixture(autouse=True)
+def explicit_offline_retrieval_double(monkeypatch, request):
+    """Business tests keep their original evidence assertions without remote IO.
+
+    Availability and genuine PostgreSQL integration tests explicitly opt out.
+    """
+    if request.node.get_closest_marker("real_retrieval"):
+        return
+    from tests.offline_retrieval import OfflineRetrieval
+
+    original = PolicyKnowledgeBase.__init__
+
+    def initialize(kb, *args, **kwargs):
+        original(kb, *args, **kwargs)
+        kb.retrieval = OfflineRetrieval(kb.chunks)
+
+    monkeypatch.setattr(PolicyKnowledgeBase, "__init__", initialize)
+
+
 def migration_config(url: str) -> Config:
     config = Config(str(BACKEND / "alembic.ini"))
     config.attributes["database_url"] = url
@@ -38,13 +57,15 @@ def database_url(tmp_path):
     url = make_url(configured)
     if url.drivername != "postgresql+psycopg":
         raise ValueError("TEST_DATABASE_URL must use postgresql+psycopg")
+    if not (url.database or "").endswith("_test"):
+        raise ValueError("TEST_DATABASE_URL must name an isolated *_test database")
     # Only this randomly named schema is created/dropped; no existing tables are touched.
     schema = f"test_{uuid4().hex}"
     admin = create_engine(url)
     with admin.begin() as connection:
         connection.execute(text(f'CREATE SCHEMA "{schema}"'))
     try:
-        yield url.update_query_dict({"options": f"-csearch_path={schema}"}).render_as_string(
+        yield url.update_query_dict({"options": f"-csearch_path={schema},public"}).render_as_string(
             hide_password=False
         )
     finally:

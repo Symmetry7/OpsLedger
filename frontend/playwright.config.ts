@@ -3,11 +3,15 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const python = path.join(
-  root,
-  ".venv",
-  process.platform === "win32" ? "Scripts/python.exe" : "bin/python",
-);
+const backendPort = process.env.OPSLEDGER_TEST_BACKEND_PORT ?? "8010";
+const frontendPort = process.env.OPSLEDGER_TEST_FRONTEND_PORT ?? "5174";
+const python =
+  process.env.OPSLEDGER_TEST_PYTHON ??
+  path.join(
+    root,
+    ".venv",
+    process.platform === "win32" ? "Scripts/python.exe" : "bin/python",
+  );
 export default defineConfig({
   testDir: "./tests",
   workers: 1,
@@ -19,7 +23,7 @@ export default defineConfig({
   ],
   outputDir: "../tmp/phase6-browser-results",
   use: {
-    baseURL: "http://127.0.0.1:5174",
+    baseURL: `http://127.0.0.1:${frontendPort}`,
     channel: "chrome",
     viewport: { width: 1440, height: 900 },
     screenshot: "only-on-failure",
@@ -30,15 +34,15 @@ export default defineConfig({
     {
       command: `"${python}" backend/scripts/frontend_test_server.py`,
       cwd: root,
-      url: "http://127.0.0.1:8010/health",
+      url: `http://127.0.0.1:${backendPort}/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 60000,
     },
     {
-      command: "npm run dev --workspace frontend -- --port 5174",
+      command: `npm run dev --workspace frontend -- --port ${frontendPort}`,
       cwd: root,
-      url: "http://127.0.0.1:5174",
-      env: { VITE_API_BASE_URL: "http://127.0.0.1:8010" },
+      url: `http://127.0.0.1:${frontendPort}`,
+      env: { VITE_API_BASE_URL: `http://127.0.0.1:${backendPort}` },
       reuseExistingServer: !process.env.CI,
       timeout: 60000,
     },

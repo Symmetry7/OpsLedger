@@ -13,7 +13,11 @@ test.beforeEach(async ({ page, request }) => {
   // Match the disposable backend's fixed execution clock; keep real timers/motion.
   await page.clock.setFixedTime(new Date("2026-12-31T10:00:00Z"));
   expect(
-    (await request.post("http://127.0.0.1:8010/__test/reset")).ok(),
+    (
+      await request.post(
+        `http://127.0.0.1:${process.env.OPSLEDGER_TEST_BACKEND_PORT ?? "8010"}/__test/reset`,
+      )
+    ).ok(),
   ).toBeTruthy();
   await page.goto("/");
   await expect(

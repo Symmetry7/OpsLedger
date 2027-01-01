@@ -58,14 +58,15 @@ def test_rrf_has_explicit_deterministic_ties():
 
 @pytest.mark.parametrize("mode", ["vector", "hybrid"])
 def test_semantic_mode_never_silently_falls_back_without_local_index(mode):
+    kb = PolicyKnowledgeBase()
+    kb.retrieval = None
     with pytest.raises(RetrievalUnavailable):
-        PolicyKnowledgeBase().search(SearchRequest(query="restocking fee", mode=mode))
+        kb.search(SearchRequest(query="restocking fee", mode=mode))
 
 
-@pytest.mark.parametrize("mode", ["bm25", "vector", "hybrid"])
+@pytest.mark.parametrize("mode", ["vector", "hybrid"])
 def test_unsupported_queries_abstain_in_all_modes(tmp_path, mode):
     kb = PolicyKnowledgeBase()
-    kb.embedding_index = EmbeddingIndex(kb.chunks, tmp_path, tmp_path, encoder=Encoder())
     response = kb.search(SearchRequest(query="tax cryptocurrency", mode=mode))
     assert response.status == "insufficient_evidence" and not response.results
 
@@ -73,7 +74,14 @@ def test_unsupported_queries_abstain_in_all_modes(tmp_path, mode):
 @pytest.mark.parametrize("mode", ["vector", "hybrid"])
 def test_precedence_and_supersession_remain_independent_of_vector_ranking(tmp_path, mode):
     kb = PolicyKnowledgeBase()
-    kb.embedding_index = EmbeddingIndex(kb.chunks, tmp_path, tmp_path, encoder=Encoder())
+    index = EmbeddingIndex(kb.chunks, tmp_path, tmp_path, encoder=Encoder())
+
+    class SyntheticSemantic:
+        def scores(self, query, mode):
+            values = index.scores(query)
+            return values, tuple(0.0 for _ in values)
+
+    kb.retrieval = SyntheticSemantic()
     response = kb.search(
         SearchRequest(
             query="restocking fee",

@@ -1,4 +1,4 @@
-"""Fixed-query comparison of real BM25, pinned local vectors and RRF; no LLM judge."""
+"""Identical-query comparison of real PostgreSQL cosine and FTS RRF; no LLM judge."""
 
 import argparse
 import json
@@ -6,7 +6,8 @@ import time
 from statistics import mean, median
 
 from app.config import Settings
-from app.policies.embedding import ASSETS, MODEL_REVISION, EmbeddingIndex
+from app.policies.embedding import ASSETS, MODEL_REVISION
+from app.policies.postgres import PostgresRetrieval
 from app.policies.service import PolicyKnowledgeBase
 from app.policies.types import PolicyContext, SearchRequest
 
@@ -31,6 +32,32 @@ QUERIES = [
     ("statutory legal damages", None, {}),
     ("quantum mortgage interest", None, {}),
     ("avian astrophysics orbital mechanics", None, {}),
+]
+QUERIES += [
+    ("what is the handling charge for sending this back", "POL-ADDENDUM@1.0#ADD-01", {}),
+    ("my item is faulty, do I pay a return charge", "POL-DEFECT@1.0#DEF-02", {"defective": True}),
+    (
+        "how many days can a premium customer return an item",
+        "POL-TIER@1.0#TIER-01",
+        {"tier": "premium"},
+    ),
+    ("does an enterprise customer pay restocking", "POL-TIER@1.0#TIER-03", {"tier": "enterprise"}),
+    ("restokcing fee", "POL-ADDENDUM@1.0#ADD-01", {}),
+    ("refnd processing time", "POL-PROCESS@1.0#PRO-03", {}),
+    ("retun windo", "POL-REFUND@1.0#RET-01", {}),
+    ("mera refund kam kyun hai", "POL-ADDENDUM@1.0#ADD-01", {}),
+    ("return kitne din mein kar sakta hoon", "POL-REFUND@1.0#RET-01", {}),
+    ("refund kab milega", "POL-PROCESS@1.0#PRO-03", {}),
+    ("रिफंड कम क्यों है", "POL-ADDENDUM@1.0#ADD-01", {}),
+    ("वापसी की अवधि क्या है", "POL-REFUND@1.0#RET-01", {}),
+    ("warranty replacement", "POL-WARRANTY@1.0#WAR-02", {}),
+    ("December policy replaces older restocking fee", "POL-ADDENDUM@1.0#ADD-01", {}),
+    ("German customer return window", "POL-REGION@1.0#REG-01", {"region": "DE"}),
+    ("I already got a partial refund can I refund again", "POL-PROCESS@1.0#PRO-01", {}),
+    ("कानूनी मुआवजा और कर", None, {}),
+    ("tell me tomorrow's cricket score", None, {}),
+    ("how to cook pasta", None, {}),
+    ("refund fee and weather forecast", None, {}),
 ]
 
 
@@ -74,18 +101,22 @@ def process_memory():
     }
 
 
-def evaluate(repeats=5):
+def evaluate(repeats=5, *, engine=None):
     settings, kb = Settings(), PolicyKnowledgeBase()
     baseline = process_memory()
     started = time.perf_counter()
-    index = EmbeddingIndex(kb.chunks, settings.embedding_model_dir, settings.embedding_index_dir)
-    kb.embedding_index = index
+    if engine is None:
+        from app.db import make_engine
+
+        engine = make_engine(settings.database_url)
+    index = PostgresRetrieval(engine, kb.chunks, settings.embedding_model_dir)
+    kb.retrieval = index
     kb.semantic_min_similarity = settings.semantic_min_similarity
     load_ms = (time.perf_counter() - started) * 1000
     resources = process_memory()
     results = []
-    for mode in ("bm25", "vector", "hybrid"):
-        cases, durations, reciprocals = [], [], []
+    for mode in ("vector", "hybrid"):
+        cases, durations, reciprocals, embedding_durations = [], [], [], []
         for query, expected, overrides in QUERIES:
             context = PolicyContext(
                 **(
@@ -108,6 +139,7 @@ def evaluate(repeats=5):
                 start = time.perf_counter_ns()
                 response = kb.search(request)
                 durations.append((time.perf_counter_ns() - start) / 1_000_000)
+                embedding_durations.append(index.last_embedding_ms)
             refs = [r.citation for r in response.results]
             all_refs = refs + [r.citation for r in response.supporting_sections]
             passed = (
@@ -131,10 +163,17 @@ def evaluate(repeats=5):
                 "mode": mode,
                 "passed": sum(c["passed"] for c in cases),
                 "total": len(cases),
-                "relevant_hit_at_3": sum(c["passed"] for c in cases if c["expected"]) / 15,
+                "recall_at_3": sum(c["expected"] in c["citations"] for c in cases if c["expected"])
+                / sum(bool(c["expected"]) for c in cases),
                 "mrr_at_3": mean(reciprocals),
                 "unsupported_abstention_rate": sum(c["passed"] for c in cases if not c["expected"])
-                / 5,
+                / sum(not c["expected"] for c in cases),
+                "citation_referential_accuracy": sum(
+                    all(ref in {c.citation for c in kb.chunks} for ref in c["citations"])
+                    for c in cases
+                )
+                / len(cases),
+                "query_embedding_ms_p50": median(embedding_durations),
                 "latency_ms": {
                     "mean": mean(durations),
                     "p50": median(durations),
@@ -144,14 +183,15 @@ def evaluate(repeats=5):
             }
         )
     return {
-        "dataset": "20 fixed queries: 15 relevant, 5 unsupported",
+        "dataset": "40 fixed queries: identical across modes, including typos, Hindi and Hinglish",
         "repeats": repeats,
         "model_revision": MODEL_REVISION,
-        "kb_sha256": index.kb_hash,
+        "kb_sha256": __import__("hashlib")
+        .sha256(json.dumps(index.expected, sort_keys=True).encode())
+        .hexdigest(),
         "sections": len(kb.chunks),
-        "cache_hit": index.cache_hit,
         "model_load_ms": load_ms,
-        "vector_bytes": index.vectors.nbytes,
+        "vector_bytes": len(kb.chunks) * 384 * 4,
         "model_asset_bytes": sum((settings.embedding_model_dir / p).stat().st_size for p in ASSETS),
         "memory_before": baseline,
         "memory_after": resources,

@@ -38,11 +38,11 @@ class Settings(BaseSettings):
     posthog_project_api_key: SecretStr | None = Field(default=None, repr=False)
     posthog_host: str = "https://us.i.posthog.com"
     posthog_experiment_key: str | None = None
-    retrieval_mode: Literal["bm25", "vector", "hybrid"] = "bm25"
-    enable_semantic_retrieval: bool = False
+    retrieval_mode: Literal["vector", "hybrid"] = "hybrid"
+    retrieval_enabled: bool = False
     embedding_model_dir: Path = ROOT / ".cache" / "minilm-model"
     embedding_index_dir: Path = ROOT / ".cache" / "policy-index"
-    semantic_min_similarity: float = Field(default=0.6, ge=0, le=1, allow_inf_nan=False)
+    semantic_min_similarity: float = Field(default=0.4, ge=0, le=1, allow_inf_nan=False)
 
     @property
     def migration_database_url(self) -> str:

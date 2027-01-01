@@ -7,6 +7,12 @@ are fictional business rules.
 
 ## Inventory
 
+Current retrieval contract (2027-01-02 candidate): exactly **Vector Search** and
+**Hybrid RRF**, backed by Neon pgvector and PostgreSQL FTS. Hybrid is the default;
+unavailable infrastructure returns 503 and is not advertised as active. See
+[architecture](ARCHITECTURE.md) and [measured comparisons](VERIFICATION.md).
+Authoritative policy text and deterministic rules below are unchanged.
+
 The canonical documents are in `backend/app/policies/documents/`. Every document currently
 has version `1.0`. Each section has an independent stable ID and exact text. There are 33
 sections across eleven documents (the original ten/31 plus Phase 4's scoped recovery
@@ -143,7 +149,7 @@ fetching, vector service, index database or write operation. Restart after revie
 changes to rebuild. The loader accepts one version per document ID; later historical
 revisions need distinct stable IDs and explicit supersession or a future archive design.
 
-## BM25 and normalization
+## Historical BM25 and normalization (removed from active application)
 
 The index text is the section title followed by its exact body. Document titles are
 metadata, not repeated search terms in every chunk. Normalize with Unicode NFKC and
@@ -173,7 +179,7 @@ from ranked candidates. Unknown-context sections are retained with `applicabilit
 Sort by full-precision score descending, then citation ascending; output scores are rounded
 to six decimals. Request `top_k` is 1-20, default 5. `document_ids` limits ranked hits only.
 
-## Evidence sufficiency and limitations
+## Historical lexical evidence sufficiency and limitations
 
 The current gates are conservative lexical heuristics, not model probabilities:
 
@@ -293,7 +299,7 @@ matches this operation's recorded effect. A changed date, policy, state or amoun
 a fresh unexecuted proposal and confirmation. Receipt reconciliation cannot change the
 approved amount. See [PHASE4.md](PHASE4.md) and [actual verification](VERIFICATION_PHASE4.md).
 
-## Phase 5 optional semantic and hybrid ranking
+## Historical Phase 5 optional semantic and hybrid ranking
 
 All eleven documents, 33 identifiers and fictional business rules are unchanged.
 `SearchRequest.mode` accepts `bm25` (default), `vector` or `hybrid`. Optional FastEmbed

@@ -33,7 +33,7 @@ ENUMS = {
     "gen_ai.operation.name": {"chat", "generate_content", "invoke_agent", "execute_tool"},
     "gen_ai.agent.name": {"opsledger"},
     "gen_ai.tool.name": TOOLS,
-    "opsledger.retrieval_mode": {"bm25", "vector", "hybrid"},
+    "opsledger.retrieval_mode": {"vector", "hybrid"},
     "opsledger.source": {"mock", "live"},
     "opsledger.outcome": {
         "answered",

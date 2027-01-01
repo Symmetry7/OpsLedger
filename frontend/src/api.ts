@@ -2,6 +2,8 @@
 export type Json =
   null | boolean | number | string | Json[] | { [key: string]: Json };
 export interface Session {
+  // UI-only account selection hint. Backend capability remains the authority.
+  account_id?: string;
   session_id: string;
   conversation_id: string;
   session_token: string;
@@ -182,6 +184,8 @@ export interface PolicyHit {
   relevance_score: number;
 }
 export interface Search {
+  retrieval_source:
+    "postgresql_pgvector" | "offline_test_double" | "not_executed" | "unknown";
   status: string;
   recommendation: string;
   reason: string;
@@ -312,9 +316,11 @@ export async function api<T>(
         ? data.detail.message
         : response.status === 422
           ? "Please check the request fields."
-          : response.status === 401
-            ? "This demo session expired. Start a new ticket."
-            : "The request could not be completed.";
+          : response.status === 503 && path.startsWith("/api/policies/")
+            ? "Policy search is temporarily unavailable. Please try again when retrieval is ready."
+            : response.status === 401
+              ? "This demo session expired. Start a new ticket."
+              : "The request could not be completed.";
     throw new ApiError(response.status, message);
   }
   return data as T;

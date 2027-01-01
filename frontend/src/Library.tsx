@@ -27,6 +27,8 @@ import {
   Status,
   TraceTimeline,
 } from "./components";
+import { ProductImage } from "./ProductImage";
+import { parseOrderReference } from "./orderIds";
 
 function useRemote<T>(path: string | null, version = 0) {
   const [data, setData] = useState<T>(),
@@ -97,7 +99,9 @@ function Orders({
     (o) =>
       `${o.id} ${o.product_name} ${o.account_id}`
         .toLowerCase()
-        .includes(query.toLowerCase()) &&
+        .includes(
+          (parseOrderReference(query).orderId ?? query).toLowerCase(),
+        ) &&
       (!status || o.status === status) &&
       (!region || o.region === region) &&
       (!tier ||
@@ -129,10 +133,12 @@ function Orders({
     <>
       <div className="ops-section-heading">
         <div>
-          <h3>Orders</h3>
-          <p>Verified order facts and refund history.</p>
+          <h3>Order Ledger</h3>
+          <p>Browse products, track shipments and inspect order details.</p>
         </div>
-        <span className="ops-muted">{visible?.length ?? "—"} records</span>
+        <span className="ops-muted">
+          {visible?.length ?? "—"} {visible?.length === 1 ? "order" : "orders"}
+        </span>
       </div>
       <div className="ops-filters">
         <label className="ops-search">
@@ -173,7 +179,7 @@ function Orders({
         </label>
       </div>
       <State error={error} loading={loading} />
-      <div className="ops-table-wrap">
+      <div className="ops-table-wrap ops-product-table">
         <table>
           <caption className="sr-only">
             Synthetic orders from the backend
@@ -190,13 +196,25 @@ function Orders({
             {visible?.map((o) => (
               <tr key={o.id} data-selected={selected === o.id}>
                 <td>
-                  <button
-                    className="ops-text-button"
-                    onClick={() => setSelected(o.id)}
-                  >
-                    <code>{o.id}</code>
-                  </button>
-                  <small>{o.product_name}</small>
+                  <div className="ops-product-cell">
+                    <ProductImage name={o.product_name} />
+                    <div>
+                      <strong className="ops-product-name">
+                        {o.product_name}
+                      </strong>
+                      <small className="ops-product-mobile-meta">
+                        {metadata?.accounts.find((a) => a.id === o.account_id)
+                          ?.tier ?? "Tier unavailable"}{" "}
+                        · {o.region}
+                      </small>
+                      <button
+                        className="ops-text-button"
+                        onClick={() => setSelected(o.id)}
+                      >
+                        <code>{o.id}</code>
+                      </button>
+                    </div>
+                  </div>
                 </td>
                 <td className="ops-hide-phone">
                   <code>{o.account_id}</code>
@@ -216,11 +234,19 @@ function Orders({
         </table>
       </div>
       {visible?.length === 0 && (
-        <p className="ops-empty">No orders match these filters.</p>
+        <p className="ops-empty">
+          No orders match these filters. Try another product, order ID or
+          filter.
+        </p>
       )}
       <State error={detail.error} loading={detail.loading} />
       {detail.data && (
         <section className="card ops-detail">
+          <ProductImage
+            key={detail.data.product_name}
+            name={detail.data.product_name}
+            large
+          />
           <div className="card__top">
             <h3 className="card__title">{detail.data.product_name}</h3>
             <button
@@ -349,7 +375,7 @@ function RefundLedger({
       <div className="ops-section-heading">
         <div>
           <h3>Refund Ledger</h3>
-          <p>Recorded synthetic refunds. Currencies are never combined.</p>
+          <p>Review refund history, payment outcomes and approval records.</p>
         </div>
       </div>
       {proposal && (
@@ -457,7 +483,7 @@ function Policies({
   const [selected, setSelected] = useState<string | null>(null),
     doc = useRemote<Policy>(selected ? `/api/policies/${selected}` : null);
   const [query, setQuery] = useState(""),
-    [mode, setMode] = useState("bm25"),
+    [mode, setMode] = useState("hybrid"),
     [order, setOrder] = useState(""),
     [result, setResult] = useState<Search | null>(null),
     [error, setError] = useState(""),
@@ -504,10 +530,7 @@ function Policies({
       <div className="ops-section-heading">
         <div>
           <h3>Policy Explorer</h3>
-          <p>
-            Fictional business rules, versioned evidence and deterministic
-            precedence.
-          </p>
+          <p>Explore the business rules behind every support decision.</p>
         </div>
       </div>
       <form onSubmit={search} className="ops-policy-search">
@@ -526,13 +549,13 @@ function Policies({
           <label>
             Retrieval
             <select value={mode} onChange={(e) => setMode(e.target.value)}>
-              {["bm25", "vector", "hybrid"].map((v) => (
+              {["vector", "hybrid"].map((v) => (
                 <option
                   key={v}
                   value={v}
                   disabled={!metadata?.retrieval_modes.includes(v)}
                 >
-                  {v === "hybrid" ? "Hybrid RRF" : v.toUpperCase()}
+                  {v === "hybrid" ? "Hybrid RRF" : "Vector Search"}
                   {!metadata?.retrieval_modes.includes(v)
                     ? " · not configured"
                     : ""}
@@ -551,16 +574,32 @@ function Policies({
           </label>
           <button
             className="btn btn--glass btn--sm"
-            disabled={!query.trim() || loading}
+            disabled={
+              !query.trim() ||
+              loading ||
+              !metadata?.retrieval_modes.includes(mode)
+            }
           >
             {loading ? "Searching…" : "Search"}
           </button>
         </div>
       </form>
+      {!metadata?.retrieval_modes.length && (
+        <p role="status" className="ops-notice">
+          Policy search is unavailable. The policy documents remain available
+          below; please retry when the backend is ready.
+        </p>
+      )}
       <State error={error} loading={loading} />
       {result && (
         <section className="ops-result">
           <Status value={result.status} />
+          {result.retrieval_source === "offline_test_double" && (
+            <p className="ops-muted">
+              Explicit offline retrieval fixture · semantic quality is not
+              measured here.
+            </p>
+          )}
           <p className="ops-muted">
             {readable(result.recommendation)} · {result.retrieval_mode}. Ranking
             is not policy authority.
@@ -701,8 +740,8 @@ function Traces({
         <div>
           <h3>Execution Traces</h3>
           <p>
-            Observable events only. No private model reasoning or customer-note
-            instructions.
+            Understand how the agent retrieves evidence, executes tools and
+            handles failures.
           </p>
         </div>
       </div>
@@ -781,7 +820,7 @@ function Analytics({
             </section>
           ))}
           <h4 className="ops-subheading">
-            Retrieval comparison · fixed 20 queries
+            Historical retrieval comparison · fixed 20 queries
           </h4>
           <div className="ops-table-wrap">
             <table>
@@ -837,15 +876,6 @@ function Analytics({
           </p>
         </>
       )}
-      <h4 className="ops-subheading">PostHog</h4>
-      <p>
-        {metadata?.posthog_status === "disabled"
-          ? "Disabled. Local execution and evaluations work independently."
-          : "Configuration enabled; event delivery is unverified."}
-      </p>
-      <p className="ops-muted">
-        No telemetry credentials or provider API keys are sent to this browser.
-      </p>
     </>
   );
 }

@@ -33,7 +33,7 @@ def make_facts(
 ):
     purchased = datetime.combine(requested - timedelta(days=age), datetime.min.time(), UTC)
     return OrderFacts(
-        order_id="TEST-ORDER",
+        order_id="ORD-9001",
         account_id="TEST-ACCOUNT",
         account_tier=tier,
         region=region,
@@ -379,7 +379,7 @@ def test_invalid_request_date(kb, requested):
 
 
 def test_missing_order_and_fact_identity(kb):
-    request = EligibilityInput(order_id="missing", reason="return")
+    request = EligibilityInput(order_id="ORD-9999", reason="return")
     assert evaluate_eligibility(request, None, kb, today=date(2026, 12, 30)).status == "not_found"
     with pytest.raises(ValueError, match="belong"):
         evaluate_eligibility(request, make_facts(), kb, today=date(2026, 12, 30))

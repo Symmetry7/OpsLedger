@@ -26,7 +26,7 @@ def readiness(session: DB) -> dict[str, str]:
     try:
         # Also verify the initial migration exists; SELECT 1 alone passes on an empty database.
         revision = session.scalar(text("SELECT version_num FROM alembic_version"))
-        if revision != "0003":
+        if revision != "0004":
             raise HTTPException(503, "Database schema is not ready")
         session.execute(select(Order.id).limit(1))
     except SQLAlchemyError:

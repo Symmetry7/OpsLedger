@@ -29,7 +29,18 @@ def search_policies(body: SearchRequest, kb: KB) -> SearchResponse:
     try:
         return kb.search(body)
     except RetrievalUnavailable:
-        raise HTTPException(503, "Requested local retrieval mode is not configured") from None
+        raise HTTPException(503, "Requested PostgreSQL retrieval mode is unavailable") from None
+
+
+@router.get("/retrieval-status")
+def retrieval_status(kb: KB):
+    modes = kb.available_modes()
+    return {
+        "status": "ready" if modes else "unavailable",
+        "available_modes": modes,
+        "storage": "postgresql_pgvector",
+        "default_mode": "hybrid" if modes else None,
+    }
 
 
 @router.get("/{document_id}", response_model=PolicyDocument)

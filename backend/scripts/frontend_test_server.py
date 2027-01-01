@@ -6,6 +6,8 @@ reset the real project database. No environment credentials or live models are l
 
 import asyncio
 import json
+import os
+import sys
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,7 +26,12 @@ from app.guards.injection import ORDER_IDS
 from app.main import create_app
 from app.seed import seed_database
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tests.offline_retrieval import OfflineRetrieval
+
 ROOT = Path(__file__).resolve().parents[2]
+BACKEND_PORT = int(os.environ.get("OPSLEDGER_TEST_BACKEND_PORT", "8010"))
+FRONTEND_PORT = int(os.environ.get("OPSLEDGER_TEST_FRONTEND_PORT", "5174"))
 
 
 class BrowserTestModel(ScriptedModel):
@@ -82,11 +89,12 @@ class DisposableBackend:
                 database_url=url,
                 agent_requests_per_minute=30,
                 agent_max_ticket_tokens=2000000,
-                cors_origins=["http://127.0.0.1:5174"],
+                cors_origins=[f"http://127.0.0.1:{FRONTEND_PORT}"],
             ),
             engine,
             execution_clock=lambda: datetime(2026, 12, 31, 10, tzinfo=UTC),
             agent_model_factory=lambda: BrowserTestModel([]),
+            policy_retrieval_factory=lambda _engine, chunks: OfflineRetrieval(chunks),
         )
 
     async def __call__(self, scope, receive, send):
@@ -109,7 +117,9 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="phase6-browser-", dir=ROOT / "tmp") as name:
         harness = DisposableBackend(Path(name))
         try:
-            uvicorn.run(harness, host="127.0.0.1", port=8010, log_level="error", access_log=False)
+            uvicorn.run(
+                harness, host="127.0.0.1", port=BACKEND_PORT, log_level="error", access_log=False
+            )
         finally:
             for engine in harness.engines:
                 engine.dispose()

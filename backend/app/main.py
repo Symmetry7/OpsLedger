@@ -35,6 +35,7 @@ def create_app(
     execution_clock: Callable[[], datetime] = utcnow,
     agent_model_factory=None,
     agent_evaluation_variant=None,
+    policy_retrieval_factory=None,
 ) -> FastAPI:
     configure_sdk_logging()
     settings = settings or Settings()
@@ -42,16 +43,16 @@ def create_app(
         min_score=settings.policy_min_score,
         min_query_coverage=settings.policy_min_query_coverage,
     )
-    if settings.enable_semantic_retrieval:
-        from app.policies.embedding import EmbeddingIndex
-
-        policy_kb.embedding_index = EmbeddingIndex(
-            policy_kb.chunks,
-            settings.embedding_model_dir,
-            settings.embedding_index_dir,
-        )
-        policy_kb.semantic_min_similarity = settings.semantic_min_similarity
     database = engine if engine is not None else make_engine(settings.database_url)
+    if policy_retrieval_factory:
+        policy_kb.retrieval = policy_retrieval_factory(database, policy_kb.chunks)
+    elif settings.retrieval_enabled:
+        from app.policies.postgres import PostgresRetrieval
+
+        policy_kb.retrieval = PostgresRetrieval(
+            database, policy_kb.chunks, settings.embedding_model_dir
+        )
+    policy_kb.semantic_min_similarity = settings.semantic_min_similarity
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):

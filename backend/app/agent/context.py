@@ -27,6 +27,7 @@ def prepare_context(runtime, settings, conversation_id):
         proposal = db.get(RefundProposal, state.proposal_id) if state.proposal_id else None
         return {
             "active_order_id": conversation.order_id,
+            "last_intent": state.last_intent,
             "request": state.request,
             "approval_status": approval_for(db, proposal.operation_id).status if proposal else None,
             "fresh_lookup_required_before_eligibility": True,

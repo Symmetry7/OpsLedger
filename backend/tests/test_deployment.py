@@ -19,6 +19,7 @@ def configured(**changes):
             "cors_origins": ["https://opsledger.example"],
             "google_api_key": "synthetic-test-value",
             "llm_model": "gemini-3.1-flash-lite",
+            "retrieval_enabled": True,
             **changes,
         },
     )
@@ -43,7 +44,7 @@ def test_valid_hosted_configuration_does_not_call_network():
         {"cors_origins": ["https://[malformed"]},
         {"google_api_key": ""},
         {"llm_model": ""},
-        {"enable_semantic_retrieval": True, "retrieval_mode": "hybrid"},
+        {"retrieval_enabled": False},
     ],
 )
 def test_unsafe_hosting_configuration_is_rejected_without_values(changes):

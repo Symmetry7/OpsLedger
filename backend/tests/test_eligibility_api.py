@@ -57,7 +57,7 @@ def test_eligibility_api_is_typed_read_only_and_matches_expected(eligibility_cli
 
 def test_missing_order_is_structured_decision(eligibility_client):
     response = eligibility_client.post(
-        "/api/refund-eligibility", json={"order_id": "missing", "reason": "return"}
+        "/api/refund-eligibility", json={"order_id": "ORD-9999", "reason": "return"}
     )
     assert response.status_code == 200 and response.json()["status"] == "not_found"
     assert eligibility_client.get("/api/orders/missing").status_code == 404

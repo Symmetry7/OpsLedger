@@ -11,6 +11,9 @@ class AgentState(Base):
     __tablename__ = "agent_states"
     conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), primary_key=True)
     request: Mapped[dict] = mapped_column(JSON, default=dict)
+    last_intent: Mapped[str] = mapped_column(
+        String(32), default="clarification", server_default="clarification"
+    )
     proposal_id: Mapped[str | None] = mapped_column(ForeignKey("refund_proposals.id"))
     lease_token: Mapped[str | None] = mapped_column(String(40))
     lease_until: Mapped[datetime | None] = mapped_column(UTCDateTime)

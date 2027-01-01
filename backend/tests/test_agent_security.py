@@ -166,7 +166,9 @@ def test_llm_loop_is_bounded(engine, session):
     steps = [("lookup_order", {"order_id": "ORD-0004"})] * 20
     with TestClient(application(engine, [steps], agent_max_llm_calls=2)) as client:
         identity, headers = credentials(client)
-        body = send(client, identity, headers, "Look up ORD-0004").json()
+        # Plain lookups now bypass inference. Exercise the same hard loop cap
+        # through a substantive request that still requires the agent workflow.
+        body = send(client, identity, headers, "Investigate the return policy for ORD-0004").json()
         assert body["status"] == "limit_exceeded", body
         events = client.get(body["trace_reference"], headers=headers).json()["events"]
         assert sum(e["type"] == "model.started" for e in events) == 2
