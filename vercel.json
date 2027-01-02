@@ -39,8 +39,7 @@
           "includeFiles": "{app/**,.cache/minilm-model/**,alembic/**,alembic.ini}",
           "excludeFiles": "{tests/**,**/__pycache__/**,**/*.pyc,*.db*,.env*,.cache/minilm-model/.cache/**}"
         }
-      },
-      "installCommand": "uv pip install --require-hashes -r requirements-runtime.lock"
+      }
     }
   },
   "rewrites": [

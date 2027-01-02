@@ -138,3 +138,16 @@ from Services uploads. Backend installation explicitly uses the unchanged hashed
 runtime lock in its own service virtual environment, including FastEmbed. No pins,
 model or application behavior changed. The CLI rejects `--skip-domain` for Preview;
 use explicit `--environment preview --yes`, never `--prod`.
+
+The second Preview built the model successfully, then failed the actual account's
+225 MB packaging gate at 382.55 MB. Its diagnostic explicitly states that custom
+installation disables automatic optimization. The candidate now uses native
+`backend/uv.lock` with no custom install override. All 74 Linux/Python 3.12 runtime
+package versions are constrained to and verified identical to the original hashed
+lock; platform-only Windows/JavaScript dependencies are not Linux runtime additions.
+FastEmbed is a required dependency because both supported retrieval modes need it.
+The generated native lock passed `uv lock --check`. This is a packaging repair;
+application tests and benchmarks are not repeated because runtime versions and
+application source are unchanged. Hosted packaging/runtime success remains pending.
+The observed 225 MB custom-install limit takes precedence over an assumed 500 MB
+generic documentation allowance for this deployment.
