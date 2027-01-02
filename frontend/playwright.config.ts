@@ -44,6 +44,15 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     screenshot: "only-on-failure",
     trace: "off",
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: web,
+          localStorage: [{ name: "opsledger.welcome.v1", value: "dismissed" }],
+        },
+      ],
+    },
   },
   // No browser traces/HAR: they could contain session capabilities in request headers.
   webServer: [

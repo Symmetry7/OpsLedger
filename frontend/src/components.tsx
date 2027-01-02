@@ -30,14 +30,18 @@ export function Icon({
 }
 export function Dialog({
   title,
+  description,
   children,
   close,
+  closeLabel,
   className = "",
   restoreFocus,
 }: {
   title: string;
+  description?: string;
   children: ReactNode;
   close: () => void;
+  closeLabel?: string;
   className?: string;
   restoreFocus?: () => HTMLElement | null;
 }) {
@@ -59,11 +63,12 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-labelledby={label}
+      aria-describedby={description ? label + "-description" : undefined}
       onKeyDown={(event) => {
         if (event.key !== "Tab") return;
         const items = Array.from(
           event.currentTarget.querySelectorAll<HTMLElement>(
-            "button, a[href], input, select, textarea, summary, [tabindex]",
+            "button, a[href], iframe, input, select, textarea, summary, [tabindex]",
           ),
         ).filter(
           (item) =>
@@ -89,9 +94,12 @@ export function Dialog({
       className={`ops-dialog ${className}`}
     >
       <header className="ops-dialog-head">
-        <h2 id={label}>{title}</h2>
+        <div className="ops-dialog-heading">
+          <h2 id={label}>{title}</h2>
+          {description && <p id={label + "-description"}>{description}</p>}
+        </div>
         <button
-          aria-label={`Close ${title}`}
+          aria-label={closeLabel ?? "Close " + title}
           className="ops-icon-button"
           onClick={close}
         >
@@ -110,17 +118,30 @@ export function ErrorNotice({ children }: { children: ReactNode }) {
   );
 }
 export function Status({ value }: { value: string }) {
+  const label = readable(value);
   return (
     <span className="ops-status" data-state={value}>
-      {readable(value)}
+      {label.charAt(0).toUpperCase() + label.slice(1)}
     </span>
   );
 }
+const shortDate = new Intl.DateTimeFormat("en", {
+  dateStyle: "medium",
+  timeZone: "UTC",
+});
+
+export function displayDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.valueOf())
+    ? "Date unavailable"
+    : shortDate.format(date);
+}
+
 export function Breakdown({ financial: f }: { financial: Financial }) {
   return (
     <dl className="ops-facts">
       <div>
-        <dt>Original order</dt>
+        <dt>Order total</dt>
         <dd>{money(f.original_amount_minor, f.currency)}</dd>
       </div>
       <div>
@@ -133,7 +154,7 @@ export function Breakdown({ financial: f }: { financial: Financial }) {
         <dd>{money(f.restocking_fee_minor, f.currency)}</dd>
       </div>
       <div>
-        <dt>Eligible refund</dt>
+        <dt>Refund amount</dt>
         <dd>{money(f.eligible_refund_minor, f.currency)}</dd>
       </div>
     </dl>
@@ -178,8 +199,8 @@ export function Source({ id, citation }: { id: string; citation?: Citation }) {
         {source ? (
           <>
             <p className="ops-label">
-              Version {source.policy_version} · effective{" "}
-              {source.effective_date}
+              Version {source.policy_version} · Effective{" "}
+              {displayDate(source.effective_date)}
             </p>
             <p>{source.section_text}</p>
             <code>{id}</code>

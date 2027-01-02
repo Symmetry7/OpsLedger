@@ -34,10 +34,16 @@ import {
   Status,
 } from "./components";
 import Library from "./Library";
+import {
+  WelcomeVideo,
+  rememberWelcomeDismissal,
+  shouldShowWelcome,
+} from "./WelcomeVideo";
 import { OrderCard, ReceiptCard, RecoveryCard } from "./RefundCards";
 import { parseOrderReference } from "./orderIds";
 import "./styles/reference.css";
 import "./styles/opsledger.css";
+import "./styles/polish.css";
 
 type ChatBody = {
   request_id: string;
@@ -168,6 +174,9 @@ function waitForStartupRetry(ms: number, signal: AbortSignal) {
   });
 }
 function App() {
+  const [welcomeOpen, setWelcomeOpen] = useState(shouldShowWelcome);
+  const welcomeLink = useRef<HTMLButtonElement>(null);
+  const workspaceHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(storedSession),
     sessionRef = useRef(session);
   const [metadata, setMetadata] = useState<Metadata | null>(null),
@@ -315,9 +324,7 @@ function App() {
         }
       }
       if (!signal.aborted)
-        setError(
-          "The backend is taking longer than expected. Please retry the connection.",
-        );
+        setError("Connecting is taking longer than expected. Try again.");
     } finally {
       if (startupController.current === controller) {
         startupController.current = null;
@@ -325,7 +332,11 @@ function App() {
       }
     }
   }
-  async function refresh(s = sessionRef.current, animate = false, expected?: Proposal) {
+  async function refresh(
+    s = sessionRef.current,
+    animate = false,
+    expected?: Proposal,
+  ) {
     if (!s) return;
     const ticket = s.conversation_id;
     const turn = turnRevision.current;
@@ -361,15 +372,20 @@ function App() {
           ?.message_id ?? null,
       );
     let currentProposal = first.current_proposal;
-    if (expected && (
-      currentProposal?.proposal_id !== expected.proposal_id ||
-      currentProposal.status !== expected.status
-    )) {
+    if (
+      expected &&
+      (currentProposal?.proposal_id !== expected.proposal_id ||
+        currentProposal.status !== expected.status)
+    ) {
       try {
-        const verified = await api<Proposal>("/api/approvals/" + expected.approval_id, { session: s });
+        const verified = await api<Proposal>(
+          "/api/approvals/" + expected.approval_id,
+          { session: s },
+        );
         if (verified.conversation_id === ticket) currentProposal = verified;
       } catch (error) {
-        if (!(error instanceof ApiError) || error.status !== 404) currentProposal = expected;
+        if (!(error instanceof ApiError) || error.status !== 404)
+          currentProposal = expected;
       }
       if (!current()) return;
     }
@@ -416,10 +432,9 @@ function App() {
         .catch(() => {});
     }
     if (currentProposal) {
-      void api<Operation>(
-        "/api/operations/" + currentProposal.operation_id,
-        { session: s },
-      )
+      void api<Operation>("/api/operations/" + currentProposal.operation_id, {
+        session: s,
+      })
         .then((operation) => {
           if (current())
             setOperation((old) =>
@@ -964,13 +979,14 @@ function App() {
       if (acknowledgementLost) {
         const existing = await inspectOperation(approved, s);
         if (!existing) {
-          setPaymentNotice("The current refund review changed. Refresh its status.");
+          setPaymentNotice(
+            "The current refund review changed. Refresh its status.",
+          );
           return;
         }
         if (existing.phase === "approved" && existing.can_resume)
           await execute(approved, s);
-        else if (!existing.outcome)
-          await recoverOperation(approved, s, false);
+        else if (!existing.outcome) await recoverOperation(approved, s, false);
       } else {
         await execute(approved, s);
       }
@@ -1042,8 +1058,11 @@ function App() {
         recentTool = null;
     }
   const retryEvent = trace?.events.at(-1);
-  const lookupDelay = retryEvent?.type === "lookup.retrying" &&
-    typeof retryEvent.delay_ms === "number" ? retryEvent.delay_ms : null;
+  const lookupDelay =
+    retryEvent?.type === "lookup.retrying" &&
+    typeof retryEvent.delay_ms === "number"
+      ? retryEvent.delay_ms
+      : null;
   const progress =
     lookupDelay !== null
       ? "Order service unavailable. Retrying lookup…"
@@ -1162,10 +1181,13 @@ function App() {
                 <span>Chaos Mode</span>
               </button>
               <button
-                aria-label="About Chaos Mode"
+                aria-label="Help"
                 aria-expanded={chaosPanel}
                 className="ops-chaos-help"
-                onClick={() => setChaosPanel((v) => !v)}
+                onClick={() => {
+                  setMenu(false);
+                  setChaosPanel((v) => !v);
+                }}
               >
                 ?
               </button>
@@ -1181,7 +1203,10 @@ function App() {
               className="ops-icon-button ops-phone-menu"
               aria-label="Workspace menu"
               aria-expanded={menu}
-              onClick={() => setMenu((v) => !v)}
+              onClick={() => {
+                setChaosPanel(false);
+                setMenu((v) => !v);
+              }}
             >
               <Icon name="menu" />
             </button>
@@ -1195,7 +1220,7 @@ function App() {
                   setMenu(false);
                 }}
               >
-                Ledger & tools
+                Ledger
               </button>
               <button
                 disabled={busy || acting || !metadata || connecting}
@@ -1208,12 +1233,13 @@ function App() {
         </div>
       </header>
       <span className="sr-only" id="chaos-description">
-        Failure presets enable Chaos Mode for the originating session. They
-        never approve a refund.
+        Simulates service failures in this ticket. Refunds still require
+        approval.
       </span>
       {chaosPanel && (
-        <aside className="ops-chaos-panel">
-          <h2>Controlled failure scenarios</h2>
+        <aside className="ops-chaos-panel" aria-label="Workspace help">
+          <h2>Help</h2>
+          <h3>Chaos Mode</h3>
           {metadata?.presets
             .filter((p) => p.chaos)
             .map((p) => (
@@ -1221,21 +1247,30 @@ function App() {
                 <code>{p.order_id}</code>
                 <br />
                 {p.id === "503"
-                  ? "Temporary 503 with bounded retries."
-                  : "Shipment cancellation, refund timeout and reconciliation."}
+                  ? "A temporary service error followed by a retry."
+                  : "A shipment cancellation and a delayed refund confirmation."}
               </p>
             ))}
           <p>
-            Presets enable this session’s toggle. Every refund still needs a
-            separate confirmation. A proposal retains its original Chaos
-            profile.
+            Failure presets turn on Chaos Mode for this ticket. Refunds still
+            require approval. Changing the toggle does not change an existing
+            refund review.
           </p>
-          <button
-            className="ops-text-button"
-            onClick={() => setChaosPanel(false)}
-          >
-            Close
-          </button>
+          <div className="ops-help-actions">
+            <button
+              ref={welcomeLink}
+              className="ops-text-button"
+              onClick={() => setWelcomeOpen(true)}
+            >
+              Watch the walkthrough
+            </button>
+            <button
+              className="ops-text-button"
+              onClick={() => setChaosPanel(false)}
+            >
+              Close help
+            </button>
+          </div>
         </aside>
       )}
       {metadata?.inference_source === "explicit_test_provider" && (
@@ -1249,7 +1284,7 @@ function App() {
           <div className="stage__text">
             <div className="say-big">
               <p className="say-big__sm">Hi, I’m OpsLedger.</p>
-              <h1 className="say-big__lg">
+              <h1 className="say-big__lg" ref={workspaceHeading} tabIndex={-1}>
                 Which ticket should
                 <br />
                 we resolve?
@@ -1333,9 +1368,16 @@ function App() {
                           <i />
                         </span>
                         {progress}
-                        {lookupDelay !== null && <span className="ops-retry-progress" aria-label="Scheduled lookup retry">
-                          <span style={{ animationDuration: lookupDelay + "ms" }} />
-                        </span>}
+                        {lookupDelay !== null && (
+                          <span
+                            className="ops-retry-progress"
+                            aria-label="Scheduled lookup retry"
+                          >
+                            <span
+                              style={{ animationDuration: lookupDelay + "ms" }}
+                            />
+                          </span>
+                        )}
                       </p>
                     )}
                     {response?.security_warnings.length ? (
@@ -1510,7 +1552,7 @@ function App() {
                           className="ops-text-button"
                           onClick={() => setLedger(true)}
                         >
-                          Open execution inspector
+                          Open execution traces
                         </button>
                       </details>
                     )}
@@ -1548,8 +1590,8 @@ function App() {
               </div>
               <p className="stage__hint" role="status">
                 {connecting
-                  ? "Connecting to the backend… The first visit may take a minute."
-                  : "Try a sample ticket or write your own."}
+                  ? "Connecting to OpsLedger…"
+                  : "Try a sample ticket or ask your own question."}
               </p>
             </div>
           )}
@@ -1584,6 +1626,7 @@ function App() {
       {ledger && (
         <Dialog
           title="Ledger"
+          description="Review orders, refund activity and verified transaction records."
           close={() => {
             setLedger(false);
             setLedgerReceipt(null);
@@ -1665,37 +1708,49 @@ function App() {
             </p>
             {paymentNotice && <p role="status">{paymentNotice}</p>}
             {actionError && <ErrorNotice>{actionError}</ErrorNotice>}
-            <div className="ops-dialog-actions">
-              <button
-                autoFocus
-                data-initial-focus
-                className="btn btn--glass"
-                disabled={acting}
-                onClick={() => setApprovalOpen(null)}
-              >
-                Cancel
-              </button>
-              <button
-                className="ops-text-button"
-                disabled={acting}
-                onClick={() => void rejectReview()}
-              >
-                Reject
-              </button>
-              <button
-                className="btn ops-primary"
-                disabled={
-                  acting || (proposal.requires_inspection && !inspection)
-                }
-                onClick={() => void confirmApproval()}
-              >
-                {acting
-                  ? "Processing…"
-                  : `Confirm ${money(proposal.financial.eligible_refund_minor, proposal.financial.currency)} refund`}
-              </button>
-            </div>
+          </div>
+          <div className="ops-dialog-actions">
+            <button
+              autoFocus
+              data-initial-focus
+              className="btn btn--glass"
+              disabled={acting}
+              onClick={() => setApprovalOpen(null)}
+            >
+              Cancel
+            </button>
+            <button
+              className="ops-text-button"
+              disabled={acting}
+              onClick={() => void rejectReview()}
+            >
+              Reject
+            </button>
+            <button
+              className="btn ops-primary"
+              disabled={acting || (proposal.requires_inspection && !inspection)}
+              onClick={() => void confirmApproval()}
+            >
+              {acting
+                ? "Processing…"
+                : `Confirm ${money(proposal.financial.eligible_refund_minor, proposal.financial.currency)} refund`}
+            </button>
           </div>
         </Dialog>
+      )}
+      {welcomeOpen && (
+        <WelcomeVideo
+          dismiss={() => {
+            setWelcomeOpen(false);
+            rememberWelcomeDismissal();
+          }}
+          restoreFocus={() =>
+            welcomeLink.current ??
+            (composer.current && !composer.current.disabled
+              ? composer.current
+              : workspaceHeading.current)
+          }
+        />
       )}
       {switchIntent && (
         <Dialog
