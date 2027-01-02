@@ -10,9 +10,16 @@ from sqlalchemy.orm import Session
 from app.execution.idempotency import fingerprint
 from app.execution.models import ExecutionState, OperatorSession, RefundProposal, SimulatedPayment
 from app.execution.runtime import Runtime
-from app.execution.schemas import ExecutionError, ProposalInput, ProposalView
+from app.execution.schemas import (
+    ExecutionError,
+    ProposalInput,
+    ProposalView,
+    RefundReview,
+    ReviewSnapshot,
+)
 from app.execution.sessions import require_session
-from app.execution.state import owned_operation
+from app.execution.state import lock_state
+from app.guards.injection import inspect_text
 from app.models import Conversation, IdempotencyRecord, Operation, Order, PendingApproval
 from app.observability.events import emit
 from app.policies.types import PolicyContext
@@ -108,9 +115,7 @@ def evaluate_proposal(runtime, db, request, owner, operation_id=None, state=None
             today=day,
         )
         if decision.status != "eligible":
-            raise ExecutionError(
-                "ineligible", f"Refund proposal denied: {decision.reason_codes[0]}"
-            )
+            raise ExecutionError("ineligible", decision.summary)
         financial, conditions, rules = (
             decision.financial,
             decision.conditions,
@@ -148,16 +153,19 @@ def proposal_view(db, operation, state, proposal):
         operation_id=operation.id,
         approval_id=approval.id,
         conversation_id=operation.conversation_id,
+        order_id=operation.order_id,
         revision=proposal.revision,
-        status=approval.status,
+        status="expired" if state.phase in {"expired", "stale"} else approval.status,
         created_at=proposal.created_at,
         expires_at=proposal.expires_at,
         fingerprint=proposal.fingerprint,
         financial=FinancialBreakdown.model_validate(data["financial"]),
         policy_citations=tuple(data["policy_citations"]),
+        superseded_citations=superseded_citations(data),
         conditions=tuple(data["conditions"]),
         requires_inspection=data["requires_inspection"],
         idempotency_key=idem.key,
+        snapshot=proposal.payload.get("review_snapshot"),
         chaos_profile=state.chaos_profile,
     )
 
@@ -218,119 +226,240 @@ def revalidate(
         operation.id,
         state,
     )
-    if facts != proposal.payload["facts"] or evaluation != proposal.payload["evaluation"]:
+    snapshot = proposal.payload.get("review_snapshot")
+    live_order = db.get(Order, operation.order_id)
+    if (
+        facts != proposal.payload["facts"]
+        or evaluation != proposal.payload["evaluation"]
+        or (
+            snapshot is not None
+            and snapshot != review_snapshot(live_order, proposal.payload["request"]["reason"])
+        )
+    ):
         raise ExecutionError(
             "stale_proposal",
             "Order, amount, policy or evaluation date changed; confirm a fresh proposal",
         )
 
 
+def review_snapshot(order, reason):
+    return ReviewSnapshot(
+        order_id=order.id,
+        product_name=order.product_name,
+        quantity=order.quantity,
+        account_label=order.account.name,
+        shipment_cancellation=reason == "chaos_recovery",
+    ).model_dump(mode="json")
+
+
+def review_order(db, owner, order_id, *, inspect_note=False):
+    order = db.get(Order, order_id)
+    conversation = db.get(Conversation, owner.conversation_id)
+    if order is None or order.account_id != conversation.account_id:
+        raise ExecutionError("not_found", "Order not found in this session's account", 404)
+    if inspect_note and inspect_text(order.customer_notes):
+        raise ExecutionError(
+            "untrusted_note", "Support needs to review this order before a refund."
+        )
+    return order
+
+
+def reusable_proposal(db, owner, operation, state, now):
+    if state is None:
+        raise ExecutionError("already_refunded", "This order already has a recorded refund.")
+    previous = db.get(RefundProposal, state.proposal_id)
+    if state.phase in {"succeeded", "recovered"}:
+        raise ExecutionError("already_refunded", "This order already has a recorded refund.")
+    if state.phase not in {"awaiting_approval", "stale", "expired", "rejected"} or db.get(
+        SimulatedPayment, operation.id
+    ):
+        raise ExecutionError("operation_exists", "Check the existing refund before trying again.")
+    if previous.session_id != owner.id and (
+        state.phase == "awaiting_approval" and previous.expires_at > now
+    ):
+        raise ExecutionError("review_pending", "Another reviewer already has this refund open.")
+    return previous
+
+
+def superseded_citations(evaluation):
+    return tuple(
+        sorted(
+            {
+                citation
+                for rule in evaluation["rules"]
+                for citation in rule.get("superseded_citations", [])
+            }
+        )
+    )
+
+
+def review_reference(request, facts, evaluation):
+    return fingerprint(
+        {"request": request.model_dump(mode="json"), "facts": facts, "evaluation": evaluation}
+    )
+
+
+def check_quote(expected, request, facts, evaluation):
+    if expected is not None and expected != review_reference(request, facts, evaluation):
+        raise ExecutionError("quote_changed", "The refund quote changed. Check the latest amount.")
+
+
+def quote_refund(runtime, db, owner, request):
+    review_order(db, owner, request.order_id, inspect_note=True)
+    existing = db.scalar(
+        select(Operation).where(
+            Operation.order_id == request.order_id,
+            Operation.kind == "refund",
+        )
+    )
+    if existing:
+        reusable_proposal(db, owner, existing, db.get(ExecutionState, existing.id), runtime.now())
+    facts, evaluation = evaluate_proposal(
+        runtime, db, request, owner, existing.id if existing else None
+    )
+    return RefundReview(
+        request=request,
+        financial=FinancialBreakdown.model_validate(evaluation["financial"]),
+        policy_citations=tuple(evaluation["policy_citations"]),
+        superseded_citations=superseded_citations(evaluation),
+        quote_reference=review_reference(request, facts, evaluation),
+    )
+
+
 def create_proposal(runtime: Runtime, session_id: str, request: ProposalInput) -> ProposalView:
+    for attempt in range(2):
+        try:
+            with runtime.factory.begin() as db:
+                owner = require_session(db, session_id, runtime.now())
+                return reserve_proposal(runtime, db, owner, request)
+        except ExecutionError as error:
+            if error.code != "review_race" or attempt:
+                raise
+
+
+def reserve_proposal(runtime, db, owner, request, *, expected_quote=None):
     now = runtime.now()
-    with runtime.factory.begin() as db:
-        owner = require_session(db, session_id, now)
-        # Serialize proposal reservations on the order, with DB uniqueness as the final guard.
-        db.execute(update(Order).where(Order.id == request.order_id).values(id=request.order_id))
-        existing = db.scalar(select(Operation).where(Operation.order_id == request.order_id))
-        state = db.get(ExecutionState, existing.id) if existing else None
-        if existing:
-            if state is None:
-                raise ExecutionError(
-                    "ineligible", "Order already has a historical refund operation"
+    order = review_order(db, owner, request.order_id, inspect_note=expected_quote is not None)
+    query = select(Operation).where(Operation.order_id == order.id, Operation.kind == "refund")
+    existing = db.scalar(query)
+    if existing:
+        # Use the same checkpoint row lock as approve and execute.
+        state = lock_state(db, existing.id) if db.get(ExecutionState, existing.id) else None
+        db.refresh(existing)
+    else:
+        # Serialize races for the first reservation. Do not acquire a checkpoint
+        # lock here if another request created it while we waited on the order.
+        db.execute(update(Order).where(Order.id == order.id).values(id=order.id))
+        if db.scalar(query):
+            raise ExecutionError(
+                "review_race", "The refund review changed. Check the latest quote."
+            )
+        state = None
+    if existing:
+        previous = reusable_proposal(db, owner, existing, state, now)
+        if (
+            previous.session_id == owner.id
+            and state.phase == "awaiting_approval"
+            and previous.expires_at > now
+            and previous.payload["request"] == request.model_dump(mode="json")
+        ):
+            try:
+                revalidate(runtime, db, existing, state, previous)
+            except ExecutionError:
+                pass
+            else:
+                check_quote(
+                    expected_quote,
+                    request,
+                    previous.payload["facts"],
+                    previous.payload["evaluation"],
                 )
-            operation, state, previous = owned_operation(db, session_id, existing.id, now)
-            if state.phase == "awaiting_approval" and previous.expires_at > now:
-                try:
-                    revalidate(runtime, db, operation, state, previous)
-                except ExecutionError:
-                    pass  # A new immutable revision requires a new human decision and key.
-                else:
-                    if previous.payload["request"] == request.model_dump(mode="json"):
-                        return proposal_view(db, operation, state, previous)
-            if state.phase not in {"awaiting_approval", "stale", "expired", "rejected"} or db.get(
-                SimulatedPayment, operation.id
-            ):
-                raise ExecutionError("operation_exists", "Resume or review the existing operation")
-            revision = previous.revision + 1
-        else:
-            operation = Operation(
-                id=f"OP-{uuid4().hex}",
-                order_id=request.order_id,
-                conversation_id=owner.conversation_id,
-                kind="refund",
-                status="pending_approval",
-                attempt_count=0,
-                created_at=now,
-                updated_at=now,
-            )
-            revision = 1
-        facts, evaluation = evaluate_proposal(runtime, db, request, owner, operation.id)
-        if not existing:
-            db.add(operation)
-            db.flush()
-        proposal_id = f"PR-{uuid4().hex}"
-        expires = now + timedelta(minutes=15)
-        payload = {
-            "operation_id": operation.id,
-            "proposal_id": proposal_id,
-            "session_id": session_id,
-            "conversation_id": owner.conversation_id,
-            "revision": revision,
-            "created_at": now.isoformat(),
-            "expires_at": expires.isoformat(),
-            "request": request.model_dump(mode="json"),
-            "facts": facts,
-            "evaluation": evaluation,
-            "chaos_profile": owner.chaos_profile if owner.chaos_enabled else "off",
-        }
-        proposal = RefundProposal(
-            id=proposal_id,
-            operation_id=operation.id,
-            session_id=session_id,
-            revision=revision,
-            payload=payload,
-            fingerprint=fingerprint(payload),
+                return proposal_view(db, existing, state, previous)
+        operation = existing
+        revision = previous.revision + 1
+    else:
+        operation = Operation(
+            id=f"OP-{uuid4().hex}",
+            order_id=request.order_id,
+            conversation_id=owner.conversation_id,
+            kind="refund",
+            status="pending_approval",
+            attempt_count=0,
             created_at=now,
-            expires_at=expires,
+            updated_at=now,
         )
-        db.add(proposal)
+        revision = 1
+    facts, evaluation = evaluate_proposal(runtime, db, request, owner, operation.id)
+    check_quote(expected_quote, request, facts, evaluation)
+    if existing:
+        operation.conversation_id = owner.conversation_id
+    if not existing:
+        db.add(operation)
         db.flush()
-        if state is None:
-            state = ExecutionState(operation_id=operation.id, proposal_id=proposal.id)
-            db.add(state)
-            approval = PendingApproval(id=f"AP-{uuid4().hex}", operation_id=operation.id)
-            db.add(approval)
-            idem = IdempotencyRecord(operation_id=operation.id)
-            db.add(idem)
-        else:
-            approval = approval_for(db, operation.id)
-            idem = db.scalar(
-                select(IdempotencyRecord).where(IdempotencyRecord.operation_id == operation.id)
-            )
-        state.proposal_id, state.phase = proposal.id, "awaiting_approval"
-        state.chaos_profile = owner.chaos_profile if owner.chaos_enabled else "off"
-        state.lease_token = state.lease_until = state.deadline_at = None
-        operation.status, operation.last_error_code = "pending_approval", None
-        approval.proposed_amount_minor = evaluation["financial"]["eligible_refund_minor"]
-        approval.currency = evaluation["financial"]["currency"]
-        approval.policy_reference = f"proposal:{proposal.id}:{proposal.fingerprint}"
-        approval.status, approval.created_at, approval.expires_at = "pending", now, expires
-        approval.decided_at = approval.decided_by = None
-        idem.key, idem.request_fingerprint = secrets.token_urlsafe(32), proposal.fingerprint
-        idem.status, idem.response_snapshot, idem.created_at = "reserved", None, now
-        emit(
-            db,
-            operation,
-            "proposal.created",
-            now,
-            proposal_id=proposal.id,
-            revision=revision,
-            fingerprint=proposal.fingerprint,
-            amount_minor=approval.proposed_amount_minor,
-            currency=approval.currency,
-            policy_citations=evaluation["policy_citations"],
-            rules=evaluation["rules"],
-            chaos_profile=state.chaos_profile,
+    proposal_id = f"PR-{uuid4().hex}"
+    expires = now + timedelta(minutes=15)
+    payload = {
+        "operation_id": operation.id,
+        "proposal_id": proposal_id,
+        "session_id": owner.id,
+        "conversation_id": owner.conversation_id,
+        "revision": revision,
+        "created_at": now.isoformat(),
+        "expires_at": expires.isoformat(),
+        "request": request.model_dump(mode="json"),
+        "facts": facts,
+        "evaluation": evaluation,
+        "review_snapshot": review_snapshot(order, request.reason),
+        "chaos_profile": owner.chaos_profile if owner.chaos_enabled else "off",
+    }
+    proposal = RefundProposal(
+        id=proposal_id,
+        operation_id=operation.id,
+        session_id=owner.id,
+        revision=revision,
+        payload=payload,
+        fingerprint=fingerprint(payload),
+        created_at=now,
+        expires_at=expires,
+    )
+    db.add(proposal)
+    db.flush()
+    if state is None:
+        state = ExecutionState(operation_id=operation.id, proposal_id=proposal.id)
+        db.add(state)
+        approval = PendingApproval(id=f"AP-{uuid4().hex}", operation_id=operation.id)
+        db.add(approval)
+        idem = IdempotencyRecord(operation_id=operation.id)
+        db.add(idem)
+    else:
+        approval = approval_for(db, operation.id)
+        idem = db.scalar(
+            select(IdempotencyRecord).where(IdempotencyRecord.operation_id == operation.id)
         )
-        db.flush()
-        return proposal_view(db, operation, state, proposal)
+    state.proposal_id, state.phase = proposal.id, "awaiting_approval"
+    state.chaos_profile = owner.chaos_profile if owner.chaos_enabled else "off"
+    state.lease_token = state.lease_until = state.deadline_at = None
+    operation.status, operation.last_error_code = "pending_approval", None
+    approval.proposed_amount_minor = evaluation["financial"]["eligible_refund_minor"]
+    approval.currency = evaluation["financial"]["currency"]
+    approval.policy_reference = f"proposal:{proposal.id}:{proposal.fingerprint}"
+    approval.status, approval.created_at, approval.expires_at = "pending", now, expires
+    approval.decided_at = approval.decided_by = None
+    idem.key, idem.request_fingerprint = secrets.token_urlsafe(32), proposal.fingerprint
+    idem.status, idem.response_snapshot, idem.created_at = "reserved", None, now
+    emit(
+        db,
+        operation,
+        "proposal.created",
+        now,
+        proposal_id=proposal.id,
+        revision=revision,
+        fingerprint=proposal.fingerprint,
+        amount_minor=approval.proposed_amount_minor,
+        currency=approval.currency,
+        policy_citations=evaluation["policy_citations"],
+        rules=evaluation["rules"],
+        chaos_profile=state.chaos_profile,
+    )
+    db.flush()
+    return proposal_view(db, operation, state, proposal)

@@ -56,7 +56,7 @@ def metadata(request: Request):
             "503",
             "503 retry",
             CHAOS_LOOKUP_ORDER_ID,
-            "Recover and refund {order} using the enabled Chaos demo.",
+            "Track {order}",
             True,
         ),
         (
@@ -128,10 +128,12 @@ def ledger(
     request: Request,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0, le=100000)] = 0,
+    refund_id: Annotated[str | None, Query(max_length=40)] = None,
+    q: Annotated[str | None, Query(max_length=100)] = None,
 ):
     runtime = request.app.state.execution_service.runtime
     with runtime.factory() as db:
-        rows = db.execute(
+        query = (
             select(
                 Refund,
                 Order.account_id,
@@ -147,9 +149,16 @@ def ledger(
             .outerjoin(ExecutionState, ExecutionState.operation_id == Operation.id)
             .outerjoin(IdempotencyRecord, IdempotencyRecord.operation_id == Operation.id)
             .order_by(Refund.created_at.desc(), Refund.id)
-            .limit(limit)
-            .offset(offset)
         )
+        if refund_id:
+            query = query.where(Refund.id == refund_id)
+        if q:
+            query = query.where(
+                Refund.id.icontains(q, autoescape=True)
+                | Refund.order_id.icontains(q, autoescape=True)
+                | Refund.operation_id.icontains(q, autoescape=True)
+            )
+        rows = db.execute(query.limit(limit).offset(offset))
         result = []
         for row, account, execution, approval, phase, idem_status, idem_key in rows:
             result.append(

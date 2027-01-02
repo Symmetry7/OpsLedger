@@ -5,7 +5,10 @@ import re
 from app.agent.models import AgentState
 from app.agent.sessions import change_request, fenced
 from app.agent.understanding import has_product_description, product_matches
+from app.execution.retry import RetryExhausted, RetryPolicy, TransientFailure, retry
+from app.execution.sessions import require_session
 from app.models import Conversation, Order
+from app.seed import CHAOS_LOOKUP_ORDER_ID
 from app.tools.registry import ToolRegistry
 
 
@@ -66,6 +69,54 @@ def declared_condition(message):
     if re.search(r"\bused\b|इस्तेमाल किया", message, re.I):
         return "used"
     return None
+
+
+def lookup_with_retry(bridge, order_id, account_id, route):
+    runtime = bridge.runtime
+    if order_id == CHAOS_LOOKUP_ORDER_ID and route in {"order_tracking", "product_lookup"}:
+        with runtime.factory() as db:
+            owner = require_session(db, bridge.session_id, runtime.now())
+            order = db.get(Order, order_id)
+            simulate = (
+                owner.chaos_enabled
+                and order
+                and order.account_id == account_id
+                and order.chaos_scenario == "lookup_503"
+            )
+        if simulate:
+            first = True
+
+            def read():
+                nonlocal first
+                if first:
+                    first = False
+                    raise TransientFailure()
+                return bridge.call("lookup_order", {"order_id": order_id})
+
+            def scheduled(attempt, code, delay, duration):
+                bridge.trace(
+                    "lookup.retrying",
+                    {
+                        "attempt": attempt,
+                        "code": code,
+                        "delay_ms": round(delay * 1000),
+                    },
+                )
+
+            try:
+                result = retry(
+                    read,
+                    RetryPolicy(base_delay=1.5, max_delay=1.5),
+                    clock=runtime.monotonic,
+                    sleeper=runtime.sleeper,
+                    on_retry=scheduled,
+                )
+                bridge.trace("lookup.recovered", {"attempt": 2, "status": result.get("status")})
+                return result
+            except RetryExhausted:
+                bridge.lookup_error = "lookup_unavailable"
+                return {"status": "unavailable"}
+    return bridge.call("lookup_order", {"order_id": order_id})
 
 
 def handle_support(bridge, route, message, reference):
@@ -184,7 +235,7 @@ def handle_support(bridge, route, message, reference):
         remember(waiting=True, condition=condition or memory.get("condition"))
         return
 
-    result = bridge.call("lookup_order", {"order_id": order_id})
+    result = lookup_with_retry(bridge, order_id, account, route)
     if result.get("status") != "found":
         remember(intent="clarification")
         return

@@ -273,3 +273,104 @@ def test_chaos_toggle_and_actual_partial_recovery(execution_client):
 def test_invalid_chaos_configuration(execution_client, body):
     _, _, human = credentials(execution_client)
     assert execution_client.put("/api/sessions/chaos", headers=human, json=body).status_code == 422
+
+
+def test_review_is_read_only_and_rejection_creates_a_fresh_revision(execution_client):
+    client = execution_client
+    identity, read, human = credentials(client)
+    path = f"/api/conversations/{identity['conversation_id']}"
+    request = {"order_id": "ORD-0004", "reason": "return", "merchandise_condition": "unused"}
+    quote = client.post(path + "/refund-quote", headers=read, json=request).json()
+    assert quote["financial"]["eligible_refund_minor"] == 23749
+    assert client.get(path, headers=read).json()["current_proposal"] is None
+    assert client.get("/api/refunds?order_id=ORD-0004").json() == []
+    first = client.post(path + "/refund-review", headers=read, json=quote_body(quote)).json()
+    assert first["snapshot"]["order_id"] == "ORD-0004"
+    assert (
+        client.get(path, headers=read).json()["current_proposal"]["proposal_id"]
+        == first["proposal_id"]
+    )
+    other, second_read, _ = credentials(client)
+    other_path = f"/api/conversations/{other['conversation_id']}"
+    assert (
+        client.post(other_path + "/refund-quote", headers=second_read, json=request).status_code
+        == 409
+    )
+    approval = f"/api/approvals/{first['approval_id']}"
+    body = {"proposal_id": first["proposal_id"], "confirmed": True}
+    assert client.post(approval + "/reject", headers=human, json=body).status_code == 200
+
+    refreshed = client.post(other_path + "/refund-quote", headers=second_read, json=request).json()
+    second = client.post(
+        other_path + "/refund-review", headers=second_read, json=quote_body(refreshed)
+    ).json()
+    assert first["operation_id"] == second["operation_id"]
+    assert first["idempotency_key"] != second["idempotency_key"]
+    assert second["revision"] == first["revision"] + 1
+    assert client.get(approval, headers=read).status_code == 404
+    assert client.get(path, headers=read).json()["current_proposal"] is None
+    assert client.post(approval + "/approve", headers=human, json=body).status_code == 404
+    assert client.get("/api/refunds?order_id=ORD-0004").json() == []
+
+
+def quote_body(quote):
+    return {"request": quote["request"], "quote_reference": quote["quote_reference"]}
+
+
+def test_expired_review_can_be_requoted_but_its_version_cannot_be_approved(
+    execution_client, runtime
+):
+    client = execution_client
+    _, first_read, first_human = credentials(client)
+    first = proposed(client, first_read)
+    runtime.sleeper(16 * 60)
+    other, read, human = credentials(client)
+    path = f"/api/conversations/{other['conversation_id']}"
+    req = {"order_id": "ORD-0004", "reason": "return", "merchandise_condition": "unused"}
+    quote = client.post(path + "/refund-quote", headers=read, json=req).json()
+    stale = quote_body(quote) | {"quote_reference": "0" * 64}
+    assert client.post(path + "/refund-review", headers=read, json=stale).status_code == 409
+    second = client.post(path + "/refund-review", headers=read, json=quote_body(quote)).json()
+    assert second["revision"] == 2 and second["operation_id"] == first["operation_id"]
+    approval = f"/api/approvals/{first['approval_id']}/approve"
+    body = {"proposal_id": first["proposal_id"], "confirmed": True, "inspection_confirmed": True}
+    assert client.post(approval, headers=first_human, json=body).status_code == 404
+    assert client.post(approval, headers=human, json=body).status_code == 409
+
+    operation = f"/api/operations/{second['operation_id']}"
+    assert not client.get(operation, headers=read).json()["can_resume"]
+    assert (
+        client.post(
+            operation + "/resume", headers=read, json={"proposal_id": second["proposal_id"]}
+        ).status_code
+        == 409
+    )
+    body["proposal_id"] = second["proposal_id"]
+    assert client.post(approval, headers=human, json=body).status_code == 200
+    assert client.get(operation, headers=read).json()["can_resume"]
+    recovered = client.post(
+        operation + "/resume", headers=read, json={"proposal_id": second["proposal_id"]}
+    ).json()
+    assert recovered["receipt"]["amount_minor"] == 23749
+    assert client.get(operation, headers=read).json()["outcome"] == recovered
+    assert (
+        client.post(
+            operation + "/resume", headers=read, json={"proposal_id": second["proposal_id"]}
+        ).json()
+        == recovered
+    )
+    assert client.get(path, headers=read).json()["receipts"] == [recovered["receipt"]]
+
+
+def test_rich_order_ledger_is_bounded_to_the_ticket_account(execution_client):
+    client = execution_client
+    identity, read, _ = credentials(client, "ACC-004")
+    path = f"/api/conversations/{identity['conversation_id']}/orders"
+    assert client.get(path).status_code == 401
+    _, different, _ = credentials(client, "ACC-009")
+    assert client.get(path, headers=different).status_code == 404
+    rows = client.get(path + "?limit=1", headers=read).json()
+    assert [row["id"] for row in rows] == ["ORD-0004"]
+    assert rows[0]["shipment_status"] == "delivered"
+    assert rows[0]["refund_amount_minor"] is None
+    assert client.get(path + "?q=ORD-0009", headers=read).json() == []

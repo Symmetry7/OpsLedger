@@ -33,20 +33,26 @@ export function Dialog({
   children,
   close,
   className = "",
+  restoreFocus,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   className?: string;
+  restoreFocus?: () => HTMLElement | null;
 }) {
   const ref = useRef<HTMLDialogElement>(null),
     label = useId();
   useEffect(() => {
     const dialog = ref.current!;
+    const previousFocus = document.activeElement;
     dialog.showModal();
     dialog.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
     return () => {
       if (dialog.open) dialog.close();
+      const trigger = restoreFocus?.() ?? previousFocus;
+      if (trigger instanceof HTMLElement && trigger.isConnected)
+        trigger.focus();
     };
   }, []);
   return (
@@ -121,7 +127,7 @@ export function Breakdown({ financial: f }: { financial: Financial }) {
         <dt>
           Restocking fee
           {f.restocking_rate_bps !== null
-            ? ` · ${f.restocking_rate_bps} bps`
+            ? ` · ${f.restocking_rate_bps / 100}%`
             : ""}
         </dt>
         <dd>{money(f.restocking_fee_minor, f.currency)}</dd>
@@ -185,6 +191,34 @@ export function Source({ id, citation }: { id: string; citation?: Citation }) {
     </details>
   );
 }
+export function RefundSources({
+  current,
+  superseded = [],
+}: {
+  current: string[];
+  superseded?: string[];
+}) {
+  return (
+    <details className="ops-refund-sources">
+      <summary>Policy sources</summary>
+      {superseded.length > 0 && (
+        <>
+          <p>Earlier rules for this decision</p>
+          {superseded.map((id) => (
+            <Source key={id} id={id} />
+          ))}
+        </>
+      )}
+      <div className="ops-controlling-rule">
+        <p>Rules applied to this order</p>
+        {current.map((id) => (
+          <Source key={id} id={id} />
+        ))}
+      </div>
+    </details>
+  );
+}
+
 export function GroundedText({
   text,
   citations = [],

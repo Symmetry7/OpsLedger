@@ -36,7 +36,10 @@ def invalidate(db, state, now):
     if state.proposal_id:
         proposal = db.get(RefundProposal, state.proposal_id)
         execution = lock_state(db, proposal.operation_id)
-        if execution.phase in {"awaiting_approval", "approved"}:
+        if execution.proposal_id != proposal.id:
+            state.proposal_id = None
+            return
+        if execution.phase == "awaiting_approval":
             approval = approval_for(db, proposal.operation_id)
             approval.status = "expired"
             approval.decided_at = approval.decided_by = None
@@ -51,6 +54,7 @@ def invalidate(db, state, now):
                 reason="conversation_request_changed",
             )
         elif execution.phase in {
+            "approved",
             "validating",
             "validated",
             "cancelled",
@@ -157,15 +161,20 @@ def reserve(
         if state.proposal_id and not body.resume_approved:
             proposal = db.get(RefundProposal, state.proposal_id)
             execution = db.get(ExecutionState, proposal.operation_id)
-            if approval_for(
-                db, proposal.operation_id
-            ).status == "approved" and execution.phase not in {
-                "succeeded",
-                "recovered",
-                "compensated",
-                "failed",
-                "escalated",
-            }:
+            if (
+                approval_for(db, proposal.operation_id).status == "approved"
+                and execution.proposal_id == proposal.id
+                and execution.phase
+                not in {
+                    "succeeded",
+                    "recovered",
+                    "compensated",
+                    "failed",
+                    "escalated",
+                    "expired",
+                    "stale",
+                }
+            ):
                 # Keep the approved operation available to the existing execution
                 # and reconciliation endpoints if a response was lost.
                 raise ExecutionError(

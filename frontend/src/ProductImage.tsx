@@ -11,15 +11,28 @@ const assets: Record<string, string> = {
   "Laptop stand": "stand",
 };
 
+const skuAssets: Record<string, string> = {
+  "KEY-MECH-87": "keyboard",
+  "AUDIO-NC-02": "headphones",
+  "DOCK-USB-C": "dock",
+  "CHAIR-ERG": "chair",
+  "SSD-1TB": "ssd",
+  "LAMP-SMART": "lamp",
+  "CAM-4K": "webcam",
+  "STAND-ALU": "stand",
+};
+
 export function ProductImage({
   name,
+  sku,
   large = false,
 }: {
   name: string;
+  sku?: string;
   large?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
-  const asset = assets[name];
+  const asset = (sku && skuAssets[sku]) || assets[name];
   return (
     <span className={`ops-product-photo${large ? " is-large" : ""}`}>
       {asset && !failed ? (

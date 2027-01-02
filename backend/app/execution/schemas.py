@@ -71,22 +71,51 @@ class RejectInput(ToolModel):
     confirmed: StrictBool
 
 
+class RefundReview(ToolModel):
+    request: ProposalInput
+    financial: FinancialBreakdown
+    policy_citations: tuple[StrictStr, ...]
+    superseded_citations: tuple[StrictStr, ...] = ()
+    quote_reference: StrictStr
+
+
+class ReviewInput(ToolModel):
+    request: ProposalInput
+    quote_reference: Annotated[StrictStr, Field(pattern=r"^[0-9a-f]{64}$")]
+
+
+class ReviewSnapshot(ToolModel):
+    order_id: OrderID
+    product_name: StrictStr
+    account_label: StrictStr
+    quantity: StrictInt
+    shipment_cancellation: StrictBool
+    payment_destination: StrictStr | None = None
+
+
 class ProposalView(ToolModel):
     proposal_id: Identifier
     operation_id: Identifier
     approval_id: Identifier
     conversation_id: Identifier
     revision: StrictInt
+    order_id: OrderID | None = None
     status: Literal["pending", "approved", "rejected", "expired"]
     created_at: AwareDatetime
     expires_at: AwareDatetime
     fingerprint: StrictStr
     financial: FinancialBreakdown
     policy_citations: tuple[StrictStr, ...]
+    superseded_citations: tuple[StrictStr, ...] = ()
     conditions: tuple[StrictStr, ...]
     requires_inspection: StrictBool
     idempotency_key: StrictStr = Field(repr=False)
+    snapshot: ReviewSnapshot | None = None
     chaos_profile: Literal["off", "recover", "exhaust", "before_commit", "compensate", "ambiguous"]
+
+
+class ResumeInput(ToolModel):
+    proposal_id: Identifier
 
 
 class ExecuteRefundInput(ToolModel):
@@ -130,6 +159,7 @@ class OperationView(ToolModel):
     approval_status: StrictStr
     proposal_id: Identifier
     outcome: ExecutionResult | None
+    can_resume: StrictBool = False
 
 
 class TraceEvent(ToolModel):

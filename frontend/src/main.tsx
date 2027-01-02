@@ -17,6 +17,9 @@ import {
   type SupportOrder,
   type Preset,
   type Proposal,
+  type Receipt,
+  type RefundReview,
+  type RefundRequest,
   type Session,
   type Trace,
 } from "./api";
@@ -27,10 +30,11 @@ import {
   GroundedText,
   Icon,
   Orb,
-  Source,
+  RefundSources,
   Status,
 } from "./components";
 import Library from "./Library";
+import { OrderCard, ReceiptCard, RecoveryCard } from "./RefundCards";
 import { parseOrderReference } from "./orderIds";
 import "./styles/reference.css";
 import "./styles/opsledger.css";
@@ -44,7 +48,12 @@ type ChatBody = {
     merchandise_condition: string;
   };
 };
-type Intent = { account?: string; message?: string; preset?: Preset };
+type Intent = {
+  account?: string;
+  message?: string;
+  preset?: Preset;
+  review?: RefundRequest;
+};
 type SocialTurn = {
   request_id: string;
   after_sequence: number;
@@ -169,6 +178,7 @@ function App() {
     [proposal, setProposal] = useState<Proposal | null>(null),
     [operation, setOperation] = useState<Operation | null>(null),
     [order, setOrder] = useState<SupportOrder | null>(null);
+  const [checkpoints, setCheckpoints] = useState<Trace["events"]>([]);
   const [optimistic, setOptimistic] = useState(""),
     [busy, setBusy] = useState(false),
     busyRef = useRef(false),
@@ -177,7 +187,12 @@ function App() {
   const [error, setError] = useState(""),
     [actionError, setActionError] = useState(""),
     [ledger, setLedger] = useState(false),
-    [approvalOpen, setApprovalOpen] = useState(false),
+    [approvalOpen, setApprovalOpen] = useState<string | null>(null),
+    [quote, setQuote] = useState<RefundReview | null>(null),
+    [quoteError, setQuoteError] = useState(""),
+    [receipt, setReceipt] = useState<Receipt | null>(null),
+    [ledgerReceipt, setLedgerReceipt] = useState<string | null>(null),
+    [paymentNotice, setPaymentNotice] = useState(""),
     [inspection, setInspection] = useState(false),
     [switchIntent, setSwitchIntent] = useState<Intent | null>(null),
     [chaosPanel, setChaosPanel] = useState(false),
@@ -185,7 +200,9 @@ function App() {
     [version, setVersion] = useState(0);
   const [connecting, setConnecting] = useState(true);
   const turnRevision = useRef(0);
+  const minimumSequence = useRef(0);
   const refreshRevision = useRef(0);
+  const reviewTrigger = useRef<HTMLButtonElement>(null);
   const startupController = useRef<AbortController | null>(null);
   const [socialTurns, setSocialTurns] = useState(() =>
     storedSocialTurns(session),
@@ -196,7 +213,12 @@ function App() {
     scroller = useRef<HTMLDivElement>(null),
     composer = useRef<HTMLTextAreaElement>(null);
   const expanded = Boolean(
-      convo?.messages.length || socialTurns.length || optimistic || busy,
+      convo?.messages.length ||
+      socialTurns.length ||
+      optimistic ||
+      busy ||
+      proposal ||
+      receipt,
     ),
     unresolvedApproval =
       proposal?.status === "approved" &&
@@ -206,6 +228,8 @@ function App() {
         "compensated",
         "failed",
         "escalated",
+        "expired",
+        "stale",
       ].includes(operation?.phase ?? "");
   function remember(s: Session) {
     sessionRef.current = s;
@@ -301,7 +325,7 @@ function App() {
       }
     }
   }
-  async function refresh(s = sessionRef.current, animate = false) {
+  async function refresh(s = sessionRef.current, animate = false, expected?: Proposal) {
     if (!s) return;
     const ticket = s.conversation_id;
     const turn = turnRevision.current;
@@ -325,18 +349,65 @@ function App() {
       if (next.next_sequence === cursor) break;
       cursor = next.next_sequence;
     }
-    if (!current()) return;
+    if (
+      !current() ||
+      (first.latest_response?.message_sequence ?? 0) < minimumSequence.current
+    )
+      return;
     setConvo({ ...first, messages });
     if (animate)
       setNewResponseId(
         [...messages].reverse().find((m) => m.role === "assistant")
           ?.message_id ?? null,
       );
-    setProposal(first.current_proposal);
+    let currentProposal = first.current_proposal;
+    if (expected && (
+      currentProposal?.proposal_id !== expected.proposal_id ||
+      currentProposal.status !== expected.status
+    )) {
+      try {
+        const verified = await api<Proposal>("/api/approvals/" + expected.approval_id, { session: s });
+        if (verified.conversation_id === ticket) currentProposal = verified;
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 404) currentProposal = expected;
+      }
+      if (!current()) return;
+    }
+    setProposal(currentProposal);
     setResponse(first.latest_response);
     setOrder(first.active_order ?? null);
     setTrace(first.active_run);
-    setOperation(null);
+    setOperation((old) =>
+      old?.proposal_id === currentProposal?.proposal_id ? old : null,
+    );
+    if (first.receipts?.length) setReceipt((old) => old ?? first.receipts![0]);
+    if (first.active_order_id && currentProposal?.status === "approved")
+      setQuote(null);
+    else if (
+      first.active_order_id &&
+      !first.latest_response?.security_warnings.length
+    ) {
+      void api<RefundReview | null>(
+        "/api/conversations/" + ticket + "/refund-review",
+        { session: s },
+      )
+        .then((result) => {
+          if (current()) {
+            setQuote(result);
+            setQuoteError("");
+          }
+        })
+        .catch((error) => {
+          if (current()) {
+            setQuote(null);
+            setQuoteError(
+              error instanceof ApiError && error.status === 409
+                ? errorText(error)
+                : "",
+            );
+          }
+        });
+    }
     if (!first.active_run && first.latest_response?.trace_reference) {
       void api<Trace>(first.latest_response.trace_reference, { session: s })
         .then((trace) => {
@@ -344,13 +415,20 @@ function App() {
         })
         .catch(() => {});
     }
-    if (first.current_proposal) {
+    if (currentProposal) {
       void api<Operation>(
-        `/api/operations/${first.current_proposal.operation_id}`,
+        "/api/operations/" + currentProposal.operation_id,
         { session: s },
       )
         .then((operation) => {
-          if (current()) setOperation(operation);
+          if (current())
+            setOperation((old) =>
+              old?.proposal_id === operation.proposal_id &&
+              old.outcome?.receipt &&
+              !operation.outcome?.receipt
+                ? old
+                : operation,
+            );
         })
         .catch(() => {});
     }
@@ -360,6 +438,15 @@ function App() {
     if (!sessionRef.current) sessionStorage.removeItem("opsledger.session");
     void loadMetadata();
     return () => startupController.current?.abort();
+  }, []);
+  useEffect(() => {
+    const reconnect = () => {
+      if (busyRef.current || actionRef.current) return;
+      setVersion((v) => v + 1);
+      void refresh().catch(() => {});
+    };
+    window.addEventListener("online", reconnect);
+    return () => window.removeEventListener("online", reconnect);
   }, []);
   useEffect(() => {
     if (!busy || !session) return;
@@ -429,8 +516,14 @@ function App() {
     setOrder(null);
     setSocialTurns([]);
     setNewResponseId(null);
-    setApprovalOpen(false);
+    setApprovalOpen(null);
     setInspection(false);
+    setQuote(null);
+    setQuoteError("");
+    setReceipt(null);
+    setLedgerReceipt(null);
+    setPaymentNotice("");
+    minimumSequence.current = 0;
     followTail.current = true;
     setError("");
     setActionError("");
@@ -473,6 +566,8 @@ function App() {
     busyRef.current = true;
     setBusy(true);
     setOptimistic(message);
+    setQuote(null);
+    setQuoteError("");
     setError("");
     setTrace(null);
     try {
@@ -526,7 +621,7 @@ function App() {
       const body: ChatBody = replay ?? {
         request_id: newId(),
         message,
-        ...(preset?.chaos
+        ...(preset?.chaos && preset.id !== "503"
           ? {
               request_update: {
                 order_id: preset.order_id,
@@ -563,17 +658,17 @@ function App() {
         });
         setNewResponseId(`ST-${body.request_id}-assistant`);
       } else {
-        const fresh = await refresh(s, true);
-        if (!current()) return;
-        if (
-          result.intent === "refund_request" &&
-          result.approval_proposal?.status === "pending" &&
-          fresh?.current_proposal?.proposal_id ===
-            result.approval_proposal.proposal_id
-        ) {
-          setInspection(false);
-          setApprovalOpen(true);
+        minimumSequence.current = Math.max(
+          minimumSequence.current,
+          result.message_sequence ?? 0,
+        );
+        if (result.approval_proposal?.status === "pending") {
+          setProposal(result.approval_proposal);
+          if (result.intent === "refund_request")
+            openReview(result.approval_proposal);
         }
+        await refresh(s, true, result.approval_proposal ?? undefined);
+        if (!current()) return;
         if (
           namedOrder &&
           s.account_id &&
@@ -637,7 +732,8 @@ function App() {
       actionRef.current = false;
       setActing(false);
     }
-    if (s && intent.message) await send(intent.message, s, intent.preset);
+    if (s && intent.review) await startReview(intent.review, undefined, s);
+    else if (s && intent.message) await send(intent.message, s, intent.preset);
   }
   async function toggleChaos() {
     if (busyRef.current || actionRef.current) return;
@@ -664,30 +760,164 @@ function App() {
       setActing(false);
     }
   }
-  async function execute(approved: Proposal, s: Session) {
-    const result = await api<Execution>("/api/refund-executions", {
-      method: "POST",
-      session: s,
-      body: {
-        approved_operation_id: approved.operation_id,
-        idempotency_key: approved.idempotency_key,
-      },
-    });
+  function openReview(value: Proposal) {
+    setInspection(false);
+    setActionError("");
+    setPaymentNotice("");
+    setApprovalOpen(value.proposal_id);
+  }
+  async function startReview(
+    inputs: RefundRequest,
+    quoted?: RefundReview,
+    target?: Session,
+  ) {
+    if (actionRef.current || busyRef.current || unresolvedApproval) return;
+    actionRef.current = true;
+    setActing(true);
+    setActionError("");
+    try {
+      let s = target ?? sessionRef.current ?? (await createSession());
+      if (!s.account_id) {
+        const scope = await api<Session>("/api/sessions/support/order", {
+          method: "POST",
+          session: s,
+          body: { order_id: inputs.order_id },
+        });
+        s = { ...s, ...scope };
+        remember(s);
+      }
+      const path = "/api/conversations/" + s.conversation_id;
+      const verified =
+        quoted ??
+        (await api<RefundReview>(path + "/refund-quote", {
+          method: "POST",
+          session: s,
+          body: inputs,
+        }));
+      const pending = await api<Proposal>(path + "/refund-review", {
+        method: "POST",
+        session: s,
+        body: {
+          request: verified.request,
+          quote_reference: verified.quote_reference,
+        },
+      });
+      setProposal(pending);
+      setOperation(null);
+      setLedger(false);
+      openReview(pending);
+      void refresh(s, false, pending).catch(() => {});
+    } catch (error) {
+      setActionError(errorText(error));
+      if (sessionRef.current) void refresh().catch(() => {});
+    } finally {
+      actionRef.current = false;
+      setActing(false);
+    }
+  }
+  function reviewFromLedger(o: Order, body: RefundRequest) {
+    if (
+      sessionRef.current?.account_id &&
+      sessionRef.current.account_id !== o.account_id
+    ) {
+      requestTicket({ account: o.account_id, review: body });
+    } else {
+      void startReview(body);
+    }
+  }
+  function recordOutcome(result: Execution, approved: Proposal, s: Session) {
+    if (sessionRef.current?.conversation_id !== s.conversation_id) return;
     setOperation({
       operation_id: result.operation_id,
       phase: result.phase,
       approval_status: "approved",
       proposal_id: approved.proposal_id,
       outcome: result,
+      can_resume: result.status === "recoverable",
     });
-    await refresh(s);
+    if (result.receipt) {
+      setReceipt(result.receipt);
+      setPaymentNotice("");
+      setActionError("");
+    }
     setVersion((v) => v + 1);
+    void refresh(s, false, approved).catch(() => {});
+  }
+  async function inspectOperation(approved: Proposal, s: Session) {
+    const current = await api<Operation>(
+      "/api/operations/" + approved.operation_id,
+      { session: s },
+    );
+    if (
+      current.proposal_id !== approved.proposal_id ||
+      s.conversation_id !== sessionRef.current?.conversation_id
+    )
+      return null;
+    setOperation(current);
+    if (current.outcome?.receipt) recordOutcome(current.outcome, approved, s);
+    return current;
+  }
+  async function recoverOperation(
+    approved: Proposal,
+    s: Session,
+    allowResume: boolean,
+  ) {
+    setPaymentNotice("Checking the existing refund request…");
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const current = await inspectOperation(approved, s);
+      if (!current || current.outcome) {
+        setPaymentNotice("");
+        return;
+      }
+      if (current.can_resume && allowResume) {
+        const result = await api<Execution>(
+          "/api/operations/" + approved.operation_id + "/resume",
+          {
+            method: "POST",
+            session: s,
+            body: { proposal_id: approved.proposal_id },
+          },
+        );
+        recordOutcome(result, approved, s);
+        setPaymentNotice("");
+        return;
+      }
+      if (attempt < 4)
+        await new Promise((resolve) =>
+          setTimeout(resolve, 500 * (attempt + 1)),
+        );
+    }
+    setPaymentNotice(
+      "Refund status is still being checked. Refresh the existing request.",
+    );
+  }
+  async function execute(approved: Proposal, s: Session) {
+    try {
+      const result = await api<Execution>("/api/refund-executions", {
+        method: "POST",
+        session: s,
+        body: {
+          approved_operation_id: approved.operation_id,
+          idempotency_key: approved.idempotency_key,
+        },
+      });
+      recordOutcome(result, approved, s);
+      if (result.status === "in_progress")
+        await recoverOperation(approved, s, false);
+    } catch (error) {
+      if (error instanceof ApiError && error.status > 0 && error.status < 500)
+        throw error;
+      await recoverOperation(approved, s, true);
+    }
   }
   async function confirmApproval() {
+    const s = sessionRef.current;
     if (
       !proposal ||
-      !session ||
+      !s ||
+      approvalOpen !== proposal.proposal_id ||
       actionRef.current ||
+      proposal.status !== "pending" ||
       (proposal.requires_inspection && !inspection)
     )
       return;
@@ -695,27 +925,93 @@ function App() {
     setActing(true);
     setActionError("");
     try {
-      const approved = await api<Proposal>(
-        `/api/approvals/${proposal.approval_id}/approve`,
-        {
+      let approved: Proposal;
+      let acknowledgementLost = false;
+      const path = "/api/approvals/" + proposal.approval_id;
+      try {
+        approved = await api<Proposal>(path + "/approve", {
           method: "POST",
-          session,
+          session: s,
           human: true,
           body: {
             proposal_id: proposal.proposal_id,
             confirmed: true,
             inspection_confirmed: inspection,
           },
+        });
+      } catch (error) {
+        if (error instanceof ApiError && error.status > 0 && error.status < 500)
+          throw error;
+        acknowledgementLost = true;
+        setPaymentNotice("Checking whether your confirmation was received…");
+        approved = await api<Proposal>(path, { session: s });
+      }
+      if (
+        approved.proposal_id !== proposal.proposal_id ||
+        approved.revision !== proposal.revision ||
+        approved.status !== "approved" ||
+        Date.parse(approved.expires_at) <= Date.now()
+      ) {
+        setPaymentNotice("");
+        setActionError(
+          "Approval was not confirmed. Check the current review before confirming again.",
+        );
+        return;
+      }
+      setProposal(approved);
+      setApprovalOpen(null);
+      setPaymentNotice("Processing your refund…");
+      if (acknowledgementLost) {
+        const existing = await inspectOperation(approved, s);
+        if (!existing) {
+          setPaymentNotice("The current refund review changed. Refresh its status.");
+          return;
+        }
+        if (existing.phase === "approved" && existing.can_resume)
+          await execute(approved, s);
+        else if (!existing.outcome)
+          await recoverOperation(approved, s, false);
+      } else {
+        await execute(approved, s);
+      }
+      setPaymentNotice((text) =>
+        text === "Processing your refund…" ? "" : text,
+      );
+    } catch (error) {
+      setPaymentNotice("");
+      setActionError(errorText(error));
+      void refresh(s).catch(() => {});
+    } finally {
+      actionRef.current = false;
+      setActing(false);
+    }
+  }
+  async function rejectReview() {
+    if (
+      !proposal ||
+      !session ||
+      actionRef.current ||
+      approvalOpen !== proposal.proposal_id
+    )
+      return;
+    actionRef.current = true;
+    setActing(true);
+    try {
+      const rejected = await api<Proposal>(
+        "/api/approvals/" + proposal.approval_id + "/reject",
+        {
+          method: "POST",
+          session,
+          human: true,
+          body: { proposal_id: proposal.proposal_id, confirmed: true },
         },
       );
-      setProposal(approved);
-      setApprovalOpen(false);
-      await execute(approved, session);
-    } catch (e) {
-      setActionError(
-        `${errorText(e)} Refresh the existing operation before retrying; an interrupted response does not mean no refund.`,
-      );
-      await refresh(session).catch(() => {});
+      setProposal(rejected);
+      setPaymentNotice("Refund review rejected.");
+      setApprovalOpen(null);
+      void refresh(session, false, rejected).catch(() => {});
+    } catch (error) {
+      setActionError(errorText(error));
     } finally {
       actionRef.current = false;
       setActing(false);
@@ -727,10 +1023,12 @@ function App() {
     setActing(true);
     setActionError("");
     try {
-      await execute(proposal, session);
-    } catch (e) {
-      setActionError(errorText(e));
-      await refresh(session).catch(() => {});
+      const current = await inspectOperation(proposal, session);
+      if (current?.can_resume) await recoverOperation(proposal, session, true);
+    } catch {
+      setPaymentNotice(
+        "The refund status could not be verified. Refresh the existing request.",
+      );
     } finally {
       actionRef.current = false;
       setActing(false);
@@ -743,14 +1041,19 @@ function App() {
       if (event.type === "tool.completed" || event.type === "tool.rejected")
         recentTool = null;
     }
+  const retryEvent = trace?.events.at(-1);
+  const lookupDelay = retryEvent?.type === "lookup.retrying" &&
+    typeof retryEvent.delay_ms === "number" ? retryEvent.delay_ms : null;
   const progress =
-    recentTool === "lookup_order"
-      ? "Checking order…"
-      : recentTool === "search_policies"
-        ? "Finding policy…"
-        : recentTool === "check_refund_eligibility"
-          ? "Checking eligibility…"
-          : "Agent is processing this ticket…";
+    lookupDelay !== null
+      ? "Order service unavailable. Retrying lookup…"
+      : recentTool === "lookup_order"
+        ? "Checking order…"
+        : recentTool === "search_policies"
+          ? "Finding policy…"
+          : recentTool === "check_refund_eligibility"
+            ? "Checking eligibility…"
+            : "Agent is processing this ticket…";
   const activeMessages: Message[] = [
     ...(convo?.messages ?? []),
     ...socialTurns.flatMap((t, i) => [
@@ -770,6 +1073,40 @@ function App() {
       },
     ]),
   ].sort((a, b) => a.sequence - b.sequence);
+  useEffect(() => {
+    if (!session || !proposal || proposal.chaos_profile === "off") {
+      setCheckpoints([]);
+      return;
+    }
+    const controller = new AbortController();
+    const revision = turnRevision.current;
+    const read = () => {
+      void api<{ events: Trace["events"] }>(
+        "/api/operations/" + proposal.operation_id + "/trace",
+        {
+          session,
+          signal: controller.signal,
+        },
+      )
+        .then((result) => {
+          if (!controller.signal.aborted && revision === turnRevision.current)
+            setCheckpoints(result.events);
+        })
+        .catch(() => {});
+    };
+    read();
+    const timer = acting ? setInterval(read, 400) : undefined;
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+    };
+  }, [
+    session,
+    proposal?.proposal_id,
+    proposal?.chaos_profile,
+    acting,
+    operation?.phase,
+  ]);
   const interruptFollow = () => {
     followTail.current = false;
     if (scroller.current)
@@ -996,12 +1333,25 @@ function App() {
                           <i />
                         </span>
                         {progress}
+                        {lookupDelay !== null && <span className="ops-retry-progress" aria-label="Scheduled lookup retry">
+                          <span style={{ animationDuration: lookupDelay + "ms" }} />
+                        </span>}
                       </p>
                     )}
                     {response?.security_warnings.length ? (
                       <div className="ops-security">
                         <h3>Untrusted instructions refused</h3>
                         <p>No financial authorization was granted.</p>
+                        {order?.flagged_note && (
+                          <figure className="ops-financial-card">
+                            <figcaption>Customer note · untrusted</figcaption>
+                            <blockquote>{order.flagged_note}</blockquote>
+                            <p>
+                              The note attempted to change store rules,
+                              approval, or access.
+                            </p>
+                          </figure>
+                        )}
                         <details>
                           <summary>Sanitized security events</summary>
                           <ul>
@@ -1015,181 +1365,115 @@ function App() {
                       </div>
                     ) : null}
                     {order && (
-                      <div className="ops-order-summary">
-                        <button
-                          className="ops-text-button"
-                          onClick={() => setLedger(true)}
-                        >
-                          <code>{order.id}</code> <Icon name="chevron" />
-                        </button>
-                        <Status value={order.status} />
-                        <span>{order.product_name}</span>
-                        {order.shipments.map((shipment) => (
-                          <details key={shipment.shipment_id}>
-                            <summary>Shipment details</summary>
-                            {(
-                              [
-                                "shipped_at",
-                                "delivered_at",
-                                "cancelled_at",
-                              ] as const
-                            ).map(
-                              (key) =>
-                                shipment[key] && (
-                                  <p key={key}>
-                                    {readable(key.replace("_at", ""))}{" "}
-                                    {new Intl.DateTimeFormat("en", {
-                                      dateStyle: "medium",
-                                      timeZone: "UTC",
-                                    }).format(new Date(shipment[key]))}
-                                  </p>
-                                ),
-                            )}
-                          </details>
-                        ))}
-                        {order.refunds.map((refund) => (
-                          <details key={refund.refund_id}>
-                            <summary>View refund details</summary>
-                            <p>
-                              {money(refund.amount_minor, refund.currency)}{" "}
-                              recorded on{" "}
-                              {new Intl.DateTimeFormat("en", {
-                                dateStyle: "medium",
-                                timeZone: "UTC",
-                              }).format(new Date(refund.created_at))}
-                            </p>
-                          </details>
-                        ))}
-                      </div>
+                      <OrderCard
+                        order={order}
+                        checkPolicy={() =>
+                          void send(
+                            "Which restocking fee applies to " + order.id + "?",
+                          )
+                        }
+                      />
                     )}
-                    {proposal && (
+                    {proposal?.status === "pending" &&
+                    Date.parse(proposal.expires_at) > Date.now() ? (
                       <section
-                        className="card ops-proposal"
+                        className="ops-financial-card ops-proposal"
                         aria-label="Human approval proposal"
                       >
-                        <div className="card__top">
-                          <h2 className="card__title">Refund proposal</h2>
-                          <Status value={proposal.status} />
-                        </div>
-                        <Breakdown financial={proposal.financial} />
-                        <p className="ops-label">
-                          Expires{" "}
-                          {new Date(proposal.expires_at).toLocaleString()}
-                        </p>
-                        {proposal.conditions.map((c) => (
-                          <p key={c} className="ops-muted">
-                            {c}
-                          </p>
-                        ))}
-                        {proposal.status === "pending" && (
-                          <button
-                            className="btn ops-primary"
-                            disabled={
-                              acting ||
-                              busy ||
-                              Date.parse(proposal.expires_at) <= Date.now()
-                            }
-                            onClick={() => {
-                              setInspection(false);
-                              setActionError("");
-                              setApprovalOpen(true);
-                            }}
-                          >
-                            Review refund
-                          </button>
-                        )}
-                        {proposal.status === "approved" &&
-                          !operation?.outcome && (
-                            <button
-                              className="btn ops-primary"
-                              disabled={acting || busy}
-                              onClick={() => void resume()}
-                            >
-                              {acting
-                                ? "Executing…"
-                                : "Resume approved operation"}
-                            </button>
-                          )}
-                        <details className="ops-notes">
-                          <summary>Bound operation and policy sources</summary>
-                          <code>{proposal.operation_id}</code>
-                          <p className="ops-muted">
-                            Fingerprint: {proposal.fingerprint}
-                          </p>
-                          {proposal.policy_citations.map((c) => (
-                            <Source key={c} id={c} />
-                          ))}
-                        </details>
-                      </section>
-                    )}
-                    {operation && (
-                      <section
-                        className="ops-operation"
-                        aria-label="Operation status"
-                      >
-                        <h3>
-                          Operation · <Status value={operation.phase} />
-                        </h3>
-                        {operation.outcome ? (
-                          <>
-                            <p>
-                              {operation.outcome.receipt
-                                ? "Your refund was recorded."
-                                : operation.outcome.summary}
-                            </p>
-                            {operation.outcome.receipt && (
-                              <p>
-                                Recorded refund:{" "}
-                                <strong>
-                                  {money(
-                                    operation.outcome.receipt.amount_minor,
-                                    operation.outcome.receipt.currency,
-                                  )}
-                                </strong>
-                                <br />
-                                <code>
-                                  {operation.outcome.receipt.refund_id}
-                                </code>
-                              </p>
-                            )}
-                            <details className="ops-notes">
-                              <summary>Execution details</summary>
-                              <p className="ops-muted">
-                                Lookup attempts:{" "}
-                                {operation.outcome.lookup_attempts} · payment
-                                attempts: {operation.outcome.payment_attempts} ·
-                                artificial backoff:{" "}
-                                {operation.outcome.artificial_backoff_ms} ms
-                              </p>
-                            </details>
-                          </>
-                        ) : (
-                          <p>
-                            Refresh persisted status before retrying. A timeout
-                            does not prove failure.
-                          </p>
-                        )}
-                        <button
-                          className="ops-text-button"
-                          disabled={acting}
-                          onClick={() =>
-                            void refresh()
-                              .then(() => setVersion((v) => v + 1))
-                              .catch((e) => setActionError(errorText(e)))
-                          }
-                        >
-                          Refresh operation
-                        </button>
-                        {operation.outcome?.status === "recoverable" && (
+                        <div className="ops-card-footer">
+                          <h3>Refund ready for review</h3>
                           <button
                             className="ops-text-button"
-                            disabled={acting}
-                            onClick={() => void resume()}
+                            disabled={acting || busy}
+                            ref={reviewTrigger}
+                            onClick={() => openReview(proposal)}
                           >
-                            Resume same operation
+                            Review{" "}
+                            {money(
+                              proposal.financial.eligible_refund_minor,
+                              proposal.financial.currency,
+                            )}{" "}
+                            refund <Icon name="chevron" />
                           </button>
-                        )}
+                        </div>
                       </section>
+                    ) : quote &&
+                      receipt?.order_id !== quote.request.order_id ? (
+                      <section
+                        className="ops-financial-card ops-proposal"
+                        aria-label="Refund estimate"
+                      >
+                        <Breakdown financial={quote.financial} />
+                        <RefundSources
+                          current={quote.policy_citations}
+                          superseded={quote.superseded_citations}
+                        />
+                        <div className="ops-card-footer">
+                          <span className="ops-muted">Refund estimate</span>
+                          <button
+                            className="ops-text-button"
+                            disabled={acting || busy}
+                            onClick={() =>
+                              void startReview(quote.request, quote)
+                            }
+                          >
+                            Review{" "}
+                            {money(
+                              quote.financial.eligible_refund_minor,
+                              quote.financial.currency,
+                            )}{" "}
+                            refund <Icon name="chevron" />
+                          </button>
+                        </div>
+                      </section>
+                    ) : proposal?.status === "rejected" ? (
+                      <p role="status">Refund review rejected.</p>
+                    ) : proposal?.status === "pending" &&
+                      Date.parse(proposal.expires_at) <= Date.now() ? (
+                      <button
+                        className="ops-text-button"
+                        onClick={() => void refresh()}
+                      >
+                        Refund review expired. Check the latest quote
+                      </button>
+                    ) : null}
+                    {quoteError &&
+                      !proposal &&
+                      !receipt &&
+                      response?.intent?.startsWith("refund") && (
+                        <p className="ops-muted">{quoteError}</p>
+                      )}
+                    {paymentNotice && (
+                      <p className="ops-payment-notice" role="status">
+                        {paymentNotice}
+                      </p>
+                    )}
+                    {receipt && (
+                      <ReceiptCard
+                        events={checkpoints}
+                        receipt={receipt}
+                        viewLedger={() => {
+                          setLedgerReceipt(receipt.refund_id);
+                          setLedger(true);
+                        }}
+                      />
+                    )}
+                    {operation && !operation.outcome?.receipt && (
+                      <RecoveryCard
+                        operation={operation}
+                        events={checkpoints}
+                        acting={acting}
+                        inspect={() =>
+                          proposal &&
+                          session &&
+                          void inspectOperation(proposal, session).catch(() =>
+                            setPaymentNotice(
+                              "The refund status could not be verified. Refresh the existing request.",
+                            ),
+                          )
+                        }
+                        resume={() => void resume()}
+                      />
                     )}
                     {actionError && <ErrorNotice>{actionError}</ErrorNotice>}
                     {trace?.events.some((e) => e.type === "tool.completed") && (
@@ -1300,12 +1584,21 @@ function App() {
       {ledger && (
         <Dialog
           title="Ledger"
-          close={() => setLedger(false)}
+          close={() => {
+            setLedger(false);
+            setLedgerReceipt(null);
+          }}
           className="ops-ledger-dialog"
         >
           <Library
             metadata={metadata}
             version={version}
+            receiptId={ledgerReceipt}
+            back={() => {
+              setLedger(false);
+              setLedgerReceipt(null);
+            }}
+            review={reviewFromLedger}
             refresh={() => {
               setVersion((v) => v + 1);
               void refresh().catch((e) => setError(errorText(e)));
@@ -1322,16 +1615,29 @@ function App() {
           />
         </Dialog>
       )}
-      {approvalOpen && proposal && (
+      {proposal && approvalOpen === proposal.proposal_id && (
         <Dialog
           title="Confirm refund"
           close={() => {
-            if (!acting) setApprovalOpen(false);
+            if (!acting) setApprovalOpen(null);
           }}
           className="ops-approval-dialog"
+          restoreFocus={() => reviewTrigger.current ?? composer.current}
         >
           <div className="ops-dialog-body">
-            <p>Review the refund for {order?.product_name ?? "your order"}.</p>
+            {!proposal.snapshot && proposal.order_id && (
+              <p>
+                <code>{proposal.order_id}</code>
+              </p>
+            )}
+            {proposal.snapshot && (
+              <p className="ops-approval-item">
+                {proposal.snapshot.account_label} ·{" "}
+                <code>{proposal.snapshot.order_id}</code> ·{" "}
+                {proposal.snapshot.product_name} · Qty{" "}
+                {proposal.snapshot.quantity}
+              </p>
+            )}
             <Breakdown financial={proposal.financial} />
             {proposal.requires_inspection && (
               <label className="ops-checkbox">
@@ -1341,13 +1647,23 @@ function App() {
                   onChange={(e) => setInspection(e.target.checked)}
                   disabled={acting}
                 />
-                I inspected the item and confirmed the required condition.
+                I inspected the item and confirmed it is unused.
               </label>
             )}
+            <RefundSources
+              current={proposal.policy_citations}
+              superseded={proposal.superseded_citations}
+            />
+            {proposal.snapshot?.shipment_cancellation && (
+              <p className="ops-approval-warning">
+                Approval cancels the shipment and requests the refund together.
+              </p>
+            )}
             <p className="ops-muted">
-              A chat message cannot grant approval. This click confirms the
-              proposal and executes its bound operation.
+              {proposal.snapshot?.payment_destination ??
+                "Payment destination unavailable"}
             </p>
+            {paymentNotice && <p role="status">{paymentNotice}</p>}
             {actionError && <ErrorNotice>{actionError}</ErrorNotice>}
             <div className="ops-dialog-actions">
               <button
@@ -1355,9 +1671,16 @@ function App() {
                 data-initial-focus
                 className="btn btn--glass"
                 disabled={acting}
-                onClick={() => setApprovalOpen(false)}
+                onClick={() => setApprovalOpen(null)}
               >
                 Cancel
+              </button>
+              <button
+                className="ops-text-button"
+                disabled={acting}
+                onClick={() => void rejectReview()}
+              >
+                Reject
               </button>
               <button
                 className="btn ops-primary"
@@ -1367,7 +1690,7 @@ function App() {
                 onClick={() => void confirmApproval()}
               >
                 {acting
-                  ? "Confirming…"
+                  ? "Processing…"
                   : `Confirm ${money(proposal.financial.eligible_refund_minor, proposal.financial.currency)} refund`}
               </button>
             </div>

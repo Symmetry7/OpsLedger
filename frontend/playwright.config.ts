@@ -47,7 +47,7 @@ export default defineConfig({
         OPSLEDGER_TEST_API_PORT: new URL(backend).port,
       },
       reuseExistingServer: !process.env.CI,
-      timeout: 60000,
+      timeout: process.env.TEST_DATABASE_URL ? 180000 : 60000,
     },
     {
       command:
