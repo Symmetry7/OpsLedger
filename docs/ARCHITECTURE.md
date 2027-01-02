@@ -1,5 +1,14 @@
 # Architecture
 
+## Updated hosting target after the production hold
+
+One existing free Vercel project will serve React through the CDN and FastAPI through
+Python 3.12, with same-origin API calls in Singapore near Neon. Relational state,
+pgvector, Vector Search and Hybrid RRF stay in the existing Neon database. Render is
+an untouched temporary rollback service. This preparation is separate from preserved
+`7bae5a7`; final integration awaits Codex 2 Part 2 and verified Preview. See the
+[current deployment direction](DEPLOYMENT.md) and [actual results](VERIFICATION.md).
+
 ## Current upgrade candidate — 2027-01-02
 
 Implemented locally; production migration/deployment remain gated by explicit approval.
@@ -7,7 +16,7 @@ See [current verification](VERIFICATION.md) for actual results and release limit
 
 ```mermaid
 flowchart LR
-    UI[React Ledger and conversation workspace] --> API[FastAPI on existing free Render Singapore]
+    UI[React CDN and conversation workspace on Vercel] --> API[FastAPI Python on Vercel Singapore]
     API --> GUARD[Session ownership and injection checks]
     GUARD --> ROUTE[Normalized IDs and high-confidence intent]
     ROUTE --> DIRECT[Verified status and stateless social replies]

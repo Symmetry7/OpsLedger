@@ -1,3 +1,30 @@
+# Vercel preparation verification ? production held
+
+Independent branch `prep/vercel-runtime` starts at preserved `7bae5a7`. The
+compatibility commit `e92d3cb` is preserved. Codex 2 Part 2 has not been integrated.
+No source push, production migration, deployment, Render modification or paid
+resource activation was performed. Previous integrated results below are historical;
+they are not a claim that the Vercel candidate passed final release regression.
+
+| Preparation check | Actual result | Scope and limit |
+| --- | --- | --- |
+| Deployment guards, existing deployment/config tests and API routing | **30 passed, 1 skipped in 3.27s** | Local SQLite/ASGI; rejects unsafe Vercel database configuration; retains authorization/JSON API errors. PostgreSQL case run separately. |
+| Real isolated PostgreSQL/ONNX inventory | **1 passed in 27.95s** | 33 real vectors verified, repeat synchronization indexed zero rows; disposable isolated schema. |
+| Explicit artifact and React build | Passed; Vite **443ms** | Pinned 384-dimensional model prepared, same-origin React assets built; zero database operations. |
+| Linux dependency/model size | **379,470,269 bytes** | Dependencies 288,136,725 plus model 91,333,544; excludes application/adapter overhead, not an emitted Vercel function. |
+| Fresh Linux application/model probes | **7.54s / 6.95s**, peak **315,002,880 / 314,773,504 bytes RSS** | WSL Linux-native temporary filesystem, Python 3.12, offline model; warm embeddings ~4?6ms. Not hosted cold-start/concurrency measurements. |
+| Vercel config schema | Passed | Direct instance validation against official schema; emitted routing still requires Preview verification. |
+| Native Vercel build | **Blocked** | Windows CLI cache symlink creation failed with EPERM before Python packaging. No successful native build or hosted Preview claimed. |
+| Read-only existing database audit | **Missing table** in production and test-public | No `policy_embeddings` table; earlier 33-vector results were isolated schema tests. No production vectors or migration claimed. |
+
+[Machine-readable preparation evidence](evidence/vercel-preparation.json) and
+[deployment procedure/remaining gates](DEPLOYMENT.md) record the boundaries. Full
+backend, PostgreSQL financial workflows, browser regression and hosted Vercel Preview
+remain required after Part 2 integration. Hosted bundle size, read-only filesystem,
+API/CDN routing, real memory, cold starts and both retrieval modes remain unverified.
+
+---
+
 # Integrated release verification — 2027-01-02
 
 Integrated locally on `release/intelligence-pgvector` from this session's `16a9b06`

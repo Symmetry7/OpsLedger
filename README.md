@@ -27,7 +27,7 @@ The demo contains **40 synthetic orders across 12 accounts**, shipment records, 
 
 > **Demo boundary:** all customers, orders and policies are fictional. Refund and shipment services are internal simulations; no real money moves. The public demo uses free hosting and can take time to wake up.
 
-> **Upgrade release status:** `release/intelligence-pgvector` now integrates Part 1 conversation/authorization commit `8868892` and migration 0005. The public deployment still runs the earlier release. Publication, deployment and production migrations require the owner's separate authorization. See [actual results and limitations](docs/VERIFICATION.md).
+> **Production release held:** integrated commit `7bae5a7` and compatibility commit `e92d3cb` are preserved. Independent Vercel preparation is on `prep/vercel-runtime`; Codex 2 Part 2 and final integration remain pending. Both React and FastAPI now target the existing free Vercel project with Neon/pgvector retained. Render stays untouched for rollback. No push, production migration or production deployment is authorized. A successful Vercel Preview and fresh owner approval are required. See [deployment preparation](docs/DEPLOYMENT.md) and [actual verification](docs/VERIFICATION.md).
 
 | Capability | How it works |
 | --- | --- |

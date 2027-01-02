@@ -1,5 +1,17 @@
 # Standing OpsLedger engineering directive
 
+## Production hold and Vercel preparation — 2027-01-02
+
+The owner's latest direction supersedes the Render rollout. Preserve `7bae5a7` and
+`e92d3cb`; wait for Codex 2 Part 2 before final integration. Independent preparation
+uses `prep/vercel-runtime` in a separate worktree. Both React and FastAPI target the
+existing free Vercel project; retain Neon, pgvector, Vector Search and Hybrid RRF.
+Leave Render unchanged as temporary rollback. No push, production migration, production
+deployment, Render update or paid service is authorized. After Part 2 integration,
+rerun complete isolated financial/security/regression checks and verify the actual
+embedding inventory, synchronizing only missing/outdated sections. Verify Vercel Preview
+before requesting final production authorization again.
+
 ## Intelligence and retrieval upgrade (2027-01-02)
 
 The owner's current directive authorizes incremental implementation of phases 0–12:

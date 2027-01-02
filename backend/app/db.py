@@ -1,3 +1,4 @@
+import os
 from collections.abc import Generator
 
 from fastapi import Request
@@ -25,6 +26,10 @@ def make_engine(url: str) -> Engine:
         options["connect_args"] = {"check_same_thread": False}
         if url in {"sqlite://", "sqlite:///:memory:"}:
             options["poolclass"] = StaticPool
+    elif os.getenv("VERCEL"):
+        # Bound connections per warm function instance; Neon still owns durable state.
+        options.update(pool_size=2, max_overflow=2, pool_timeout=5, pool_recycle=240)
+        options["connect_args"] = {"connect_timeout": 10}
     engine = create_engine(url, **options)
     if engine.dialect.name == "sqlite":
 

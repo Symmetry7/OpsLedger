@@ -1,4 +1,100 @@
-﻿# Deployment preparation: Render, Neon and Vercel
+# Deployment preparation: Vercel and Neon
+
+## Current direction — production release held
+
+Both React and FastAPI now target the **existing Vercel Hobby project** `opsledger`
+(`prj_a6Kn3oWOhigaaRG3E2WldPDZ3xQg`), preserving `https://opsledger-ai.vercel.app`.
+No cloud setting, domain, environment value, plan or deployment has been changed.
+Render remains untouched as temporary rollback. **Do not execute the older Render
+rollout below or deploy compatibility commit e92d3cb to Render.** Both `7bae5a7`
+and `e92d3cb` remain preserved locally.
+
+Independent work is on `prep/vercel-runtime`, from `7bae5a7`, in
+`tmp/vercel-prep-worktree`. Codex 2 Part 2, final integration, complete isolated
+regression, Vercel Preview and fresh production authorization remain required.
+
+### Proposed configuration
+
+- `index.py` exports the existing ASGI app without Uvicorn, migrations, seeding or
+  indexing. Under Vercel it requires TLS Psycopg PostgreSQL. Preview additionally
+  requires an isolated `*_test` database, preventing use of production financial data.
+- Root `requirements.txt` uses the existing hash-locked runtime, including FastEmbed
+  and pgvector. Python stays 3.12; no new framework or provider is introduced.
+- `vercel.json` selects FastAPI, one `sin1` region near Neon Singapore and a 60-second
+  function limit. `outputDirectory: null` overrides the old frontend-only setting.
+  No paid large-function, memory upgrade, multi-region or failover feature is enabled.
+- `backend/scripts/vercel_build.py` explicitly prepares the pinned model, verifies
+  384 dimensions, runs the existing npm/Vite build and copies output to `public/`
+  for the CDN. It forces `VITE_API_BASE_URL` empty for same-origin API requests.
+  Only `/` rewrites to `/index.html`; API paths never rewrite into the React shell.
+- Upload/bundle rules exclude credentials, worktrees, caches, dependencies, tests and
+  media/documentation while retaining packaged policy JSON and prepared model files.
+  Public assets stay on the CDN. No credential belongs in any `VITE_*` variable.
+- Startup loads model files offline without bytecode writes. Neon is the only durable
+  store. With `VERCEL` set, each warm process allows two SQL connections plus two
+  overflow, five seconds of pool wait and ten seconds to connect. Use the existing
+  Neon pooled runtime URL. Financial/provider deadlines and transaction logic are
+  unchanged; verify Part 2's nested workflows against this bounded pool.
+
+Read-only CLI inspection found the existing project uses Vite, `npm run build`,
+`frontend/dist`, Node 26.x and Fluid compute in `iad1`. These settings remain unchanged;
+the proposal is local only. The Vercel connector returned project-not-found, so the
+authenticated CLI was used for read-only project/team inspection.
+
+### Actual limits and measurements
+
+Official limits checked on 2027-01-02: Python 3.12 is supported, standard Python
+bundles allow 500 MB uncompressed, and Hobby provides 2 GB memory with at most 300s.
+The candidate uses only 60s. Linux runtime packages: **288,136,725 bytes**; pinned
+model assets: **91,333,544 bytes**. Their **379,470,269-byte** subtotal leaves room for
+application/adapter overhead, but is **not an emitted Vercel bundle measurement**.
+
+Two fresh Linux/CPython 3.12 processes on WSL's native temporary filesystem imported
+the complete application plus model/query in **7.54s and 6.95s**, peaking at
+**315,002,880 and 314,773,504 bytes RSS** (~300 MiB). Warm embeddings took ~4–6ms.
+These are local Linux measurements, not hosted cold-start or concurrency guarantees.
+The Windows-mounted filesystem took 49.52s and is not a hosted latency claim.
+
+### Audit before indexing
+
+`python backend/scripts/check_policy_index.py` explicitly opens a read-only PostgreSQL
+transaction. It checks 33 authoritative section hashes, model/revision and dimensions
+without loading a model, migrating or indexing. Production and test-public audits found
+**no `policy_embeddings` table**. Earlier 33-vector tests used temporary isolated schemas.
+No production migration/indexing occurred, and production is not claimed to store vectors.
+
+After authorized isolated Preview setup, audit the correct schema first. Use the existing
+explicit synchronization CLI only for missing/outdated rows. A genuine isolated test
+verified 33 vectors and a repeat sync of **zero** rows. Production migration/index actions
+still require authorization and aggregate before/after checks; never run the seed CLI.
+
+### Remaining sequence
+
+1. Receive and review Codex 2 Part 2; integrate it with preserved `7bae5a7` and this
+   preparation. Review later migrations/readiness gates without recreating revisions.
+2. Rerun full backend, mandatory evaluations, PostgreSQL/pgvector, authorization,
+   memory, financial concurrency/idempotency/reconciliation, build/lint and browser suites.
+3. Use existing free isolated Neon infrastructure for an explicitly Preview-targeted
+   deployment. Apply migrations only there; audit and synchronize embeddings incrementally.
+4. Verify the Preview's runtime, actual bundle, region, memory/duration, model files,
+   API/static routing, cold/warm behavior, read-only filesystem, both real retrieval
+   modes, default Hybrid, citations and disposable financial journeys. Check logs and
+   actual runtime memory. Do not equate a green build with successful deployment.
+5. Request fresh production authorization with the exact commit, migration/index plan,
+   Preview results/URL and rollback procedure. Only then publish/migrate/deploy or promote.
+   Keep Render unchanged unless the owner gives a further explicit instruction.
+
+Native `vercel build` was attempted but blocked by Windows symlink permissions in
+the CLI cache (`EPERM`). The explicit model/React build and Linux probes passed.
+No successful native Vercel build or hosted Preview is claimed yet.
+
+References: [FastAPI/static routing](https://vercel.com/docs/frameworks/backend/fastapi),
+[Python runtime](https://vercel.com/docs/functions/runtimes/python),
+[function limits](https://vercel.com/docs/functions/limitations),
+[Hobby memory](https://vercel.com/docs/functions/configuring-functions/memory),
+[region configuration](https://vercel.com/docs/functions/configuring-functions/region).
+
+## Historical Render plan — superseded, do not execute
 
 Current status: the Render backend is live on a free Singapore instance at
 https://opsledger-api-1471.onrender.com, with the existing Neon database and exact CORS

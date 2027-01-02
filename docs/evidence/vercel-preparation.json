@@ -1,0 +1,64 @@
+{
+  "scope": "Independent local Vercel preparation; production release held",
+  "base_commit": "7bae5a7105c1451b2562aa6bbbf253513741f55a",
+  "preserved_compatibility_commit": "e92d3cbb20a2b27ff46aad2bcce48abc01cda02c",
+  "branch": "prep/vercel-runtime",
+  "part_2_integrated": false,
+  "tests": {
+    "deployment_and_routing": {
+      "passed": 30,
+      "skipped": 1,
+      "seconds": 3.27
+    },
+    "isolated_postgresql_real_onnx": {
+      "passed": 1,
+      "seconds": 27.95,
+      "stored_sections": 33,
+      "repeat_sync_indexed": 0
+    }
+  },
+  "build": {
+    "explicit_model_frontend": "passed",
+    "vite_ms": 443,
+    "dimensions": 384,
+    "model_bytes": 91333544,
+    "linux_dependency_bytes": 288136725,
+    "subtotal_bytes": 379470269,
+    "emitted_function_bundle_verified": false,
+    "native_vercel_build": "blocked_windows_cli_cache_symlink_EPERM"
+  },
+  "linux_native_probes": [
+    {
+      "cold_seconds": 7.543902465,
+      "peak_rss_bytes": 315002880
+    },
+    {
+      "cold_seconds": 6.951663843,
+      "peak_rss_bytes": 314773504
+    }
+  ],
+  "probe_boundary": "Local WSL Linux-native filesystem, complete app import/model/query, offline runtime; not Vercel hosted or read-only filesystem verification",
+  "database_inventory": {
+    "production": {
+      "status": "missing_table",
+      "expected_sections": 33,
+      "writes": 0
+    },
+    "test_public": {
+      "status": "missing_table",
+      "expected_sections": 33,
+      "writes": 0
+    }
+  },
+  "hosted_preview_verified": false,
+  "production_migrations": 0,
+  "production_deployments": 0,
+  "render_modifications": 0,
+  "source_pushes": 0,
+  "pending": [
+    "Codex 2 Part 2 review/integration",
+    "complete isolated regression including financial workflows",
+    "hosted Vercel Preview bundle/routing/runtime/retrieval verification",
+    "fresh final production authorization"
+  ]
+}
