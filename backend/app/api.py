@@ -16,6 +16,13 @@ Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0, le=100_000)]
 
 
+@router.get("/api/version", tags=["health"])
+def version() -> dict[str, str]:
+    from app.vercel_runtime import runtime_metadata
+
+    return runtime_metadata()
+
+
 @router.get("/health/live", tags=["health"])
 def liveness() -> dict[str, str]:
     return {"status": "alive"}

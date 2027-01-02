@@ -14,6 +14,16 @@ Backend OpenAPI at `/openapi.json` and interactive `/docs` are the executable sc
 The functional implementation is described in [PHASE6.md](PHASE6.md); the newer 4K
 design matching request was canceled and no changes from that archive were applied.
 
+## Same-origin deployment contract
+
+Vercel Services sends API/health requests to the existing ASGI application before
+frontend routes. Production and Preview use an empty API base; local development
+retains the Vite proxy. Responses from API/health prohibit browser/CDN caching.
+`GET /api/version` reports sanitized revision/environment metadata. The client rejects
+HTML/invalid JSON and mismatched known revisions without retrying financial writes.
+The separate human capability header and scoped authorization contract are unchanged.
+Part 4 owns visual finishing/video introduction; no guided-tour overlay is permitted.
+
 ## Session and trust boundary
 
 First-contact chat creates an unscoped ticket with `POST /api/sessions/support`.

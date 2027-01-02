@@ -18,6 +18,8 @@ const web = "http://127.0.0.1:" + webPort;
 const backend =
   process.env.OPSLEDGER_TEST_API ??
   `http://127.0.0.1:${process.env.OPSLEDGER_TEST_BACKEND_PORT ?? "8010"}`;
+// Tests and the app must share one disposable backend, including on alternate ports.
+process.env.OPSLEDGER_TEST_API = backend;
 export default defineConfig({
   testDir: "./tests",
   workers: 1,

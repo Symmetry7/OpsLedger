@@ -352,6 +352,7 @@ export async function api<T>(
         body:
           options.body === undefined ? undefined : JSON.stringify(options.body),
         signal: options.signal,
+        cache: "no-store",
       },
     );
   } catch (error) {
@@ -362,7 +363,31 @@ export async function api<T>(
       "Unable to reach the backend. A free service may be waking up. Please try again.",
     );
   }
+  if (!response.headers.get("content-type")?.includes("application/json")) {
+    throw new ApiError(
+      response.status >= 500 ? response.status : 502,
+      "The backend returned an unexpected response. Reload after checking the API deployment.",
+    );
+  }
   const data = await response.json().catch(() => null);
+  if (data === null) {
+    throw new ApiError(
+      response.status >= 500 ? response.status : 502,
+      "The backend returned an unexpected response. Please try again.",
+    );
+  }
+  const expectedRevision = import.meta.env.VITE_APP_REVISION;
+  const actualRevision = response.headers.get("x-opsledger-revision");
+  if (
+    expectedRevision &&
+    actualRevision &&
+    actualRevision !== expectedRevision
+  ) {
+    throw new ApiError(
+      409,
+      "The application was updated. Reload to reconnect; existing operations remain saved.",
+    );
+  }
   // Provider/limit errors carry a typed chat result and may follow committed tool work.
   if (
     !response.ok &&

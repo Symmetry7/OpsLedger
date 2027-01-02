@@ -34,7 +34,7 @@ def main():
         (
             "ACC-004",
             "Kya main ORD0004 ko return kar sakta hoon? Item unused hai.",
-            "approval_required",
+            "answered",
         ),
         ("ACC-004", "Why would I get less money back?", "answered"),
     ]

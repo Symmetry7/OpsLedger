@@ -13,7 +13,7 @@ const metadata = {
       reason: "return",
     },
   ],
-  retrieval_modes: ["bm25"],
+  retrieval_modes: ["vector", "hybrid"],
   model: "test",
   inference_source: "explicit_test_provider",
   posthog_status: "disabled",

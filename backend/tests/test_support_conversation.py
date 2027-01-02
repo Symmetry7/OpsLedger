@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.models import AuditEvent
@@ -126,3 +127,28 @@ def test_condition_correction_expires_a_pending_proposal(engine, session):
         assert corrected["approval_proposal"] is None
         path = f"/api/approvals/{proposal['approval_id']}"
         assert client.get(path, headers=headers).json()["status"] == "expired"
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Kya main ORD0004 ko return kar sakta hoon? Item unused hai.",
+        "Main ORD 0004 return kar sakti hoon? Item unused hai.",
+    ],
+)
+def test_hinglish_return_question_is_a_readonly_quote_without_inference(engine, session, question):
+    from sqlalchemy import func, select
+
+    from app.execution.models import RefundProposal
+    from app.models import Refund
+
+    with TestClient(application(engine, [])) as client:
+        identity, headers = credentials(client)
+        before = session.scalar(select(func.count()).select_from(Refund))
+        result = send(client, identity, headers, question).json()
+        assert result["status"] == "answered"
+        assert result["approval_proposal"] is None
+        assert result["model_usage"] == []
+        assert "237.49" in result["assistant_response"]
+        assert session.scalar(select(func.count()).select_from(RefundProposal)) == 0
+        assert session.scalar(select(func.count()).select_from(Refund)) == before

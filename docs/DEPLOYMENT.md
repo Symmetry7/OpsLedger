@@ -1,98 +1,123 @@
-# Deployment preparation: Vercel and Neon
+# Deployment: Vercel Services and existing Neon
 
-## Current direction — production release held
+## Part 3 release candidate - production remains held
 
-Both React and FastAPI now target the **existing Vercel Hobby project** `opsledger`
-(`prj_a6Kn3oWOhigaaRG3E2WldPDZ3xQg`), preserving `https://opsledger-ai.vercel.app`.
-No cloud setting, domain, environment value, plan or deployment has been changed.
-Render remains untouched as temporary rollback. **Do not execute the older Render
-rollout below or deploy compatibility commit e92d3cb to Render.** Both `7bae5a7`
-and `e92d3cb` remain preserved locally.
+The existing worktree `tmp/vercel-prep-worktree` now uses `release/final-vercel`.
+Merge `3aee633` combines `be9dda4` with Part 2 `bec2743` (Part 1 already has shared
+ancestry through `7bae5a7`). Preserved branches still point to `7bae5a7`, `e92d3cb`
+and `be9dda4`. No commits were blindly replayed. Part 4 is a required final gate;
+its exact branch/hash, orb preservation and combined hosted checks remain pending.
 
-Independent work is on `prep/vercel-runtime`, from `7bae5a7`, in
-`tmp/vercel-prep-worktree`. Codex 2 Part 2, final integration, complete isolated
-regression, Vercel Preview and fresh production authorization remain required.
+The existing Vercel Hobby project is `opsledger`, ID
+`prj_a6Kn3oWOhigaaRG3E2WldPDZ3xQg`, team `team_8nlg8StLcGe4ma2m32LOaMiF`.
+The production alias stays `https://opsledger-ai.vercel.app`. No production push,
+migration, environment change, cutover or paid service is authorized. Render stays
+untouched as temporary rollback. Do not follow historical Render rollout commands.
 
-### Proposed configuration
+### Services configuration
 
-- `index.py` exports the existing ASGI app without Uvicorn, migrations, seeding or
-  indexing. Under Vercel it requires TLS Psycopg PostgreSQL. Preview additionally
-  requires an isolated `*_test` database, preventing use of production financial data.
-- Root `requirements.txt` uses the existing hash-locked runtime, including FastEmbed
-  and pgvector. Python stays 3.12; no new framework or provider is introduced.
-- `vercel.json` selects FastAPI, one `sin1` region near Neon Singapore and a 60-second
-  function limit. `outputDirectory: null` overrides the old frontend-only setting.
-  No paid large-function, memory upgrade, multi-region or failover feature is enabled.
-- `backend/scripts/vercel_build.py` explicitly prepares the pinned model, verifies
-  384 dimensions, runs the existing npm/Vite build and copies output to `public/`
-  for the CDN. It forces `VITE_API_BASE_URL` empty for same-origin API requests.
-  Only `/` rewrites to `/index.html`; API paths never rewrite into the React shell.
-- Upload/bundle rules exclude credentials, worktrees, caches, dependencies, tests and
-  media/documentation while retaining packaged policy JSON and prepared model files.
-  Public assets stay on the CDN. No credential belongs in any `VITE_*` variable.
-- Startup loads model files offline without bytecode writes. Neon is the only durable
-  store. With `VERCEL` set, each warm process allows two SQL connections plus two
-  overflow, five seconds of pool wait and ten seconds to connect. Use the existing
-  Neon pooled runtime URL. Financial/provider deadlines and transaction logic are
-  unchanged; verify Part 2's nested workflows against this bounded pool.
+Official Services documentation checked 2027-01-02 describes beta availability on all
+plans and per-service build/runtime settings. The published JSON schema accepts the
+candidate. CLI 68.6.0 dry-run source inventory is 220 files / 6,069,831 bytes at its
+checkpoint; this is an upload inventory, not the emitted function size.
 
-Read-only CLI inspection found the existing project uses Vite, `npm run build`,
-`frontend/dist`, Node 26.x and Fluid compute in `iad1`. These settings remain unchanged;
-the proposal is local only. The Vercel connector returned project-not-found, so the
-authenticated CLI was used for read-only project/team inspection.
+- Root `vercel.json` defines frontend (`frontend/`, Vite) and backend (`backend/`,
+  FastAPI, `app.main:app`). The API and health exact/subpaths precede the UI catch-all.
+  Existing public `/docs`, `/redoc` and `/openapi.json` remain API routes. Original
+  paths/query strings reach the backend; JSON errors must never become the SPA.
+- Frontend installs from the repository workspace lock. Its build forces
+  `VITE_API_BASE_URL` empty. The local Vite proxy stays available. No secret is a
+  `VITE_*` value. When Git revision metadata is available, client/server mismatches
+  give a reload/reconciliation error. HTML/invalid JSON becomes a typed gateway
+  error, retaining bounded cold-start retries for safe reads only.
+- Backend uses Python 3.12, the existing hashed runtime lock, a model-only build step
+  reused from `be9dda4`, and packaged authoritative policies/migration metadata. One
+  Singapore region and a 120s function limit leave headroom over bounded app requests.
+  No paid memory/large-function setting, container runtime or extra project is used.
+- `app.vercel_runtime` configures prepared model paths, offline loading and no bytecode
+  writes before creating the ASGI app. Vercel requires TLS Psycopg PostgreSQL; Preview
+  requires a `*_test` database. These checks supplement reviewed scoped credentials;
+  a database-name suffix alone is not an authorization mechanism.
+- Warm processes use two pooled connections plus two overflow, 5s pool wait and 10s
+  connect timeout. Neon stores all sessions, approvals, execution leases, idempotency,
+  checkpoints and receipts. No process-local financial lock or persistent filesystem
+  is introduced. API and health responses explicitly prohibit browser/CDN caching.
+- `.vercelignore` excludes credentials, local worktrees/agent files, test outputs,
+  dependencies, PDFs, videos and docs. Backend function excludes tests/dev/cache
+  metadata, retaining the pinned model assets. Runtime never migrates/seeds/downloads.
 
-### Actual limits and measurements
+### Actual database inventory and targeted migration plan
 
-Official limits checked on 2027-01-02: Python 3.12 is supported, standard Python
-bundles allow 500 MB uncompressed, and Hobby provides 2 GB memory with at most 300s.
-The candidate uses only 60s. Linux runtime packages: **288,136,725 bytes**; pinned
-model assets: **91,333,544 bytes**. Their **379,470,269-byte** subtotal leaves room for
-application/adapter overhead, but is **not an emitted Vercel bundle measurement**.
+The authorized production connection currently has public revision **0003**, no vector
+extension and no policy embedding table. The old public backend advertises BM25. This
+is an observed deployment/checkout mismatch, not a reason to restore BM25 in the
+candidate. Test Neon has vector **0.8.7**; isolated schemas use revision **0005**.
 
-Two fresh Linux/CPython 3.12 processes on WSL's native temporary filesystem imported
-the complete application plus model/query in **7.54s and 6.95s**, peaking at
-**315,002,880 and 314,773,504 bytes RSS** (~300 MiB). Warm embeddings took ~4–6ms.
-These are local Linux measurements, not hosted cold-start or concurrency guarantees.
-The Windows-mounted filesystem took 49.52s and is not a hosted latency claim.
+An isolated Preview schema in the existing `*_test` database has 40 synthetic orders
+and 33 verified vectors. The existing pooled endpoint was checked read-only against
+that same schema: current schema, revision 0005 and count 33 agree. Direct credentials
+remain restricted to deliberate migration tooling. Production remains unchanged.
 
-### Audit before indexing
+Before a separately authorized production migration, re-audit the actual target. If it
+still reports 0003, only apply the already-existing additive chain 0004 then 0005.
+Do not recreate migrations/extensions or reset/reseed orders. Audit section hashes,
+metadata/model revision and normalized 384-dimensional vectors; synchronize only
+missing/outdated authoritative sections using the existing explicit index CLI. The
+isolated first sync indexed 33 missing rows; repeat sync indexed zero. Never interpret
+an isolated result as proof production already stores embeddings.
 
-`python backend/scripts/check_policy_index.py` explicitly opens a read-only PostgreSQL
-transaction. It checks 33 authoritative section hashes, model/revision and dimensions
-without loading a model, migrating or indexing. Production and test-public audits found
-**no `policy_embeddings` table**. Earlier 33-vector tests used temporary isolated schemas.
-No production migration/indexing occurred, and production is not claimed to store vectors.
+### Measured constraints and remaining checks
 
-After authorized isolated Preview setup, audit the correct schema first. Use the existing
-explicit synchronization CLI only for missing/outdated rows. A genuine isolated test
-verified 33 vectors and a repeat sync of **zero** rows. Production migration/index actions
-still require authorization and aggregate before/after checks; never run the seed CLI.
+Linux package/model subtotal remains 379,470,269 bytes before app/adapter overhead.
+Earlier Linux-native import/model probes took 6.95-7.54s and ~300 MiB peak RSS. These
+are local probes, not emitted bundle size or hosted concurrency/cold-start claims.
+Official standard Python bundle limit is 500 MB uncompressed and Hobby Fluid memory
+is 2 GB. Candidate duration 120s is within the 300s Hobby maximum.
 
-### Remaining sequence
+Native Windows `vercel build` still fails with EPERM creating symlinks in the CLI
+builder cache, including the static builder. The schema/dry run and explicit model/
+React build are distinct successes. A hosted Preview must prove actual Services
+support, Python dependency selection, model packaging, size, memory, read-only runtime,
+routes, logs, health, revisions, both retrieval modes and isolated financial journeys.
+Never change OS security settings or claim the cloud build passed from a local build.
 
-1. Receive and review Codex 2 Part 2; integrate it with preserved `7bae5a7` and this
-   preparation. Review later migrations/readiness gates without recreating revisions.
-2. Rerun full backend, mandatory evaluations, PostgreSQL/pgvector, authorization,
-   memory, financial concurrency/idempotency/reconciliation, build/lint and browser suites.
-3. Use existing free isolated Neon infrastructure for an explicitly Preview-targeted
-   deployment. Apply migrations only there; audit and synchronize embeddings incrementally.
-4. Verify the Preview's runtime, actual bundle, region, memory/duration, model files,
-   API/static routing, cold/warm behavior, read-only filesystem, both real retrieval
-   modes, default Hybrid, citations and disposable financial journeys. Check logs and
-   actual runtime memory. Do not equate a green build with successful deployment.
-5. Request fresh production authorization with the exact commit, migration/index plan,
-   Preview results/URL and rollback procedure. Only then publish/migrate/deploy or promote.
-   Keep Render unchanged unless the owner gives a further explicit instruction.
+### Preview and final release gates
 
-Native `vercel build` was attempted but blocked by Windows symlink permissions in
-the CLI cache (`EPERM`). The explicit model/React build and Linux probes passed.
-No successful native Vercel build or hosted Preview is claimed yet.
+Use the existing linked project and isolated schema only. Branch-specific encrypted
+Preview variables must never modify production: pooled `DATABASE_URL`, server-only
+Gemini configuration, `RETRIEVAL_ENABLED=true`, `RETRIEVAL_MODE=hybrid`, disabled
+PostHog and exact/same-origin CORS settings. The build empties stale Render API config.
+No source push or new external project/database is necessary for a CLI Preview.
 
-References: [FastAPI/static routing](https://vercel.com/docs/frameworks/backend/fastapi),
-[Python runtime](https://vercel.com/docs/functions/runtimes/python),
-[function limits](https://vercel.com/docs/functions/limitations),
-[Hobby memory](https://vercel.com/docs/functions/configuring-functions/memory),
-[region configuration](https://vercel.com/docs/functions/configuring-functions/region).
+After local checks, publish only a Preview with `vercel deploy --environment preview
+--skip-domain --yes`; retain its exact source revision. Inspect it with `vercel inspect
+<preview-url>` and runtime logs. Do not print secret variables or sensitive bodies.
+After Part 4 arrives, inspect/integrate its exact hash, compare locked orb source,
+rerun combined checks and publish/verify the combined Preview. The required video is
+`https://www.youtube-nocookie.com/embed/sd15Tee82K4`; no guided tour is allowed.
+
+Only then request fresh production authorization with commit, results, exact migration/
+index deltas and Preview URL. After approval, a Git push and production migration are
+separate explicit actions; promote the verified deployment using `vercel promote
+<verified-deployment-url>`. Production smoke tests are read-only.
+
+### Rollback without reversing data
+
+Save the current production deployment ID/alias and Render's untouched deployment.
+Use `vercel rollback <retained-compatible-deployment-url>` only after checking schema
+compatibility and authorization. React/API should roll back together. `e92d3cb` preserves
+old-runtime readiness compatibility through 0005, but no such Render deployment is
+claimed. The old Render app requires 0003: it cannot be assumed ready after 0004/0005.
+A compatible Vercel rollback artifact must be verified before production migrations.
+Never downgrade Neon, drop derived/business tables, reseed, or issue another payment.
+Reconcile existing operations with their original keys/receipts after any rollback.
+
+References: [Services](https://vercel.com/docs/services),
+[service configuration](https://vercel.com/docs/services/config-reference),
+[routing](https://vercel.com/docs/services/routing),
+[FastAPI](https://vercel.com/docs/frameworks/backend/fastapi),
+[Python](https://vercel.com/docs/functions/runtimes/python),
+[limits](https://vercel.com/docs/functions/limitations).
 
 ## Historical Render plan — superseded, do not execute
 
@@ -101,106 +126,9 @@ https://opsledger-api-1471.onrender.com, with the existing Neon database and exa
 origin `https://opsledger-ai.vercel.app`. See [actual hosted verification](RENDER_LIVE_VERIFICATION.md).
 The preparation record below predates deployment and retains its historical status statements.
 
-## Reviewed upgrade release procedure — 2027-01-02 (not executed)
-
-**Integrated candidate:** this session's `16a9b06` and the supplied Part 1 commit
-`8868892ed82d5dbd0e4852ba8bf494ef73ccacc1` are integrated in the isolated
-`release/intelligence-pgvector` worktree. The original workspace remains intact.
-The owner designated this session for integration/deployment, but has not authorized
-publication, deployment or production migration. Use the final integrated commit,
-matching API and browser together, after the recorded combined checks and approval.
-
-Target stays `srv-dcr084ec6qcc7380c0dg`, free/Singapore, existing Neon `neondb`,
-and `https://opsledger-ai.vercel.app`. Read-only inspection found the live backend
-at `3c1a91f` / deploy `dep-dcrbc7d9el5s73fphmpg`; memory limit 512 MiB. No paid
-resource or provider change is needed. Automatic Render deploys remain off.
-
-**Approval gate:** the owner explicitly requires production migration approval.
-Migration **0004** enables `vector`, creates derived `policy_embeddings` (33 rows,
-384-dimensional vectors) and adds `agent_states.last_intent`. It does not reset
-orders, accounts, shipments, refunds, conversations, approvals or execution state.
-The actual test database migration/index/search checks passed before this request.
-Migration **0005**, authored by the other session with parent 0004, adds only nullable
-`agent_states.pending` JSON for durable clarification. Apply the exact reviewed migration;
-do not recreate it. The integrated readiness check expects 0005. Both migrations are
-additive; new support tickets may create their explicit unscoped synthetic account.
-
-1. Publish/deploy the small compatibility commit `e92d3cb`
-   from `release/compat-0004`, keeping the existing BM25 configuration temporarily.
-   Its only behavior change accepts schema 0003, 0004 or 0005 in readiness/startup checks.
-   **46 tests passed** including all three revision gates. Verify `/health` and preserve
-   this compatible build as the rollback target before changing the database.
-2. After explicit approval, use the existing ignored `.env.neon` direct TLS migration
-   URL; run `alembic -c backend/alembic.ini upgrade 0005`, then the explicit indexing
-   command below. Capture aggregate before/after counts and do not run the seed CLI.
-3. Publish the audited upgrade source. Update only the existing service's build command
-   and non-secret retrieval settings to the reviewed Blueprint; preserve credentials,
-   exact CORS, free plan, Singapore and existing URLs. Remove the obsolete semantic flag.
-4. Build pinned model artifacts before startup, deploy the reviewed commit, and monitor
-   the specific deploy to `live`. A successful trigger/build is not release success.
-5. Verify deployed commit, logs, `/health`, database revision, CORS, both genuine search
-   modes, Hybrid default and their stable citations. Inspect actual memory/CPU through
-   Render during warm-up/search and readiness. Stop/rollback on crashes or resource
-   exhaustion. Verify the actual Vercel release and read-only public flows without login.
-
-Index synchronization is an explicit release action; startup never migrates, seeds or
-indexes. From an approved local release environment (never put credentials in arguments):
-
-```powershell
-uv run --no-project --env-file .env.neon .venv/Scripts/python.exe -m alembic -c backend/alembic.ini upgrade 0005
-uv run --no-project --env-file .env.neon .venv/Scripts/python.exe -m app.policies.index --approved-production
-uv run --no-project --env-file .env.neon .venv/Scripts/python.exe backend/scripts/render_start.py --check-database
-```
-
-Only use `--approved-production` after the explicit approval. Catch/sanitize driver
-failures before publishing logs; exception text can contain connection details.
-Indexing reads the locally prepared, integrity-checked pinned model. The production
-release environment must retain access to those local assets; requests never download.
-
-### Configuration migration
-
-| Previous configuration | Upgrade value |
-| --- | --- |
-| `RETRIEVAL_MODE=bm25` | `RETRIEVAL_MODE=hybrid` (or `vector`) |
-| `ENABLE_SEMANTIC_RETRIEVAL=false` | Remove; use `RETRIEVAL_ENABLED=true` |
-| Embedding deps excluded | Hash-locked runtime includes pinned embedding dependencies and pgvector 0.5.1 |
-| No build artifacts | Append `python -m app.policies.embedding --prepare-model` to build |
-| Implicit package-root asset paths | `EMBEDDING_MODEL_DIR=.cache/minilm-model`, `EMBEDDING_INDEX_DIR=.cache/policy-index` |
-| Semantic threshold 0.6 | Candidate threshold `SEMANTIC_MIN_SIMILARITY=0.4` |
-
-The new application rejects obsolete `bm25` as a mode. `RETRIEVAL_ENABLED=false`
-supports offline SQLite business development with honestly unavailable search; it
-does not start a hidden keyword fallback. Install/prepare semantic assets explicitly
-when using PostgreSQL. The Render build prepares pinned files in its working directory
-so source imports and installed-package imports resolve the same configured paths.
-
-### Rollback without erasing financial state
-
-If upgrade memory/startup/readiness/search checks fail, stop the rollout and deploy
-the retained **compatible** `e92d3cb` build. Restore `RETRIEVAL_MODE=bm25` and the
-previous disabled semantic setting for that historical build, preserving server secrets,
-CORS and capabilities. The compatibility build accepts revision 0005 and ignores the
-new derived table/columns. It restores the older application behavior, including its
-older conversation interface; it does not implement the new first-contact support API.
-Do not resume chat on an unresolved approved operation during rollback: inspect/reconcile
-that operation through its existing persisted receipt/checkpoint path first. New
-unscoped support tickets may require a fresh ticket in the restored frontend.
-Do not downgrade/drop production tables or rerun seed.
-Refresh active operation receipts/checkpoints before resuming work; never issue a new
-refund to compensate for a deployment problem. Recheck the actual deployment and saved
-configuration because a Render rollback is not a database/configuration restore.
-
-Local full-app embedding measurements were ~259 MiB resident / 291 MiB peak on Windows.
-They justify testing on the existing 512 MiB service, not claiming Linux fit before
-measurement. One worker/thread and a serialized encoder bound allocation. Existing
-frontend cold-start retries and UptimeRobot monitoring are preserved.
-
-Official references: [Render deploy lifecycle](https://render.com/docs/deploys),
-[health checks](https://render.com/docs/health-checks),
-[rollback semantics](https://render.com/docs/rollbacks),
-[pgvector SQLAlchemy integration](https://github.com/pgvector/pgvector-python),
-[pgvector cosine search](https://github.com/pgvector/pgvector),
-[Neon extensions](https://neon.com/docs/extensions/extension-explorer).
+The unexecuted upgrade-to-Render procedure is superseded. Its proposed BM25
+configuration and rollout commands must not be reused. Historical measurements remain
+in verification history and Git; Render is retained without configuration changes.
 
 ## Historical preparation record (pre-initial deployment)
 

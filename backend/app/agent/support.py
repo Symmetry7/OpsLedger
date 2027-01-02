@@ -49,7 +49,7 @@ def support_intent(message):
     if re.search(r"\b(complaint|complain|speak to support)\b|शिकायत", text):
         return "complaint"
     if (refund or returns) and re.search(
-        r"\b(can i|am i|eligible|can you check|ka refund)\b|क्या|सक[त]", text
+        r"\b(can i|am i|eligible|can you check|ka refund|kya main|kar sakt[ai])\b|क्या|सक[त]", text
     ):
         return "product_return" if returns else "refund_eligibility"
     if re.search(r"\b(where is|where.s)\b", text) or re.search(r"\b(kahan|kahaan)\b", text):

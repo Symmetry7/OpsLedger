@@ -1,15 +1,90 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "fastapi",
-  "buildCommand": "python backend/scripts/vercel_build.py",
-  "outputDirectory": null,
-  "regions": ["sin1"],
-  "functions": {
-    "index.py": {
-      "maxDuration": 60,
-      "includeFiles": "backend/{app/**,.cache/minilm-model/**}",
-      "excludeFiles": "{docs/**,frontend/**,public/**,tmp/**,**/tests/**,**/__pycache__/**,**/*.pyc,.env*,.git/**,.venv/**,node_modules/**}"
+  "regions": [
+    "sin1"
+  ],
+  "services": {
+    "frontend": {
+      "root": "frontend/",
+      "framework": "vite",
+      "installCommand": "cd .. && npm ci --no-audit --no-fund",
+      "buildCommand": "VITE_API_BASE_URL= VITE_APP_REVISION=${VERCEL_GIT_COMMIT_SHA:-} npm run build",
+      "outputDirectory": "dist",
+      "rewrites": [
+        {
+          "source": "/(.*)",
+          "destination": "/index.html"
+        }
+      ]
+    },
+    "backend": {
+      "root": "backend/",
+      "framework": "fastapi",
+      "entrypoint": "app.main:app",
+      "buildCommand": "python scripts/vercel_build.py --model-only",
+      "functions": {
+        "**/*.py": {
+          "maxDuration": 120,
+          "includeFiles": "{app/**,.cache/minilm-model/**,alembic/**,alembic.ini}",
+          "excludeFiles": "{tests/**,**/__pycache__/**,**/*.pyc,*.db*,.env*,.cache/minilm-model/.cache/**}"
+        }
+      }
     }
   },
-  "rewrites": [{ "source": "/", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/api",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/health",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/health/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/docs",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/docs/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/openapi.json",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/redoc",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
+  ]
 }

@@ -6,6 +6,7 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
+
 from app.db import make_engine
 
 ENTRYPOINT = Path(__file__).resolve().parents[2] / "index.py"
@@ -98,3 +99,10 @@ def test_readonly_inventory_and_incremental_sync_on_isolated_postgres(engine, se
     }
     assert synchronize(engine, chunks, encoder)["indexed"] == 0
     assert inspect_index(engine) == before
+
+
+@pytest.mark.parametrize("path", ["/health", "/health/live", "/api/orders", "/api/not-found"])
+def test_private_and_health_responses_are_never_cached(client, path):
+    response = client.get(path)
+    assert response.headers.get("cache-control") == "no-store"
+    assert response.headers.get("vercel-cdn-cache-control") == "no-store"

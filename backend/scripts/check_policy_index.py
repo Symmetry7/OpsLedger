@@ -2,14 +2,15 @@
 
 import json
 
+from sqlalchemy import func, select, text
+from sqlalchemy.orm import Session
+
 from app.config import Settings
 from app.db import make_engine
 from app.policies.embedding import MODEL_ID, MODEL_REVISION
 from app.policies.models import PolicyEmbedding
 from app.policies.postgres import content_hash
 from app.policies.service import PolicyKnowledgeBase
-from sqlalchemy import func, select, text
-from sqlalchemy.orm import Session
 
 
 def inspect_index(engine):

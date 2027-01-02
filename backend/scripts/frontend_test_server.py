@@ -128,6 +128,23 @@ class DisposableBackend:
         self.start_app(engine)
 
     def start_app(self, engine):
+        def retrieval_factory(_engine, chunks):
+            return OfflineRetrieval(chunks)
+
+        if os.getenv("OPSLEDGER_TEST_REAL_RETRIEVAL") == "1":
+            if engine.dialect.name != "postgresql":
+                raise ValueError("Real browser retrieval requires isolated PostgreSQL")
+            from app.policies.embedding import local_model
+            from app.policies.postgres import PostgresRetrieval, synchronize
+            from app.policies.service import PolicyKnowledgeBase
+
+            settings = Settings(_env_file=None)
+            encoder = local_model(settings.embedding_model_dir)
+            synchronize(engine, PolicyKnowledgeBase().chunks, encoder)
+
+            def retrieval_factory(database, chunks):
+                return PostgresRetrieval(database, chunks, None, encoder=encoder)
+
         self.app = create_app(
             Settings(
                 _env_file=None,
@@ -139,7 +156,7 @@ class DisposableBackend:
             engine,
             execution_clock=lambda: datetime(2026, 12, 31, 10, tzinfo=UTC),
             agent_model_factory=lambda: BrowserTestModel([]),
-            policy_retrieval_factory=lambda _engine, chunks: OfflineRetrieval(chunks),
+            policy_retrieval_factory=retrieval_factory,
         )
 
     def financial_snapshot(self, order_id):

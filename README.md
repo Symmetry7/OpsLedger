@@ -27,7 +27,7 @@ The demo contains **40 synthetic orders across 12 accounts**, shipment records, 
 
 > **Demo boundary:** all customers, orders and policies are fictional. Refund and shipment services are internal simulations; no real money moves. The public demo uses free hosting and can take time to wake up.
 
-> **Production release held:** integrated commit `7bae5a7` and compatibility commit `e92d3cb` are preserved. Independent Vercel preparation is on `prep/vercel-runtime`; Codex 2 Part 2 and final integration remain pending. Both React and FastAPI now target the existing free Vercel project with Neon/pgvector retained. Render stays untouched for rollback. No push, production migration or production deployment is authorized. A successful Vercel Preview and fresh owner approval are required. See [deployment preparation](docs/DEPLOYMENT.md) and [actual verification](docs/VERIFICATION.md).
+> **Production release held:** `release/final-vercel` integrates Part 1, Part 2 and the existing Vercel preparation. Part 4 frontend finishing and combined hosted verification are required before release. Both React and FastAPI target one free Vercel project with existing Neon/pgvector. Render remains untouched for rollback. Push, production migration and promotion each require owner authorization. See [deployment](docs/DEPLOYMENT.md) and [actual evidence](docs/VERIFICATION.md).
 
 | Capability | How it works |
 | --- | --- |
@@ -115,7 +115,7 @@ See [architecture and schema](docs/ARCHITECTURE.md), [policy resolution](docs/PO
 | Agent | Google ADK with native Gemini function calling |
 | Knowledge | Versioned JSON policies; pinned MiniLM ONNX; Neon pgvector cosine and PostgreSQL FTS Hybrid RRF |
 | Execution | Transactional state, approval capabilities, idempotency, checkpoints and recovery |
-| Hosting | Vercel, free Render web service in Singapore, existing Neon database |
+| Hosting | Vercel Services target, existing Neon PostgreSQL; untouched Render rollback |
 | Verification | Pytest, deterministic outcome/trajectory evaluations, Playwright, Ruff, TypeScript |
 
 ## Run locally
@@ -155,7 +155,7 @@ Edit the private `.env` file. Set `GOOGLE_API_KEY` for substantive model-assiste
 | `RETRIEVAL_MODE` | `hybrid` (default) or `vector`; both require prepared assets and PostgreSQL. |
 | `RETRIEVAL_ENABLED` | `false` for offline SQLite development, `true` for verified PostgreSQL retrieval. No silent fallback. |
 | `POSTHOG_ENABLED` | `false` by default; telemetry is optional. |
-| `VITE_API_BASE_URL` | Public API origin for a separately hosted frontend; local development uses Vite's proxy. |
+| `VITE_API_BASE_URL` | Empty for same-origin Vercel builds; local development retains Vite's proxy. |
 
 Examples contain placeholders only. Never commit `.env`, connection credentials, API keys or session capabilities.
 
@@ -278,7 +278,7 @@ Create `tmp` before saving reports. Browser tests use disposable infrastructure;
 | Backend | [opsledger-api-1471.onrender.com](https://opsledger-api-1471.onrender.com) |
 | API reference | [Swagger UI](https://opsledger-api-1471.onrender.com/docs) · [OpenAPI](https://opsledger-api-1471.onrender.com/openapi.json) |
 | Health | [Readiness](https://opsledger-api-1471.onrender.com/health) · [Liveness](https://opsledger-api-1471.onrender.com/health/live) |
-| Backend hosting | Existing free Render Python web service, Singapore; [`render.yaml`](render.yaml). |
+| Backend hosting | FastAPI on the existing Vercel project; hosted Preview verification pending. Render is temporary rollback only. |
 | Database | Existing Neon PostgreSQL with TLS; server-side credentials. |
 | Production CORS | `["https://opsledger-ai.vercel.app"]` |
 
