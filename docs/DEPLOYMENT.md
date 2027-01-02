@@ -151,3 +151,10 @@ application tests and benchmarks are not repeated because runtime versions and
 application source are unchanged. Hosted packaging/runtime success remains pending.
 The observed 225 MB custom-install limit takes precedence over an assumed 500 MB
 generic documentation allowance for this deployment.
+
+The native build reached Ready, but authenticated `/api/version` invocation failed.
+Actual runtime logs identify the cause: runtime dependency optimization invoked uv
+with downloads disabled, while `.python-version` demanded 3.12.12 and the managed
+runtime had a different 3.12 patch. The service now requests supported Python **3.12**
+major/minor, as Vercel's own build warning recommends. Package versions, model and
+application behavior remain unchanged. Build Ready is explicitly not a runtime pass.
