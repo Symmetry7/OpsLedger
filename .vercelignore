@@ -21,3 +21,9 @@ backend/tests
 *.pdf
 *.mp4
 OpsLedger-Design-Kit
+
+# Generated outputs from the earlier single-function preparation are not Services source.
+/public/
+.ruff_cache
+.pytest_cache
+.neon

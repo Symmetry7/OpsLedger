@@ -61,6 +61,25 @@ QUERIES += [
 ]
 
 
+# Explicit date/purchase boundaries for the scoped 15 December addendum.
+# These supplement the original authored 40; historical reports are preserved.
+for as_of, purchased_on, expected in [
+    ("2026-12-14", "2026-11-29", "POL-REFUND@1.0#RET-02"),
+    ("2026-12-29", "2026-12-15", "POL-REFUND@1.0#RET-03"),
+    ("2026-12-30", "2026-12-15", "POL-ADDENDUM@1.0#ADD-01"),
+    ("2027-01-14", "2026-12-15", "POL-ADDENDUM@1.0#ADD-01"),
+    ("2027-01-15", "2026-12-15", "POL-REFUND@1.0#RET-02"),
+    ("2026-12-29", "2026-12-14", "POL-REFUND@1.0#RET-02"),
+]:
+    QUERIES.append(
+        (
+            "Late return restocking fee",
+            expected,
+            {"as_of": as_of, "purchased_on": purchased_on, "tier": "premium"},
+        )
+    )
+
+
 def process_memory():
     import os
 
@@ -117,6 +136,7 @@ def evaluate(repeats=5, *, engine=None):
     results = []
     for mode in ("vector", "hybrid"):
         cases, durations, reciprocals, embedding_durations = [], [], [], []
+        first_query_durations = []
         for query, expected, overrides in QUERIES:
             context = PolicyContext(
                 **(
@@ -134,7 +154,9 @@ def evaluate(repeats=5, *, engine=None):
                 )
             )
             request = SearchRequest(query=query, top_k=3, context=context, mode=mode)
-            kb.search(request)  # Warm this exact query's inference/kernel path; no query cache.
+            first_started = time.perf_counter_ns()
+            kb.search(request)  # First call for this query/context; no query cache.
+            first_query_durations.append((time.perf_counter_ns() - first_started) / 1_000_000)
             for _ in range(repeats):
                 start = time.perf_counter_ns()
                 response = kb.search(request)
@@ -149,12 +171,26 @@ def evaluate(repeats=5, *, engine=None):
                 reciprocals.append(1 / (refs.index(expected) + 1) if expected in refs else 0)
             cases.append(
                 {
+                    "case_id": "retrieval-"
+                    + __import__("hashlib")
+                    .sha256(json.dumps([query, overrides], sort_keys=True).encode())
+                    .hexdigest()[:12],
                     "query": query,
+                    "context_overrides": overrides,
                     "expected": expected,
                     "passed": passed,
                     "status": response.status,
                     "citations": refs,
                     "supporting_citations": [r.citation for r in response.supporting_sections],
+                    "ranked_evidence": [
+                        {
+                            "citation": r.citation,
+                            "score": r.relevance_score,
+                            "semantic_score": r.semantic_score,
+                            "fts_score": r.keyword_score,
+                        }
+                        for r in response.results
+                    ],
                 }
             )
         ordered = sorted(durations)
@@ -173,6 +209,15 @@ def evaluate(repeats=5, *, engine=None):
                     for c in cases
                 )
                 / len(cases),
+                "critical_failures": sum(
+                    (not c["expected"] and c["status"] != "insufficient_evidence")
+                    or any(
+                        ref not in {chunk.citation for chunk in kb.chunks} for ref in c["citations"]
+                    )
+                    for c in cases
+                ),
+                "critical_failure_definition": "unsupported topic answered or dangling citation",
+                "first_query_ms_p50": median(first_query_durations),
                 "query_embedding_ms_p50": median(embedding_durations),
                 "latency_ms": {
                     "mean": mean(durations),
@@ -183,7 +228,10 @@ def evaluate(repeats=5, *, engine=None):
             }
         )
     return {
-        "dataset": "40 fixed queries: identical across modes, including typos, Hindi and Hinglish",
+        "dataset": (
+            f"{len(QUERIES)} authored cases: identical across modes; "
+            "typos, Hindi/Hinglish and date boundaries"
+        ),
         "repeats": repeats,
         "model_revision": MODEL_REVISION,
         "kb_sha256": __import__("hashlib")
