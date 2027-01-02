@@ -1,5 +1,51 @@
 # Final integration evidence ? 2027-01-02
 
+## Actual isolated Vercel Preview ? 2027-01-02
+
+Preview: https://opsledger-73x0iewi1-symmetry7s-projects.vercel.app
+Exact application revision: `568c59eb8faac149adb6594a80cdbb02769b67de`.
+It is Vercel-auth protected; tests use the existing automation bypass only for this
+exact Preview origin. Protection was not disabled; the production alias is unchanged.
+
+| Hosted check | Actual result |
+| --- | --- |
+| React + FastAPI Services | Ready; Python 3.12, Singapore runtime logs, no paid settings. Native dependency optimization solved packaging. |
+| API routes / health / revision | JSON, exact Preview revision, database OK, private responses no-store, unknown API route JSON 404. |
+| Retrieval | Both real pgvector modes returned cited evidence, Hybrid default, 33 embeddings unchanged. |
+| Conversation | Frontend automatic order selection, ORD0004 normalization, status then return quote and fee follow-up. Zero model calls in this path. |
+| Financial browser | One approval POST, one execution POST, INR 237.49 receipt, same receipt after reload and expanded Ledger. |
+| Duplicate execution | Two parallel same-key replay POSTs returned the original refund; independent Neon read: one committed payment, one refund, one attempt. |
+| Security | Missing authorization rejected, cross-account order unavailable, injection refused, separate human header required for Chaos changes. |
+| Responsive | Real captures at 1920x1080, 1440x900, 1366x768 and 390x844, no horizontal overflow. Bounding rectangles give 28px desktop / 20px mobile. |
+| Introduction | Exact privacy iframe and fallback, CSP, first visit/returning visitor, close unmount passed. Mobile player actually reached currentTime 0.02, paused false, readyState 4. The initial large-button locator timed out; clicking the player and its playback API verified real playback. |
+| Genuine provider | A context-incomplete policy request made 3 actual Gemini calls and safely asked for an order, 6,039 tokens, configured-price estimate $0.00165475; not a successful contextual RAG answer. Hosted follow-up with verified order remains pending. |
+| Chaos | First hosted timeout attempt stopped before payment because the test's page route omitted Preview authentication on route.fetch. Approved synthetic proposal remains untouched until expiry. No success claimed. |
+
+The original API harness also omitted the frontend's explicit authorized support-order
+selection endpoint. Raw unscoped chat could not access the order, as intended. After
+following the actual frontend protocol, the conversation checks passed. This was a
+harness correction, not a change to authorization. Initial transcripts are retained.
+
+Three actual deployment failures and narrow repairs are recorded in DEPLOYMENT.md:
+legacy root requirements parsing, 382.55 MB custom-install bundle versus observed
+225 MB gate, and exact Python patch incompatible with managed runtime installation.
+No application dependency version changed: all 74 Linux runtime pins are equivalent.
+The prior Ready build that failed invocation is not counted as hosted success.
+
+A server-only resource sample is being added to readiness logs to measure actual
+hosted process peak RSS; it contains only an event, PID and integer byte count.
+Targeted deployment tests: **13 passed / 1 remote skip**, 4.16s. The earlier full 734-test
+run remains its recorded source checkpoint; unchanged financial tests are not rerun
+for this diagnostic. Actual hosted peak/concurrency and cross-deployment receipt
+recovery remain pending, as does the fresh Chaos test after approval expiry.
+
+![Actual hosted desktop](screenshots/final-integration/hosted-home-1920x1080.png)
+
+| Hosted mobile introduction playing | Hosted mobile receipt |
+| --- | --- |
+| ![Actual video frame](screenshots/final-integration/hosted-welcome-mobile.png) | ![Actual persisted Ledger](screenshots/final-integration/hosted-ledger-mobile.png) |
+
+
 ## Scope and release boundary
 
 Candidate branch `release/final-vercel` in the existing `tmp/vercel-prep-worktree`
@@ -54,7 +100,7 @@ original mandatory dataset SHA256 is
 `84a88632ee9921536f1637f137577b7808669e37f7c408261b488d69e7e9de8c`.
 All **15/15** deterministic evaluations passed with **60 scripted provider calls**.
 The [additional regression inventory](evidence/final-integration/final-additional-regression-inventory.json)
-contains **42 distinct new backend function IDs** against original main. Parameter
+contains **43 distinct new backend function IDs** against original main. Parameter
 expansions and the original 15 are excluded from that count.
 
 ## Failures, precise repairs and reruns

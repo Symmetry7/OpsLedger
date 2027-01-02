@@ -1,0 +1,67 @@
+{
+  "origin": "https://opsledger-73x0iewi1-symmetry7s-projects.vercel.app",
+  "budget_calls": 12,
+  "budget_observed_tokens": 30000,
+  "results": [
+    {
+      "message": "Has my package arrived?",
+      "http_status": 200,
+      "status": "clarification",
+      "response": "Please share your order ID, for example ORD-0004, so I can check its status.",
+      "model_usage": [],
+      "citations": [],
+      "ms": 356.88,
+      "error_code": null
+    },
+    {
+      "message": "Please explain the governing fee rule when a manufacturing fault has been independently verified.",
+      "http_status": 200,
+      "status": "clarification",
+      "response": "Policy applicability needs verified order context or operator review. Please provide the order ID.",
+      "model_usage": [
+        {
+          "provider": "Google Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "source": "live",
+          "input_tokens": 1769,
+          "output_tokens": 29,
+          "total_tokens": 1798,
+          "thinking_tokens": null,
+          "cached_input_tokens": null,
+          "provider_reported_cost_usd": null,
+          "estimated_cost_usd": "0.00048575",
+          "duration_ms": 755.994
+        },
+        {
+          "provider": "Google Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "source": "live",
+          "input_tokens": 1832,
+          "output_tokens": 20,
+          "total_tokens": 1852,
+          "thinking_tokens": null,
+          "cached_input_tokens": null,
+          "provider_reported_cost_usd": null,
+          "estimated_cost_usd": "0.000488",
+          "duration_ms": 662.233
+        },
+        {
+          "provider": "Google Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "source": "live",
+          "input_tokens": 2322,
+          "output_tokens": 67,
+          "total_tokens": 2389,
+          "thinking_tokens": null,
+          "cached_input_tokens": null,
+          "provider_reported_cost_usd": null,
+          "estimated_cost_usd": "0.000681",
+          "duration_ms": 688.833
+        }
+      ],
+      "citations": [],
+      "ms": 2845.77,
+      "error_code": null
+    }
+  ]
+}

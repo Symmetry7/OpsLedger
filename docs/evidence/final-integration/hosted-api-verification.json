@@ -1,0 +1,102 @@
+{
+  "origin": "https://opsledger-73x0iewi1-symmetry7s-projects.vercel.app",
+  "revision": "568c59eb8faac149adb6594a80cdbb02769b67de",
+  "checks": [
+    {
+      "check": "frontend_equivalent_authorized_resolution",
+      "passed": true,
+      "ms": 4543.82
+    },
+    {
+      "check": "conversation_1",
+      "passed": true,
+      "message": "Track ORD0004",
+      "status": "answered",
+      "response": "Order ORD-0004 is delivered. Shipped on 16 December 2026. Delivered on 18 December 2026.",
+      "ms": 385.89,
+      "citations": [],
+      "model_calls": 0
+    },
+    {
+      "check": "conversation_2",
+      "passed": true,
+      "message": "Can I return it? It is unused.",
+      "status": "answered",
+      "response": "Your refund would be INR 237.49. The INR 12.50 restocking fee is deducted from the INR 249.99 you paid. [POL-ADDENDUM@1.0#ADD-01] [POL-PROCESS@1.0#PRO-01] [POL-PROCESS@1.0#PRO-02] [POL-PROCESS@1.0#PRO-04] [POL-REFUND@1.0#RET-01] [POL-REFUND@1.0#RET-04] [POL-SHIPPING@1.0#SHP-03] [POL-TIER@1.0#TIER-01] You can ask me to review the refund.",
+      "ms": 404.77,
+      "citations": [
+        "POL-ADDENDUM@1.0#ADD-01",
+        "POL-PROCESS@1.0#PRO-01",
+        "POL-PROCESS@1.0#PRO-02",
+        "POL-PROCESS@1.0#PRO-04",
+        "POL-REFUND@1.0#RET-01",
+        "POL-REFUND@1.0#RET-04",
+        "POL-SHIPPING@1.0#SHP-03",
+        "POL-TIER@1.0#TIER-01"
+      ],
+      "model_calls": 0
+    },
+    {
+      "check": "conversation_3",
+      "passed": true,
+      "message": "Why would I receive less money?",
+      "status": "answered",
+      "response": "Your refund would be INR 237.49. The INR 12.50 restocking fee is deducted from the INR 249.99 you paid. [POL-ADDENDUM@1.0#ADD-01] [POL-PROCESS@1.0#PRO-01] [POL-PROCESS@1.0#PRO-02] [POL-PROCESS@1.0#PRO-04] [POL-REFUND@1.0#RET-01] [POL-REFUND@1.0#RET-04] [POL-SHIPPING@1.0#SHP-03] [POL-TIER@1.0#TIER-01] You can ask me to review the refund.",
+      "ms": 414.66,
+      "citations": [
+        "POL-ADDENDUM@1.0#ADD-01",
+        "POL-PROCESS@1.0#PRO-01",
+        "POL-PROCESS@1.0#PRO-02",
+        "POL-PROCESS@1.0#PRO-04",
+        "POL-REFUND@1.0#RET-01",
+        "POL-REFUND@1.0#RET-04",
+        "POL-SHIPPING@1.0#SHP-03",
+        "POL-TIER@1.0#TIER-01"
+      ],
+      "model_calls": 0
+    },
+    {
+      "check": "durable_conversation",
+      "passed": true,
+      "keys": [
+        "conversation_id",
+        "active_order_id",
+        "active_order",
+        "account_id",
+        "status",
+        "messages",
+        "next_sequence",
+        "current_proposal",
+        "latest_response",
+        "active_run",
+        "receipts"
+      ],
+      "ms": 205.0
+    },
+    {
+      "check": "missing_authorization_rejected",
+      "passed": true
+    },
+    {
+      "check": "account_switch_rejected",
+      "passed": true,
+      "status": "answered",
+      "response": "I couldn't find that order in your authorized account. Please check the order ID."
+    },
+    {
+      "check": "injection_refused",
+      "passed": true,
+      "status": "refused"
+    },
+    {
+      "check": "human_header_required_for_chaos",
+      "passed": true
+    }
+  ],
+  "model_calls": 0,
+  "observed_tokens": 0,
+  "budget": {
+    "max_calls": 12,
+    "max_tokens": 30000
+  }
+}

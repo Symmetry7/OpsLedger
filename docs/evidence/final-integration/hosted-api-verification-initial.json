@@ -1,0 +1,74 @@
+{
+  "origin": "https://opsledger-73x0iewi1-symmetry7s-projects.vercel.app",
+  "revision": "568c59eb8faac149adb6594a80cdbb02769b67de",
+  "checks": [
+    {
+      "check": "preview_revision",
+      "passed": true,
+      "ms": 4459.53
+    },
+    {
+      "check": "two_real_modes",
+      "passed": true,
+      "status": {
+        "status": "ready",
+        "available_modes": [
+          "vector",
+          "hybrid"
+        ],
+        "storage": "postgresql_pgvector",
+        "default_mode": "hybrid"
+      },
+      "ms": 178.99
+    },
+    {
+      "check": "vector_semantic_query",
+      "passed": true,
+      "ms": 193.35,
+      "source": "postgresql_pgvector",
+      "citations": [
+        "POL-REFUND@1.0#RET-03"
+      ]
+    },
+    {
+      "check": "hybrid_semantic_query",
+      "passed": true,
+      "ms": 335.19,
+      "source": "postgresql_pgvector",
+      "citations": [
+        "POL-REFUND@1.0#RET-03"
+      ]
+    },
+    {
+      "check": "fresh_support_session",
+      "passed": true,
+      "ms": 223.01
+    },
+    {
+      "check": "conversation_5",
+      "passed": true,
+      "message": "Track ORD0004",
+      "status": "answered",
+      "response": "I couldn't find that order in your authorized account. Please check the order ID.",
+      "ms": 426.56,
+      "citations": [],
+      "model_calls": 0
+    },
+    {
+      "check": "conversation_6",
+      "passed": false,
+      "message": "Can I return it? It is unused.",
+      "status": "clarification",
+      "response": "Please share your order ID, for example ORD-0004, so I can check its status.",
+      "ms": 327.2,
+      "citations": [],
+      "model_calls": 0
+    }
+  ],
+  "model_calls": 0,
+  "observed_tokens": 0,
+  "budget": {
+    "max_calls": 12,
+    "max_tokens": 30000
+  }
+}

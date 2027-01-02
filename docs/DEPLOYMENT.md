@@ -158,3 +158,10 @@ with downloads disabled, while `.python-version` demanded 3.12.12 and the manage
 runtime had a different 3.12 patch. The service now requests supported Python **3.12**
 major/minor, as Vercel's own build warning recommends. Package versions, model and
 application behavior remain unchanged. Build Ready is explicitly not a runtime pass.
+
+Actual working Preview at application revision 568c59e:
+https://opsledger-73x0iewi1-symmetry7s-projects.vercel.app . Health/version, real
+retrieval, scoped conversation and one-confirmation refund/Ledger reload passed.
+See VERIFICATION.md for precise boundaries. A minimal server-only readiness log now
+reports peak process RSS (event/PID/integer bytes only), allowing actual free-tier
+memory verification without a public diagnostics endpoint or sensitive logging.

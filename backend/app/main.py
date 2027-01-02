@@ -25,7 +25,7 @@ from app.policies.service import PolicyKnowledgeBase
 from app.tools.api import router as tools_router
 from app.tools.registry import utc_today
 from app.ui import router as ui_router
-from app.vercel_runtime import configure_runtime, runtime_metadata
+from app.vercel_runtime import configure_runtime, record_resource_sample, runtime_metadata
 
 
 def create_app(
@@ -104,6 +104,8 @@ def create_app(
             response.headers["CDN-Cache-Control"] = "no-store"
             response.headers["Vercel-CDN-Cache-Control"] = "no-store"
             response.headers["X-OpsLedger-Revision"] = runtime_metadata()["revision"]
+        if request.url.path == "/health":
+            record_resource_sample()
         return response
 
     app.include_router(router)

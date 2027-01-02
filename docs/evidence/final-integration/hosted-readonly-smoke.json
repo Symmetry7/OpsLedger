@@ -1,0 +1,56 @@
+{
+  "origin": "https://opsledger-73x0iewi1-symmetry7s-projects.vercel.app",
+  "results": [
+    {
+      "path": "/api/version",
+      "status": 200,
+      "type": "application/json",
+      "ms": 942.4,
+      "revision": "568c59eb8faac149adb6594a80cdbb02769b67de",
+      "cache": "no-store",
+      "response": {
+        "revision": "568c59eb8faac149adb6594a80cdbb02769b67de",
+        "environment": "preview"
+      }
+    },
+    {
+      "path": "/health/live",
+      "status": 200,
+      "type": "application/json",
+      "ms": 419.56,
+      "revision": "568c59eb8faac149adb6594a80cdbb02769b67de",
+      "cache": "no-store",
+      "response": {
+        "status": "alive"
+      }
+    },
+    {
+      "path": "/health",
+      "status": 200,
+      "type": "application/json",
+      "ms": 411.65,
+      "revision": "568c59eb8faac149adb6594a80cdbb02769b67de",
+      "cache": "no-store",
+      "response": {
+        "status": "ok",
+        "database": "ok"
+      }
+    },
+    {
+      "path": "/api/metadata",
+      "status": 404,
+      "type": "application/json",
+      "ms": 182.96,
+      "revision": "568c59eb8faac149adb6594a80cdbb02769b67de",
+      "cache": "no-store"
+    },
+    {
+      "path": "/api/not-a-route?probe=1",
+      "status": 404,
+      "type": "application/json",
+      "ms": 428.49,
+      "revision": "568c59eb8faac149adb6594a80cdbb02769b67de",
+      "cache": "no-store"
+    }
+  ]
+}

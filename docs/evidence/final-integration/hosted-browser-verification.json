@@ -1,0 +1,167 @@
+{
+  "origin": "https://opsledger-73x0iewi1-symmetry7s-projects.vercel.app",
+  "revision": "568c59eb8faac149adb6594a80cdbb02769b67de",
+  "checks": [
+    {
+      "name": "root_csp",
+      "pass": true
+    },
+    {
+      "name": "first_visit_exact_video_and_fallback",
+      "pass": true
+    },
+    {
+      "name": "actual_youtube_playback",
+      "pass": false,
+      "blocked": "locator.click: Timeout 15000ms exceeded."
+    },
+    {
+      "name": "close_unmounts_video",
+      "pass": true
+    },
+    {
+      "name": "viewport_1920",
+      "pass": true,
+      "geometry": {
+        "heading": {
+          "x": 20,
+          "y": 660.1875,
+          "width": 1880,
+          "height": 75,
+          "top": 660.1875,
+          "right": 1900,
+          "bottom": 735.1875,
+          "left": 20
+        },
+        "search": {
+          "x": 680,
+          "y": 763.1875,
+          "width": 560,
+          "height": 56,
+          "top": 763.1875,
+          "right": 1240,
+          "bottom": 819.1875,
+          "left": 680
+        },
+        "overflow": false
+      }
+    },
+    {
+      "name": "viewport_1440",
+      "pass": true,
+      "geometry": {
+        "heading": {
+          "x": 20,
+          "y": 555.796875,
+          "width": 1400,
+          "height": 75,
+          "top": 555.796875,
+          "right": 1420,
+          "bottom": 630.796875,
+          "left": 20
+        },
+        "search": {
+          "x": 440,
+          "y": 658.796875,
+          "width": 560,
+          "height": 56,
+          "top": 658.796875,
+          "right": 1000,
+          "bottom": 714.796875,
+          "left": 440
+        },
+        "overflow": false
+      }
+    },
+    {
+      "name": "viewport_1366",
+      "pass": true,
+      "geometry": {
+        "heading": {
+          "x": 20,
+          "y": 479.234375,
+          "width": 1326,
+          "height": 75,
+          "top": 479.234375,
+          "right": 1346,
+          "bottom": 554.234375,
+          "left": 20
+        },
+        "search": {
+          "x": 403,
+          "y": 582.234375,
+          "width": 560,
+          "height": 56,
+          "top": 582.234375,
+          "right": 963,
+          "bottom": 638.234375,
+          "left": 403
+        },
+        "overflow": false
+      }
+    },
+    {
+      "name": "viewport_390",
+      "pass": true,
+      "geometry": {
+        "heading": {
+          "x": 20,
+          "y": 506.421875,
+          "width": 350,
+          "height": 65,
+          "top": 506.421875,
+          "right": 370,
+          "bottom": 571.421875,
+          "left": 20
+        },
+        "search": {
+          "x": 20,
+          "y": 591.421875,
+          "width": 350,
+          "height": 56,
+          "top": 591.421875,
+          "right": 370,
+          "bottom": 647.421875,
+          "left": 20
+        },
+        "overflow": false
+      }
+    },
+    {
+      "name": "automatic_order_resolution",
+      "pass": true
+    },
+    {
+      "name": "memory_and_quote",
+      "pass": true
+    },
+    {
+      "name": "single_confirm_receipt",
+      "pass": true,
+      "counts": {
+        "approval": 1,
+        "execution": 1
+      }
+    },
+    {
+      "name": "returning_receipt_and_no_repeat_video",
+      "pass": true
+    },
+    {
+      "name": "persisted_ledger_receipt",
+      "pass": true
+    },
+    {
+      "name": "budget",
+      "pass": true,
+      "modelCalls": 0,
+      "tokens": 0
+    }
+  ],
+  "requests": {
+    "approval": 1,
+    "execution": 1
+  },
+  "modelCalls": 0,
+  "tokens": 0
+}

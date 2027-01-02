@@ -106,3 +106,27 @@ def test_private_and_health_responses_are_never_cached(client, path):
     response = client.get(path)
     assert response.headers.get("cache-control") == "no-store"
     assert response.headers.get("vercel-cdn-cache-control") == "no-store"
+
+
+def test_runtime_resource_log_has_no_request_or_secret_data(monkeypatch, capsys):
+    import json
+    from types import SimpleNamespace
+
+    from app.vercel_runtime import record_resource_sample
+
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("GOOGLE_API_KEY", "synthetic-do-not-log")
+    monkeypatch.setitem(
+        sys.modules,
+        "resource",
+        SimpleNamespace(RUSAGE_SELF=0, getrusage=lambda _: SimpleNamespace(ru_maxrss=300000)),
+    )
+    record_resource_sample()
+    output = capsys.readouterr().out
+    sample = json.loads(output)
+    assert set(sample) == {"event", "pid", "peak_rss_bytes"}
+    assert sample["peak_rss_bytes"] == 307200000
+    assert "synthetic-do-not-log" not in output
+    monkeypatch.delenv("VERCEL")
+    record_resource_sample()
+    assert capsys.readouterr().out == ""

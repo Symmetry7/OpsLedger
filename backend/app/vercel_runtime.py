@@ -44,3 +44,28 @@ def runtime_metadata():
     if environment not in {"local", "preview", "production", "development"}:
         environment = "unknown"
     return {"revision": revision, "environment": environment}
+
+
+def record_resource_sample():
+    """Server-only readiness measurement; never reads request or credential data."""
+    if not os.getenv("VERCEL"):
+        return
+    try:
+        import json
+        import resource
+
+        # Vercel Python runs on Linux, where ru_maxrss is measured in KiB.
+        print(
+            json.dumps(
+                {
+                    "event": "opsledger.runtime_resources",
+                    "pid": os.getpid(),
+                    "peak_rss_bytes": int(
+                        resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
+                    ),
+                }
+            ),
+            flush=True,
+        )
+    except (ImportError, OSError):
+        pass  # Diagnostics must not change health or financial outcomes.

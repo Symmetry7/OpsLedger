@@ -251,11 +251,11 @@ limitations](docs/VERIFICATION.md). The homepage's historical release has a sepa
 | PostgreSQL safety batch | **105 passed, zero skips** | Real isolated Neon migration, retrieval, authorization, approval, execution, recovery and idempotency. |
 | PostgreSQL browser | **1 passed** | Real isolated Neon, both retrieval paths, two reviewers, one payment, independent receipt reads and API process restart. Provider is scripted. |
 | Deterministic evaluations | **15/15 passed** | Original dataset unchanged; 60 scripted calls, not live-model quality. |
-| Additional regression IDs | **42 distinct functions** | New backend function IDs against original main; no parametrization double counting. [Inventory](docs/evidence/final-integration/final-additional-regression-inventory.json). |
+| Additional regression IDs | **43 distinct functions** | New backend function IDs against original main; no parametrization double counting. [Inventory](docs/evidence/final-integration/final-additional-regression-inventory.json). |
 | Selected actual live Gemini | **2/3 expected states** | 5 genuine calls, 9,799 tokens, $0.00275725 configured-price estimate. Hinglish failure repaired and tested deterministically; hosted recheck pending. |
 | Retrieval benchmark | **Vector 43/46; Hybrid 46/46** | Same authored dataset, two repeats. Recall@3 91.89% / 100%; not held out. [Raw report](docs/evidence/final-integration/final-retrieval-synonym-benchmark.json). |
 | Static checks | **Passed** | TypeScript, production build, Ruff lint/format, frontend formatting and model-only build (384 dimensions, zero DB operations). |
-| Hosted Vercel Preview | **Pending** | Local builds and screenshots do not prove hosted runtime, routing or video playback. |
+| Hosted Vercel Preview | **Core journey verified** | [Isolated Preview](https://opsledger-73x0iewi1-symmetry7s-projects.vercel.app): both modes, one confirmation, persisted receipt, account isolation and mobile video. Resource/restart/Chaos gates pending. |
 
 See [current verification](docs/VERIFICATION.md). Earlier [chat](docs/CHAT_FIXES_VERIFICATION.md),
 [Neon](docs/PHASE7_NEON.md) and [Phase 5](docs/VERIFICATION_PHASE5.md) records retain their historical scope.

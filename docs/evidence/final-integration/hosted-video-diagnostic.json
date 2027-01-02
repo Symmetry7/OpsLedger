@@ -1,0 +1,89 @@
+{
+  "network": [
+    {
+      "origin": "https://www.youtube-nocookie.com",
+      "status": 200
+    },
+    {
+      "origin": "https://www.youtube-nocookie.com",
+      "status": 200
+    },
+    {
+      "origin": "https://www.youtube-nocookie.com",
+      "status": 200
+    },
+    {
+      "origin": "https://www.youtube-nocookie.com",
+      "status": 200
+    },
+    {
+      "origin": "https://www.youtube-nocookie.com",
+      "status": 200
+    },
+    {
+      "origin": "https://www.youtube-nocookie.com",
+      "status": 200
+    },
+    {
+      "origin": "https://www.youtube-nocookie.com",
+      "status": 204
+    },
+    {
+      "origin": "https://www.youtube-nocookie.com",
+      "status": 204
+    },
+    {
+      "origin": "https://www.youtube-nocookie.com",
+      "status": 200
+    },
+    {
+      "origin": "https://www.youtube-nocookie.com",
+      "status": 200
+    },
+    {
+      "origin": "https://www.youtube-nocookie.com",
+      "status": 200
+    },
+    {
+      "origin": "https://www.youtube-nocookie.com",
+      "status": 204
+    },
+    {
+      "origin": "https://www.youtube-nocookie.com",
+      "status": 200
+    },
+    {
+      "origin": "https://www.youtube-nocookie.com",
+      "status": 204
+    },
+    {
+      "origin": "https://www.youtube-nocookie.com",
+      "status": 204
+    }
+  ],
+  "frames": [
+    {
+      "url": "https://opsledger-73x0iewi1-symmetry7s-projects.vercel.app/"
+    },
+    {
+      "url": "https://www.youtube-nocookie.com/embed/sd15Tee82K4"
+    }
+  ],
+  "errors": [],
+  "player": {
+    "playMethod": "function",
+    "state": 3
+  },
+  "playback": {
+    "currentTime": 0.02,
+    "paused": false,
+    "readyState": 4
+  },
+  "dom": {
+    "text": "",
+    "htmlLength": 442113,
+    "scripts": 16,
+    "state": "interactive",
+    "title": "I Built an AI Agent That Handles Customer Support & Refunds | OpsLedger - YouTube"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "origin": "https://opsledger-73x0iewi1-symmetry7s-projects.vercel.app",
+  "parallel_replays": [
+    {
+      "status": 200,
+      "outcome": "succeeded",
+      "refund_id": "RF-7fbf8e1cb2af48f1bb838bc72c76429d"
+    },
+    {
+      "status": 200,
+      "outcome": "succeeded",
+      "refund_id": "RF-7fbf8e1cb2af48f1bb838bc72c76429d"
+    }
+  ],
+  "independent_database_rows": [
+    {
+      "id": "ORD-0004",
+      "refunds": 1,
+      "committed_payments": 1,
+      "payment_attempts": 1
+    },
+    {
+      "id": "ORD-CHAOS-503",
+      "refunds": 0,
+      "committed_payments": 0,
+      "payment_attempts": null
+    },
+    {
+      "id": "ORD-CHAOS-TIMEOUT",
+      "refunds": 0,
+      "committed_payments": 0,
+      "payment_attempts": null
+    }
+  ],
+  "policy_embedding_count": 33,
+  "production_writes": 0
+}

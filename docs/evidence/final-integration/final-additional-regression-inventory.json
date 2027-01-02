@@ -1,6 +1,6 @@
 {
   "baseline_commit": "3c1a91f",
-  "new_distinct_test_functions": 42,
+  "new_distinct_test_functions": 43,
   "stable_ids": [
     "backend/tests/test_conversation_upgrade.py::test_classifier_never_invents_a_product_or_account",
     "backend/tests/test_conversation_upgrade.py::test_tracking_return_and_explanation_keep_sql_context",
@@ -41,6 +41,7 @@
     "backend/tests/test_vercel_deployment.py::test_entrypoint_preserves_api_paths_and_capability_checks",
     "backend/tests/test_vercel_deployment.py::test_private_and_health_responses_are_never_cached",
     "backend/tests/test_vercel_deployment.py::test_readonly_inventory_and_incremental_sync_on_isolated_postgres",
+    "backend/tests/test_vercel_deployment.py::test_runtime_resource_log_has_no_request_or_secret_data",
     "backend/tests/test_vercel_deployment.py::test_vercel_exports_the_existing_asgi_app_without_new_authority",
     "backend/tests/test_vercel_deployment.py::test_vercel_pool_is_bounded_and_local_sqlite_remains_available",
     "backend/tests/test_vercel_deployment.py::test_vercel_rejects_ephemeral_or_unsafe_database_before_import"
