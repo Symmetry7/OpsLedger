@@ -97,9 +97,13 @@ Publish and verify the combined Preview after the recorded local checks pass. Th
 `https://www.youtube-nocookie.com/embed/sd15Tee82K4`; no guided tour is allowed.
 
 Only then request fresh production authorization with commit, results, exact migration/
-index deltas and Preview URL. After approval, a Git push and production migration are
-separate explicit actions; promote the verified deployment using `vercel promote
-<verified-deployment-url>`. Production smoke tests are read-only.
+index deltas and Preview URL. After approval, production environment configuration, the additive migration and a
+production-target build are separate explicit actions. **Never promote the isolated
+Preview artifact with its test-database environment.** Build the same audited source
+with production-scoped server secrets and `vercel deploy --environment production
+--skip-domain --yes` only after authorization. Verify that unaliased production-target
+artifact with read-only checks before `vercel promote <verified-production-url>`.
+Production smoke tests are read-only. No production commands here have been run.
 
 ### Rollback without reversing data
 
@@ -165,3 +169,36 @@ retrieval, scoped conversation and one-confirmation refund/Ledger reload passed.
 See VERIFICATION.md for precise boundaries. A minimal server-only readiness log now
 reports peak process RSS (event/PID/integer bytes only), allowing actual free-tier
 memory verification without a public diagnostics endpoint or sensitive logging.
+
+### Production environment and rollback preconditions
+
+The isolated Preview is not itself the artifact to promote. It permanently contains
+its Preview/test environment. After separate production authorization, configure the
+existing production pooled TLS Neon URL and server-only keys, remove stale production
+`VITE_API_BASE_URL`, and build the audited source for production without aliasing.
+Do not copy a test search_path or Preview revision override to production. Frontend
+and backend revisions must agree. Prepare and read-only verify a second compatible
+production-target artifact from the already verified 568c59e source as rollback before
+cutover; that source uses migration 0005 and the same Vector/Hybrid architecture.
+The current old Render service is not a verified post-0005 rollback artifact.
+
+Review the production inventory again immediately before approved migration. If it
+still has 0003 and no vectors, the existing additive 0004 then 0005 plus 33 genuinely
+missing policy embeddings are expected. Never reset or seed business tables. Save
+counts/hashes and compare all financial records, then verify the new production
+artifact and the compatible rollback artifact against the migrated database before
+changing the alias. Failure requires stopping and repairing forward; no destructive
+schema downgrade is an acceptable rollback. Retain Render history unchanged.
+
+Public-demo repeatability remains a product gate: shared fixed financial fixtures
+cannot be reused by a different reviewer after an approved/completed operation.
+Expiry does not transfer approved authority, as intended. Local/hosted isolated
+schemas prove financial recovery but do not implement durable per-reviewer public
+sandboxes. Do not claim unlimited repeatability or bypass unique refunds/session
+ownership to make a demonstration succeed.
+
+Manual CLI Preview builds do not receive this project's branch-scoped secrets even
+when local Git is on the release branch. The separate manual Chaos Preview reached
+Ready but failed the runtime PostgreSQL guard. Use the authorized release-branch Git
+trigger for branch-scoped Preview environments. Never broaden secrets to all Preview
+branches to bypass this limitation. The working Git Previews remain unaffected.
