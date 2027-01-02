@@ -27,3 +27,6 @@ OpsLedger-Design-Kit
 .ruff_cache
 .pytest_cache
 .neon
+
+# Legacy root Python adapter manifest is not a Services install scope.
+/requirements.txt

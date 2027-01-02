@@ -90,7 +90,7 @@ PostHog and exact/same-origin CORS settings. The build empties stale Render API 
 Vercel rejected branch-scoped variables while the branch was absent from GitHub. The owner authorized pushing only `release/final-vercel` after local checks and the outgoing-history audit. No main push, production migration, production environment change or promotion is authorized. No new external project/database is needed.
 
 After local checks, publish only a Preview with `vercel deploy --environment preview
---skip-domain --yes`; retain its exact source revision. Inspect it with `vercel inspect
+--yes`; retain its exact source revision. Inspect it with `vercel inspect
 <preview-url>` and runtime logs. Do not print secret variables or sensitive bodies.
 Part 4 is integrated at its supplied full hash; locked orb source remains unchanged.
 Publish and verify the combined Preview after the recorded local checks pass. The required video is
@@ -128,3 +128,13 @@ measurements and rollout proposals remain in Git history and dated verification
 reports, including [Render verification](RENDER_LIVE_VERIFICATION.md). They are not
 current deployment instructions. In particular, do not restore obsolete retrieval
 modes or point Preview at production Neon. Only Vector and Hybrid are active here.
+
+### Preview build repair ? 2027-01-02
+
+The first actual Services cloud build accepted both services and built React, then
+failed `PYTHON_REQUIREMENTS_PARSE_ERROR` while parsing the legacy repository-root
+requirements include. `.vercelignore` now excludes that obsolete adapter manifest
+from Services uploads. Backend installation explicitly uses the unchanged hashed
+runtime lock in its own service virtual environment, including FastEmbed. No pins,
+model or application behavior changed. The CLI rejects `--skip-domain` for Preview;
+use explicit `--environment preview --yes`, never `--prod`.
