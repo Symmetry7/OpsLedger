@@ -4,8 +4,8 @@ from uuid import uuid4
 
 from pydantic import AwareDatetime, Field, StrictBool, StrictInt, StrictStr, model_validator
 
-from app.execution.schemas import ExecutionResult, ProposalInput, ProposalView
-from app.tools.schemas import RefundFacts, ShipmentFacts, ToolModel
+from app.execution.schemas import ExecutionResult, ProposalInput, ProposalView, Receipt
+from app.tools.schemas import OrderID, RefundFacts, ShipmentFacts, ToolModel
 
 
 class ChatInput(ToolModel):
@@ -107,9 +107,30 @@ class HistoryMessage(ToolModel):
 class SupportOrder(ToolModel):
     id: StrictStr
     product_name: StrictStr
+    quantity: StrictInt = 1
+    sku: StrictStr = ""
+    account_tier: StrictStr = ""
+    purchased_at: AwareDatetime | None = None
+    total_minor: StrictInt | None = None
+    currency: StrictStr = ""
+    verified_defective: bool = False
+    flagged_note: StrictStr | None = None
     status: StrictStr
     shipments: tuple[ShipmentFacts, ...]
     refunds: tuple[RefundFacts, ...]
+
+
+class ScopedOrderRow(ToolModel):
+    id: OrderID
+    product_name: StrictStr
+    sku: StrictStr
+    account_id: StrictStr
+    region: StrictStr
+    status: StrictStr
+    shipment_status: StrictStr | None
+    total_minor: StrictInt
+    currency: StrictStr
+    refund_amount_minor: StrictInt | None
 
 
 class ConversationView(ToolModel):
@@ -123,3 +144,4 @@ class ConversationView(ToolModel):
     current_proposal: ProposalView | None = None
     latest_response: ChatResponse | None = None
     active_run: AgentTrace | None = None
+    receipts: tuple[Receipt, ...] = ()

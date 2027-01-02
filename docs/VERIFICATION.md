@@ -1,3 +1,82 @@
+## Part 2 — unified refund review, recovery and receipt
+
+Part 2 starts from Part 1 commit `8868892ed82d5dbd0e4852ba8bf494ef73ccacc1`.
+Alembic stays at **0005**. The existing financial uniqueness constraints, pgvector
+Vector Search and Hybrid Search remain in place.
+
+### Reproduction and repair
+
+- The disposable browser ran both pre-patch reproductions. A read-only quote had
+  no amount-specific Review control. An aborted conversation refresh after payment
+  still left exactly one recorded refund, but no receipt-to-ledger action.
+- Chat, policy quotes and the Ledger eligibility result now lead to one versioned
+  review. Reading a quote reserves nothing. Review recomputes the quote and binds
+  the order and immutable financial snapshot in the owning conversation.
+- A single click sends the human-only approval request and then the existing
+  execution request. If a response is lost, the browser reads the exact approval
+  and operation. The scoped resume action uses the original server key, checkpoints
+  and execution leases. GET requests never advance the operation.
+- The receipt is published from the committed execution response or a scoped GET.
+  Ledger refetches independently of conversation or trace reads. An exact receipt
+  filter finds the matching row without relying on the current page or filters.
+- The approved shipment cancellation and simulated payment share one confirmation
+  in the timeout preset. The 503 preset retries a read only. The three injected notes
+  remain untrusted and provide no financial authority.
+- A new broad anonymous order projection was rejected during automatic review.
+  The enriched order table uses a bearer-scoped, paged projection. The existing
+  synthetic catalog remains available before order scope is selected.
+
+### Reproduction commands and boundary
+
+- Backend: `.venv/Scripts/python.exe -m pytest backend/tests -q -W error`.
+- Browser: `npm.cmd run test:e2e --workspace frontend`, using the disposable
+  FastAPI harness. The PostgreSQL browser case uses an explicitly configured
+  `*_test` database and randomly named schemas. Credentials stay in the process
+  environment. The harness and the launcher clean up only the schemas created
+  by that run. `python backend/scripts/run_postgres_browser.py` supervises the
+  isolated test API when checking a real process restart.
+- Safe ordinary request sequence: scoped chat and read-only quote → review POST →
+  human approval POST → refund execution POST → scoped operation GET and exact
+  ledger receipt GET. The approval and execution requests use server-bound
+  identifiers and the existing capabilities. No capability or payment key is
+  emitted in verification output.
+
+### Verification results
+
+- Full SQLite regression: **719 passed, one PostgreSQL/pgvector integration skip**.
+  The final execution and conversation subset passed **95 tests**.
+- Chrome broad run: **103 passed, two failed, one PostgreSQL-only skip**. The two
+  failures were a Vite reload during the social-history test and an assertion that
+  still looked for a developer attempt counter in the customer receipt. Both passed
+  in the eight-case focused rerun. The Chaos case verifies the persisted count.
+- A separate two-case browser run passed delayed-projection protection and the
+  before-acknowledgement fault tests. Approval interrupted before reaching the
+  server left zero payments. Execution interrupted before reaching it resumed
+  the same operation exactly once after the verified approval.
+- Isolated Neon PostgreSQL and Chrome: the end-to-end case passed for ORD-0002 and
+  ORD-0004. ORD-0004 had one committed payment, one payment attempt, one refund
+  of INR 237.49, and one approved/completed operation. The replay returned the
+  same receipt. The operation GET, refund API, exact Ledger query, independent SQL,
+  ticket and hard reload all matched. The Ledger read failure recovered through
+  a read-only retry. Schema introspection confirmed order/kind, approval/operation,
+  proposal/operation/revision and refund/order uniqueness. The supervised browser
+  rerun passed after a real FastAPI process replacement, verified by a changed PID
+  and the same receipt from the reopened schema. Both browser schemas were removed.
+- Three isolated PostgreSQL lifecycle tests passed, covering competing proposal
+  creation, reviewer ownership and local rollback after a committed simulated payment.
+- TypeScript, production Vite build and Ruff passed. No production or live-provider
+  checks were performed in this phase.
+
+### Visual evidence
+
+The separate 14 PNG attachments were unavailable. Fourteen reference stills were
+extracted locally from the supplied 3840×2160, 90-second walkthrough and examined.
+The running application was captured at 1440×810, 1440×900, 1366×768, 1920×1080
+and 390×844. Captures and the side-by-side comparison are available in
+`tmp/part2-layout/`. The check uses live fixture data, original SKU thumbnails,
+the incumbent orb and short, scrollable approval and receipt components.
+
+
 # Vercel preparation verification ? production held
 
 Independent branch `prep/vercel-runtime` starts at preserved `7bae5a7`. The

@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from app.execution.approvals import decide
 from app.execution.models import OperatorSession
-from app.execution.proposals import approval_for, create_proposal, proposal_view
+from app.execution.proposals import approval_for, create_proposal, proposal_view, validate_binding
 from app.execution.schemas import (
     ApprovalInput,
     ChaosInput,
@@ -17,6 +17,7 @@ from app.execution.schemas import (
     ProposalInput,
     ProposalView,
     RejectInput,
+    ResumeInput,
     SessionCredentials,
     SessionInput,
     SessionView,
@@ -25,7 +26,7 @@ from app.execution.schemas import (
     TraceView,
 )
 from app.execution.sessions import authenticate, create_session, scope_support_session, session_view
-from app.execution.state import owned_operation
+from app.execution.state import TERMINAL, owned_operation
 from app.models import AuditEvent, Conversation, IdempotencyRecord, PendingApproval
 from app.tools.registry import ToolRegistry
 
@@ -177,14 +178,36 @@ def get_operation(operation_id: str, request: Request, session_id: Owner):
             if idem.response_snapshot
             else None
         )
+        approval = approval_for(db, operation.id)
         return OperationView(
             operation_id=operation.id,
             conversation_id=operation.conversation_id,
             phase=state.phase,
             proposal_id=proposal.id,
-            approval_status=approval_for(db, operation.id).status,
+            approval_status=approval.status,
+            can_resume=(
+                outcome is None
+                and approval.status == "approved"
+                and state.phase not in TERMINAL
+                and (state.phase != "approved" or approval.expires_at > runtime.now())
+                and (state.lease_until is None or state.lease_until <= runtime.now())
+            ),
             outcome=outcome,
         )
+
+
+@router.post("/operations/{operation_id}/resume", response_model=ExecutionResult)
+def resume_operation(operation_id: str, body: ResumeInput, request: Request, session_id: Owner):
+    executor = service(request)
+    with executor.runtime.factory() as db:
+        operation, state, proposal = owned_operation(
+            db, session_id, operation_id, executor.runtime.now()
+        )
+        if proposal.id != body.proposal_id:
+            raise ExecutionError("stale_proposal", "Check the current refund review.")
+        _, idem = validate_binding(db, operation, state, proposal)
+        arguments = ExecuteRefundInput(approved_operation_id=operation_id, idempotency_key=idem.key)
+    return executor.execute(session_id, arguments)
 
 
 @router.get("/operations/{operation_id}/trace", response_model=TraceView)

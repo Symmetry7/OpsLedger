@@ -104,9 +104,19 @@ def test_api_exposes_no_mutation_routes(client):
         "/api/approvals/{approval_id}/reject": "post",
         "/api/refund-executions": "post",
         "/api/conversations/{conversation_id}/chat": "post",
+        "/api/conversations/{conversation_id}/refund-quote": "post",
+        "/api/conversations/{conversation_id}/refund-review": "mixed",
+        "/api/operations/{operation_id}/resume": "post",
     }
     assert all(
-        set(methods) == ({allowed_writes[path]} if path in allowed_writes else {"get"})
+        set(methods)
+        == (
+            {"get", "post"}
+            if allowed_writes.get(path) == "mixed"
+            else {allowed_writes[path]}
+            if path in allowed_writes
+            else {"get"}
+        )
         for path, methods in schema["paths"].items()
     )
     assert client.post("/api/refunds", json={"order_id": "ORD-0001"}).status_code == 405

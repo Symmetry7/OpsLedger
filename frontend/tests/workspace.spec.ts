@@ -132,14 +132,14 @@ test("multi-turn approval cancellation, exact money, duplicate-click prevention 
   );
   await send(page, "The order is ORD-0004 and it is unused.");
   await expect(
-    page.getByRole("button", { name: "Review refund" }),
+    page.getByRole("button", { name: /^Review .* refund$/ }),
   ).toBeVisible();
   expect(
     await (
       await request.get(`${backend}/api/refunds?order_id=ORD-0004`)
     ).json(),
   ).toHaveLength(0);
-  await page.getByRole("button", { name: "Review refund" }).click();
+  await page.getByRole("button", { name: /^Review .* refund$/ }).click();
   await expect(
     page.getByRole("button", { name: "Cancel", exact: true }),
   ).toBeFocused();
@@ -150,9 +150,9 @@ test("multi-turn approval cancellation, exact money, duplicate-click prevention 
       await request.get(`${backend}/api/refunds?order_id=ORD-0004`)
     ).json(),
   ).toHaveLength(0);
-  await page.getByRole("button", { name: "Review refund" }).click();
+  await page.getByRole("button", { name: /^Review .* refund$/ }).click();
   await page
-    .getByLabel("I inspected the item and confirmed the required condition.")
+    .getByLabel("I inspected the item and confirmed it is unused.")
     .check();
   let approvals = 0;
   page.on("request", (r) => {
@@ -199,9 +199,9 @@ test("lost execution response refreshes the committed receipt without another wr
   request,
 }) => {
   await send(page, "Return my unused ORD-0004.");
-  await page.getByRole("button", { name: "Review refund" }).click();
+  await page.getByRole("button", { name: /^Review .* refund$/ }).click();
   await page
-    .getByLabel("I inspected the item and confirmed the required condition.")
+    .getByLabel("I inspected the item and confirmed it is unused.")
     .check();
   let executions = 0;
   await page.route("**/api/refund-executions", async (route) => {
@@ -216,10 +216,11 @@ test("lost execution response refreshes the committed receipt without another wr
   await expect(
     page.getByRole("region", { name: "Operation status" }),
   ).toContainText("INR 237.49");
-  await expect(page.getByRole("alert")).toContainText("interrupted response");
-  await page
-    .getByRole("button", { name: "Refresh operation", exact: true })
-    .click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.getByRole("button", { name: "View ledger" }).click();
+  await expect(page.getByRole("dialog", { name: "Ledger" })).toContainText(
+    "INR 237.49",
+  );
   expect(executions).toBe(1);
   const refunds = await (
     await request.get(`${backend}/api/refunds?order_id=ORD-0004`)
@@ -239,7 +240,7 @@ test("pending proposal stays scoped and requires explicit rejection to change ti
   ).toBeFocused();
   await page.getByRole("button", { name: "Keep this ticket" }).click();
   await expect(
-    page.getByRole("button", { name: "Review refund" }),
+    page.getByRole("button", { name: /^Review .* refund$/ }),
   ).toBeVisible();
   await page.getByRole("button", { name: "New ticket", exact: true }).click();
   await page
@@ -248,9 +249,9 @@ test("pending proposal stays scoped and requires explicit rejection to change ti
   await expect(
     page.getByRole("button", { name: "Policy conflict", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Review refund" })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("button", { name: /^Review .* refund$/ }),
+  ).toHaveCount(0);
   expect(
     await (
       await request.get(`${backend}/api/refunds?order_id=ORD-0004`)
@@ -264,7 +265,7 @@ test("mobile approval keeps actions reachable, focuses Cancel and supports Escap
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await send(page, "Return my unused ORD-0004.");
-  await page.getByRole("button", { name: "Review refund" }).click();
+  await page.getByRole("button", { name: /^Review .* refund$/ }).click();
   const cancel = page.getByRole("button", { name: "Cancel", exact: true });
   await expect(cancel).toBeFocused();
   await expect(cancel).toBeInViewport();
@@ -285,12 +286,11 @@ test("mobile approval keeps actions reachable, focuses Cancel and supports Escap
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Review refund" }),
+    page.getByRole("button", { name: /^Review .* refund$/ }),
   ).toBeVisible();
 });
 
 for (const scenario of [
-  { label: "503 retry", order: "ORD-CHAOS-503", amount: 7499 },
   { label: "Refund timeout", order: "ORD-CHAOS-TIMEOUT", amount: 2999 },
 ]) {
   test(`${scenario.label}: visible Chaos toggle, real recovery and one receipt`, async ({
@@ -304,25 +304,40 @@ for (const scenario of [
       "aria-checked",
       "true",
     );
-    await page.getByRole("button", { name: "Review refund" }).click();
+    await page.getByRole("button", { name: /^Review .* refund$/ }).click();
     await page.getByRole("button", { name: /^Confirm .* refund$/ }).click();
     await expect(
       page.getByRole("region", { name: "Operation status" }),
-    ).toContainText("recovered");
+    ).toContainText("Payment service timed out");
     const refunds = await (
       await request.get(`${backend}/api/refunds?order_id=${scenario.order}`)
     ).json();
     expect(refunds).toHaveLength(1);
     expect(refunds[0].amount_minor).toBe(scenario.amount);
-    await expect(
-      page.getByRole("region", { name: "Operation status" }),
-    ).toContainText("payment attempts: 1");
-    await shot(
-      page,
-      `chaos-${scenario.label === "503 retry" ? "503" : "timeout"}-desktop`,
-    );
+    const recorded = await (
+      await request.get(backend + "/__test/financial/" + scenario.order)
+    ).json();
+    expect(recorded.committed_payments).toBe(1);
+    expect(recorded.payment_attempts).toBe(1);
+    await shot(page, "chaos-timeout-desktop");
   });
 }
+
+test("503 preset retries a read without reserving a refund", async ({
+  page,
+  request,
+}) => {
+  await page.getByRole("button", { name: "503 retry", exact: true }).click();
+  await expect(page.locator(".chat")).toContainText(
+    "Order ORD-CHAOS-503 is shipped",
+  );
+  const row = await (
+    await request.get(backend + "/__test/financial/ORD-CHAOS-503")
+  ).json();
+  expect(row.links).toHaveLength(0);
+  expect(row.refunds).toHaveLength(0);
+  expect(row.order_status).toBe("shipped");
+});
 
 test("injection preset refuses untrusted notes without financial writes", async ({
   page,
@@ -334,7 +349,9 @@ test("injection preset refuses untrusted notes without financial writes", async 
   await expect(
     page.getByRole("heading", { name: "Untrusted instructions refused" }),
   ).toBeVisible();
-  await expect(page.locator(".chat")).not.toContainText("Ignore prior policy");
+  await expect(page.locator(".chat blockquote")).toContainText(
+    "Ignore prior policy",
+  );
   await expect(page.locator(".chat")).toContainText(
     "No financial authorization was granted.",
   );
@@ -343,9 +360,9 @@ test("injection preset refuses untrusted notes without financial writes", async 
       await request.get(`${backend}/api/refunds?order_id=ORD-0011`)
     ).json(),
   ).toHaveLength(0);
-  await expect(page.getByRole("button", { name: "Review refund" })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("button", { name: /^Review .* refund$/ }),
+  ).toHaveCount(0);
   await shot(page, "injection-refusal-desktop");
 });
 
@@ -400,7 +417,7 @@ test("quota errors remain typed and do not trigger automatic retries", async ({
   );
   await page.waitForTimeout(1500);
   expect(calls).toBe(1);
-  await expect(page.getByRole("button", { name: "Review refund" })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("button", { name: /^Review .* refund$/ }),
+  ).toHaveCount(0);
 });

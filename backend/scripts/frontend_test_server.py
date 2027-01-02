@@ -1,12 +1,13 @@
 """Explicit offline-provider HTTP integration harness. Never imported by production.
 
-Each reset creates a freshly migrated, seeded disposable SQLite database. It cannot
-reset the real project database. No environment credentials or live models are loaded.
+Each reset creates a fresh SQLite database or a random schema in an explicitly configured
+isolated test database. The harness uses only simulated payments and a scripted model.
 """
 
 import asyncio
 import json
 import os
+import re
 import sys
 import tempfile
 from datetime import UTC, datetime
@@ -15,6 +16,8 @@ from uuid import uuid4
 
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import create_engine, inspect, select, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 from starlette.responses import JSONResponse
 
@@ -22,8 +25,10 @@ from app.config import Settings
 from app.db import make_engine
 from app.evals.cases import eligibility, lookup, search
 from app.evals.mock_provider import ScriptedModel
+from app.execution.models import RefundProposal, SimulatedPayment
 from app.guards.injection import ORDER_IDS
 from app.main import create_app
+from app.models import IdempotencyRecord, Operation, Order, PendingApproval, Refund
 from app.seed import seed_database
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -68,12 +73,51 @@ class BrowserTestModel(ScriptedModel):
 class DisposableBackend:
     def __init__(self, directory):
         self.directory, self.engines = directory, []
-        self.reset()
+        configured = os.getenv("TEST_DATABASE_URL")
+        self.admin = None
+        self.schemas = []
+        if configured:
+            url = make_url(configured)
+            if url.drivername != "postgresql+psycopg" or not (url.database or "").endswith("_test"):
+                raise ValueError("Browser PostgreSQL must be an isolated *_test database")
+            self.admin = create_engine(url)
+        resume_schema = os.getenv("OPSLEDGER_TEST_REUSE_SCHEMA")
+        if resume_schema:
+            manifest = Path(os.environ["OPSLEDGER_TEST_SCHEMA_MANIFEST"])
+            if (
+                self.admin is None
+                or not re.fullmatch(r"browser_[0-9a-f]{32}", resume_schema)
+                or resume_schema not in manifest.read_text(encoding="ascii").splitlines()
+            ):
+                raise ValueError("Cannot reopen a schema outside this browser test run")
+            self.url = self.schema_url(resume_schema)
+            engine = make_engine(self.url)
+            self.engines.append(engine)
+            self.start_app(engine)
+        else:
+            self.reset()
+
+    def schema_url(self, schema):
+        return self.admin.url.update_query_dict(
+            {"options": f"-csearch_path={schema},public"}
+        ).render_as_string(hide_password=False)
 
     def reset(self):
         path = (self.directory / f"browser-{uuid4().hex}.db").resolve()
         assert path.parent == self.directory.resolve()
-        url = "sqlite:///" + path.as_posix()
+        if self.admin:
+            schema = "browser_" + uuid4().hex
+            with self.admin.begin() as connection:
+                connection.execute(text(f'CREATE SCHEMA "{schema}"'))
+            self.schemas.append(schema)
+            manifest = os.getenv("OPSLEDGER_TEST_SCHEMA_MANIFEST")
+            if manifest:
+                with Path(manifest).open("a", encoding="ascii") as stream:
+                    stream.write(schema + "\n")
+            url = self.schema_url(schema)
+        else:
+            url = "sqlite:///" + path.as_posix()
+        self.url = url
         config = Config(str(ROOT / "backend/alembic.ini"))
         config.attributes["database_url"] = url
         command.upgrade(config, "head")
@@ -81,10 +125,13 @@ class DisposableBackend:
         self.engines.append(engine)
         with Session(engine) as db, db.begin():
             seed_database(db)
+        self.start_app(engine)
+
+    def start_app(self, engine):
         self.app = create_app(
             Settings(
                 _env_file=None,
-                database_url=url,
+                database_url=self.url,
                 agent_requests_per_minute=30,
                 agent_max_ticket_tokens=2000000,
                 cors_origins=[os.getenv("OPSLEDGER_TEST_WEB", "http://127.0.0.1:5174")],
@@ -95,6 +142,74 @@ class DisposableBackend:
             policy_retrieval_factory=lambda _engine, chunks: OfflineRetrieval(chunks),
         )
 
+    def financial_snapshot(self, order_id):
+        independent = make_engine(self.url)
+        try:
+            with Session(independent) as db:
+                operations = list(
+                    db.scalars(select(Operation).where(Operation.order_id == order_id))
+                )
+                refunds = list(db.scalars(select(Refund).where(Refund.order_id == order_id)))
+                payments = list(
+                    db.scalars(
+                        select(SimulatedPayment).where(SimulatedPayment.order_id == order_id)
+                    )
+                )
+                links = []
+                for operation in operations:
+                    approval = db.scalar(
+                        select(PendingApproval).where(PendingApproval.operation_id == operation.id)
+                    )
+                    idem = db.scalar(
+                        select(IdempotencyRecord).where(
+                            IdempotencyRecord.operation_id == operation.id
+                        )
+                    )
+                    proposals = list(
+                        db.scalars(
+                            select(RefundProposal).where(
+                                RefundProposal.operation_id == operation.id
+                            )
+                        )
+                    )
+                    links.append(
+                        {
+                            "operation_id": operation.id,
+                            "approval": approval.status if approval else None,
+                            "idempotency": idem.status if idem else None,
+                            "revisions": len(proposals),
+                        }
+                    )
+                inspector = inspect(independent)
+                unique = {
+                    name: [item["column_names"] for item in inspector.get_unique_constraints(name)]
+                    for name in ("operations", "pending_approvals", "refund_proposals", "refunds")
+                }
+                order = db.get(Order, order_id)
+                return {
+                    "database": independent.dialect.name,
+                    "refunds": [
+                        {"refund_id": r.id, "amount_minor": r.amount_minor} for r in refunds
+                    ],
+                    "committed_payments": sum(payment.state == "committed" for payment in payments),
+                    "payment_attempts": sum(payment.attempt_count for payment in payments),
+                    "links": links,
+                    "unique": unique,
+                    "order_status": order.status if order else None,
+                }
+        finally:
+            independent.dispose()
+
+    def close(self):
+        for engine in self.engines:
+            engine.dispose()
+        if self.admin:
+            if not os.getenv("OPSLEDGER_TEST_RESTART_SIGNAL"):
+                with self.admin.begin() as connection:
+                    for schema in self.schemas:
+                        connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+            self.admin.dispose()
+
     async def __call__(self, scope, receive, send):
         if (
             scope["type"] == "http"
@@ -103,6 +218,27 @@ class DisposableBackend:
         ):
             self.reset()
             return await JSONResponse({"provider": "explicit_test_provider", "reset": True})(
+                scope, receive, send
+            )
+        if (
+            scope["type"] == "http"
+            and scope["path"] == "/__test/restart"
+            and scope["method"] == "POST"
+        ):
+            signal = os.getenv("OPSLEDGER_TEST_RESTART_SIGNAL")
+            if signal and self.admin:
+                await JSONResponse({"requested": True, "pid": os.getpid()})(scope, receive, send)
+                Path(signal).touch()
+                return
+            self.engines[-1].dispose()
+            engine = make_engine(self.url)
+            self.engines.append(engine)
+            self.start_app(engine)
+            return await JSONResponse({"restarted": True})(scope, receive, send)
+        if scope["type"] == "http" and scope["path"] == "/__test/worker":
+            return await JSONResponse({"pid": os.getpid()})(scope, receive, send)
+        if scope["type"] == "http" and scope["path"].startswith("/__test/financial/"):
+            return await JSONResponse(self.financial_snapshot(scope["path"].rsplit("/", 1)[-1]))(
                 scope, receive, send
             )
         await self.app(scope, receive, send)
@@ -123,5 +259,4 @@ if __name__ == "__main__":
                 access_log=False,
             )
         finally:
-            for engine in harness.engines:
-                engine.dispose()
+            harness.close()

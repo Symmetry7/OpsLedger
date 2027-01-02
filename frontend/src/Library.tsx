@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useRef, type FormEvent } from "react";
 import {
   api,
   errorText,
@@ -15,6 +15,7 @@ import {
   type Policy,
   type PolicySummary,
   type Proposal,
+  type RefundRequest,
   type Search,
   type Session,
   type Trace,
@@ -30,7 +31,11 @@ import {
 import { ProductImage } from "./ProductImage";
 import { parseOrderReference } from "./orderIds";
 
-function useRemote<T>(path: string | null, version = 0) {
+function useRemote<T>(
+  path: string | null,
+  version = 0,
+  session?: Session | null,
+) {
   const [data, setData] = useState<T>(),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(false);
@@ -40,8 +45,10 @@ function useRemote<T>(path: string | null, version = 0) {
     if (!path) return;
     const abort = new AbortController();
     setLoading(true);
-    api<T>(path, { signal: abort.signal })
-      .then(setData)
+    api<T>(path, { signal: abort.signal, session })
+      .then((result) => {
+        if (!abort.signal.aborted) setData(result);
+      })
       .catch((e) => {
         if (!abort.signal.aborted) setError(errorText(e));
       })
@@ -49,7 +56,7 @@ function useRemote<T>(path: string | null, version = 0) {
         if (!abort.signal.aborted) setLoading(false);
       });
     return () => abort.abort();
-  }, [path, version]);
+  }, [path, version, session?.conversation_id]);
   return { data, error, loading };
 }
 function State({ error, loading }: { error: string; loading: boolean }) {
@@ -66,21 +73,46 @@ function Orders({
   metadata,
   version,
   ask,
+  review,
+  session,
 }: {
   metadata: Metadata | null;
   version: number;
   ask: (o: Order) => void;
+  review: (o: Order, body: RefundRequest) => void;
+  session: Session | null;
 }) {
-  const {
-    data: orders,
-    error,
-    loading,
-  } = useRemote<Order[]>("/api/orders?limit=100", version);
   const [query, setQuery] = useState(""),
     [status, setStatus] = useState(""),
     [tier, setTier] = useState(""),
     [region, setRegion] = useState(""),
+    [page, setPage] = useState(0),
     [selected, setSelected] = useState<string | null>(null);
+  const scoped = Boolean(session?.account_id);
+  const pageSize = scoped ? 25 : 50;
+  const filters = new URLSearchParams({
+    limit: String(pageSize),
+    offset: String(page * pageSize),
+  });
+  if (status) filters.set("status", status);
+  if (scoped && region) filters.set("region", region);
+  if (scoped && query.trim())
+    filters.set(
+      "q",
+      (parseOrderReference(query).orderId ?? query).trim().slice(0, 100),
+    );
+  const path = scoped
+    ? "/api/conversations/" + session?.conversation_id + "/orders"
+    : "/api/orders";
+  const {
+    data: orders,
+    error,
+    loading,
+  } = useRemote<Order[]>(
+    path + "?" + filters,
+    version,
+    scoped ? session : null,
+  );
   const detail = useRemote<OrderDetail>(
     selected ? `/api/orders/${encodeURIComponent(selected)}` : null,
     version,
@@ -90,7 +122,10 @@ function Orders({
     [eligibility, setEligibility] = useState<Eligibility | null>(null),
     [checking, setChecking] = useState(false),
     [checkError, setCheckError] = useState("");
+  const quoteRevision = useRef(0);
   useEffect(() => {
+    quoteRevision.current++;
+    setChecking(false);
     setEligibility(null);
     setCondition("unknown");
     setCheckError("");
@@ -110,23 +145,19 @@ function Orders({
   async function check(e: FormEvent) {
     e.preventDefault();
     if (!selected) return;
+    const revision = ++quoteRevision.current;
     setChecking(true);
     setCheckError("");
     try {
-      setEligibility(
-        await api<Eligibility>("/api/refund-eligibility", {
-          method: "POST",
-          body: {
-            order_id: selected,
-            reason,
-            merchandise_condition: condition,
-          },
-        }),
-      );
-    } catch (e) {
-      setCheckError(errorText(e));
+      const result = await api<Eligibility>("/api/refund-eligibility", {
+        method: "POST",
+        body: { order_id: selected, reason, merchandise_condition: condition },
+      });
+      if (revision === quoteRevision.current) setEligibility(result);
+    } catch (error) {
+      if (revision === quoteRevision.current) setCheckError(errorText(error));
     } finally {
-      setChecking(false);
+      if (revision === quoteRevision.current) setChecking(false);
     }
   }
   return (
@@ -145,14 +176,23 @@ function Orders({
           Search orders
           <input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(0);
+            }}
             placeholder="Order, product or account"
             type="search"
           />
         </label>
         <label>
           Status
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <select
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(0);
+            }}
+          >
             <option value="">All statuses</option>
             {["delivered", "shipped", "cancelled"].map((v) => (
               <option key={v}>{v}</option>
@@ -161,7 +201,13 @@ function Orders({
         </label>
         <label>
           Tier
-          <select value={tier} onChange={(e) => setTier(e.target.value)}>
+          <select
+            value={tier}
+            onChange={(e) => {
+              setTier(e.target.value);
+              setPage(0);
+            }}
+          >
             <option value="">All tiers</option>
             {["standard", "premium", "enterprise"].map((v) => (
               <option key={v}>{v}</option>
@@ -170,11 +216,19 @@ function Orders({
         </label>
         <label>
           Region
-          <select value={region} onChange={(e) => setRegion(e.target.value)}>
+          <select
+            value={region}
+            onChange={(e) => {
+              setRegion(e.target.value);
+              setPage(0);
+            }}
+          >
             <option value="">All regions</option>
-            {[...new Set(orders?.map((o) => o.region))].sort().map((v) => (
-              <option key={v}>{v}</option>
-            ))}
+            {[...new Set(metadata?.accounts.map((a) => a.region))]
+              .sort()
+              .map((v) => (
+                <option key={v}>{v}</option>
+              ))}
           </select>
         </label>
       </div>
@@ -188,8 +242,10 @@ function Orders({
             <tr>
               <th>Order / product</th>
               <th className="ops-hide-phone">Account / tier</th>
-              <th>Delivery</th>
+              <th>Shipment</th>
               <th>Total</th>
+              {scoped && <th>Refund</th>}
+              <th>Status</th>
             </tr>
           </thead>
           <tbody>
@@ -197,7 +253,7 @@ function Orders({
               <tr key={o.id} data-selected={selected === o.id}>
                 <td>
                   <div className="ops-product-cell">
-                    <ProductImage name={o.product_name} />
+                    <ProductImage name={o.product_name} sku={o.sku} />
                     <div>
                       <strong className="ops-product-name">
                         {o.product_name}
@@ -224,15 +280,45 @@ function Orders({
                     · {o.region}
                   </small>
                 </td>
-                <td>
-                  <Status value={o.status} />
-                </td>
+                <td>{readable(o.shipment_status ?? o.status)}</td>
                 <td>{money(o.total_minor, o.currency)}</td>
+                {scoped && (
+                  <td>
+                    {o.refund_amount_minor == null
+                      ? "—"
+                      : money(o.refund_amount_minor, o.currency)}
+                  </td>
+                )}
+                <td>
+                  <Status
+                    value={
+                      o.refund_amount_minor == null ? o.status : "refunded"
+                    }
+                  />
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {(page > 0 || orders?.length === pageSize) && (
+        <nav className="ops-card-footer" aria-label="Order pages">
+          <button
+            className="ops-text-button"
+            disabled={page === 0 || loading}
+            onClick={() => setPage((v) => v - 1)}
+          >
+            Previous
+          </button>
+          <button
+            className="ops-text-button"
+            disabled={orders?.length !== pageSize || loading}
+            onClick={() => setPage((v) => v + 1)}
+          >
+            Next
+          </button>
+        </nav>
+      )}
       {visible?.length === 0 && (
         <p className="ops-empty">
           No orders match these filters. Try another product, order ID or
@@ -245,6 +331,7 @@ function Orders({
           <ProductImage
             key={detail.data.product_name}
             name={detail.data.product_name}
+            sku={detail.data.sku}
             large
           />
           <div className="card__top">
@@ -305,6 +392,8 @@ function Orders({
                   value={reason}
                   onChange={(e) => {
                     setReason(e.target.value);
+                    quoteRevision.current++;
+                    setChecking(false);
                     setEligibility(null);
                   }}
                 >
@@ -319,6 +408,8 @@ function Orders({
                   value={condition}
                   onChange={(e) => {
                     setCondition(e.target.value);
+                    quoteRevision.current++;
+                    setChecking(false);
                     setEligibility(null);
                   }}
                 >
@@ -346,10 +437,27 @@ function Orders({
               {eligibility.citations.map((c) => (
                 <Source key={c.citation} id={c.citation} />
               ))}
-              <p className="ops-muted">
-                Next action: {readable(eligibility.next_action)}. This check
-                does not create an approval or refund.
-              </p>
+              {eligibility.status === "eligible" &&
+                eligibility.financial &&
+                detail.data && (
+                  <button
+                    className="ops-text-button"
+                    onClick={() =>
+                      review(detail.data!, {
+                        order_id: detail.data!.id,
+                        reason,
+                        merchandise_condition: condition,
+                      })
+                    }
+                  >
+                    Review{" "}
+                    {money(
+                      eligibility.financial.eligible_refund_minor,
+                      eligibility.financial.currency,
+                    )}{" "}
+                    refund <Icon name="chevron" />
+                  </button>
+                )}
             </div>
           )}
         </section>
@@ -361,111 +469,163 @@ function Orders({
 function RefundLedger({
   version,
   proposal,
+  receiptId,
+  back,
 }: {
   version: number;
   proposal: Proposal | null;
+  receiptId: string | null;
+  back: () => void;
 }) {
-  const { data, error, loading } = useRemote<Ledger[]>(
-    "/api/ui/refund-ledger?limit=100",
-    version,
-  );
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(0);
+  const [retry, setRetry] = useState(0);
+  const limit = 25;
+  const filter = new URLSearchParams({
+    limit: String(limit),
+    offset: String(page * limit),
+  });
+  if (receiptId) filter.set("refund_id", receiptId);
+  else if (query.trim()) filter.set("q", query.trim().slice(0, 100));
+  const { data, error, loading } = useRemote<Ledger[]>(
+    "/api/ui/refund-ledger?" + filter,
+    version + retry,
+  );
   return (
     <>
       <div className="ops-section-heading">
         <div>
           <h3>Refund Ledger</h3>
-          <p>Review refund history, payment outcomes and approval records.</p>
+          <p>Confirmed refunds</p>
         </div>
+        {receiptId && (
+          <button className="ops-text-button" onClick={back}>
+            Back to ticket
+          </button>
+        )}
       </div>
-      {proposal && (
-        <div className="ops-summary">
-          <h4>
-            Current proposal · <Status value={proposal.status} />
-          </h4>
+      {proposal?.status === "pending" && !receiptId && (
+        <aside className="ops-summary">
+          <h4>Pending refund review</h4>
           <Breakdown financial={proposal.financial} />
-          <p>
-            <code>{proposal.operation_id}</code>
-          </p>
-          <p className="ops-muted">
-            Approval and execution remain bound to this proposal.
-          </p>
-        </div>
+        </aside>
       )}
-      <label className="ops-field">
-        Find a refund
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Order, refund or operation ID"
-        />
-      </label>
-      <State error={error} loading={loading} />
-      <div className="ops-table-wrap">
-        <table>
-          <caption className="sr-only">
-            Refund ledger with approvals and execution references
-          </caption>
-          <thead>
-            <tr>
-              <th>Refund / order</th>
-              <th>Amount</th>
-              <th>Approval / execution</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data
-              ?.filter((r) =>
-                `${r.refund_id} ${r.order_id} ${r.operation_id}`
-                  .toLowerCase()
-                  .includes(query.toLowerCase()),
-              )
-              .map((r) => (
-                <tr key={r.refund_id}>
+      {!receiptId && (
+        <label className="ops-field">
+          Find a refund
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(0);
+            }}
+            placeholder="Order, refund or operation ID"
+          />
+        </label>
+      )}
+      {error ? (
+        <div className="ops-notice" role="status">
+          <p>
+            {receiptId
+              ? "Refund confirmed. Refresh ledger."
+              : "The ledger couldn’t be loaded."}
+          </p>
+          <button
+            className="ops-text-button"
+            onClick={() => setRetry((v) => v + 1)}
+          >
+            Refresh ledger
+          </button>
+        </div>
+      ) : (
+        <State error="" loading={loading} />
+      )}
+      {!error && (
+        <div className="ops-table-wrap">
+          <table className="ops-refund-table">
+            <caption className="sr-only">Confirmed refunds</caption>
+            <thead>
+              <tr>
+                <th>Order / account</th>
+                <th>Refund</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data?.map((r) => (
+                <tr
+                  key={r.refund_id}
+                  data-highlighted={r.refund_id === receiptId}
+                >
                   <td>
                     <code>{r.order_id}</code>
-                    <details>
-                      <summary className="ops-muted">References</summary>
+                    <small>{r.account_id}</small>
+                    <details open={r.refund_id === receiptId || undefined}>
+                      <summary className="ops-muted">Receipt details</summary>
                       <dl className="ops-reference-list">
-                        <dt>Refund</dt>
+                        <dt>Refund reference</dt>
                         <dd>
                           <code>{r.refund_id}</code>
                         </dd>
-                        <dt>Operation</dt>
+                        <dt>Recorded</dt>
                         <dd>
-                          <code>{r.operation_id}</code>
+                          {new Intl.DateTimeFormat("en", {
+                            dateStyle: "medium",
+                            timeZone: "UTC",
+                          }).format(new Date(r.created_at))}
                         </dd>
-                        <dt>Idempotency record</dt>
-                        <dd>
-                          <code>
-                            {r.idempotency_reference ?? "Unavailable"}
-                          </code>{" "}
-                          · {r.idempotency_status}
-                        </dd>
-                        <dt>Recovery / reconciliation</dt>
+                        <dt>Recovery</dt>
                         <dd>
                           {r.recovery_phase
                             ? readable(r.recovery_phase)
-                            : "Historical import · no live recovery state"}
+                            : "Historical refund"}
                         </dd>
-                        <dt>Recorded</dt>
-                        <dd>{new Date(r.created_at).toLocaleString()}</dd>
                       </dl>
+                      {navigator.clipboard && (
+                        <button
+                          className="ops-text-button"
+                          onClick={() =>
+                            void navigator.clipboard
+                              .writeText(r.refund_id)
+                              .catch(() => {})
+                          }
+                        >
+                          Copy receipt reference
+                        </button>
+                      )}
                     </details>
                   </td>
                   <td>{money(r.amount_minor, r.currency)}</td>
                   <td>
-                    <Status value={r.approval_state} />
-                    <small>{readable(r.execution_status)}</small>
+                    <Status value="refunded" />
                   </td>
                 </tr>
               ))}
-          </tbody>
-        </table>
-      </div>
+            </tbody>
+          </table>
+        </div>
+      )}
       {data?.length === 0 && (
-        <p className="ops-empty">No refund has been recorded.</p>
+        <p className="ops-empty">No refund matches this view.</p>
+      )}
+      {!receiptId && (page > 0 || data?.length === limit) && (
+        <nav className="ops-card-footer" aria-label="Refund pages">
+          <button
+            className="ops-text-button"
+            disabled={page === 0 || loading}
+            onClick={() => setPage((v) => v - 1)}
+          >
+            Previous
+          </button>
+          <button
+            className="ops-text-button"
+            disabled={data?.length !== limit || loading}
+            onClick={() => setPage((v) => v + 1)}
+          >
+            Next
+          </button>
+        </nav>
       )}
     </>
   );
@@ -889,6 +1049,9 @@ export default function Library({
   trace,
   response,
   ask,
+  review,
+  receiptId,
+  back,
 }: {
   metadata: Metadata | null;
   version: number;
@@ -898,8 +1061,11 @@ export default function Library({
   trace: Trace | null;
   response: Chat | null;
   ask: (o: Order) => void;
+  review: (o: Order, body: RefundRequest) => void;
+  receiptId: string | null;
+  back: () => void;
 }) {
-  const [tab, setTab] = useState("Orders");
+  const [tab, setTab] = useState(receiptId ? "Refund Ledger" : "Orders");
   return (
     <>
       <nav aria-label="Ledger sections" className="ops-tabs">
@@ -928,9 +1094,20 @@ export default function Library({
       </nav>
       <div className="ops-library-content">
         {tab === "Orders" ? (
-          <Orders metadata={metadata} version={version} ask={ask} />
+          <Orders
+            metadata={metadata}
+            version={version}
+            ask={ask}
+            review={review}
+            session={session}
+          />
         ) : tab === "Refund Ledger" ? (
-          <RefundLedger version={version} proposal={proposal} />
+          <RefundLedger
+            version={version}
+            proposal={proposal}
+            receiptId={receiptId}
+            back={back}
+          />
         ) : tab === "Policy Explorer" ? (
           <Policies metadata={metadata} version={version} />
         ) : tab === "Execution Traces" ? (

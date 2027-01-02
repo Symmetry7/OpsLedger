@@ -45,6 +45,8 @@ def render_order_status(bridge):
             "Please use a valid order ID, such as ORD-0004, ORD-CHAOS-503 or ORD-CHAOS-TIMEOUT.",
             (),
         )
+    if issue == "lookup_unavailable":
+        return "escalated", "The order service is still unavailable. Please contact support.", ()
     if issue == "not_found":
         return (
             "answered",

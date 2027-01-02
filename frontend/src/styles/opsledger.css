@@ -1235,3 +1235,298 @@ body,
     transition: none;
   }
 }
+
+/* Ticket and financial surfaces follow the walkthrough’s centered composition. */
+.ops {
+  --text: #f1f3f6;
+  --text-2: #d3d8e2;
+  --muted: #a7aebb;
+  --blue-2: #9cc8f4;
+  --status-confirmed: #70dfb9;
+  --status-unknown: #ffc676;
+}
+.ops .stage__sticky {
+  --panel-h: min(668px, calc(100dvh - 116px));
+}
+.ops.s4 .morph {
+  height: var(--panel-h);
+  bottom: max(20px, env(safe-area-inset-bottom));
+  transition:
+    width 670ms ease,
+    height 870ms cubic-bezier(0.22, 1, 0.36, 1),
+    bottom 870ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 670ms ease;
+}
+.ops.s4 .morph__panel {
+  transition-delay: 310ms;
+}
+.ops .ops-orb {
+  width: min(34vmin, 276px);
+}
+.ops .ops-composer .send:not(:disabled) {
+  background: var(--action);
+}
+.ops .ops-approval-dialog {
+  inset: 0;
+  margin: auto;
+  width: min(486px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px - env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  border-radius: 27px;
+  background: linear-gradient(150deg, #151e31, #101523);
+}
+.ops .ops-approval-dialog .ops-dialog-body {
+  max-height: none;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.ops .ops-approval-dialog .ops-dialog-head h2 {
+  font-size: clamp(18px, 3vw, 23px);
+  font-weight: 640;
+}
+.ops .ops-approval-item {
+  margin-bottom: 20px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.ops .ops-approval-warning {
+  color: var(--status-unknown);
+  margin: 10px 0;
+}
+.ops .ops-approval-dialog .ops-facts > div:last-child {
+  padding-block-start: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 20px;
+}
+.ops .ops-approval-dialog .ops-dialog-actions {
+  align-items: center;
+}
+.ops .ops-approval-dialog .ops-primary {
+  flex: 1 1 auto;
+}
+.ops .ops-order-card,
+.ops .ops-financial-card {
+  display: block;
+  min-width: 0;
+  margin: 16px 0 16px clamp(0px, 3vw, 48px);
+  padding: 18px;
+  border: 1px solid rgba(156, 200, 244, 0.14);
+  border-radius: 22px;
+  background: rgba(8, 13, 25, 0.72);
+  color: var(--text-2);
+  font-size: 13px;
+}
+.ops .ops-order-card-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+}
+.ops .ops-order-card-head .ops-product-photo {
+  width: 68px;
+  height: 68px;
+}
+.ops .ops-order-card-head h3 {
+  color: var(--text);
+  font-size: 16px;
+}
+.ops .ops-order-card-head p {
+  margin: 3px 0;
+}
+.ops .ops-milestones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  list-style: none;
+  padding: 18px 0 0;
+  margin: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.ops .ops-milestones li {
+  flex: 1 1 86px;
+  min-width: 0;
+  position: relative;
+  padding-top: 14px;
+  border-top: 1px solid rgba(156, 200, 244, 0.35);
+}
+.ops .ops-milestones li::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 0;
+  width: 9px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--blue-2);
+}
+.ops .ops-milestones time,
+.ops .ops-refund-table small {
+  display: block;
+  color: var(--muted);
+}
+.ops .ops-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ops .ops-card-footer h3 {
+  margin: 0;
+}
+.ops .ops-card-footer .ops-text-button {
+  color: var(--blue-2);
+}
+.ops .ops-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-inline-end: 8px;
+}
+.ops .ops-dot.is-confirmed {
+  background: var(--status-confirmed);
+}
+.ops .ops-dot.is-unknown {
+  background: var(--status-unknown);
+}
+.ops .ops-receipt-facts {
+  border-block: 1px solid var(--line);
+  margin: 14px 0;
+  padding: 8px 0;
+}
+.ops .ops-receipt-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+}
+.ops .ops-refund-table tr[data-highlighted="true"] {
+  background: rgba(0, 113, 227, 0.12);
+}
+.ops .ops-payment-notice {
+  color: var(--blue-2);
+  margin: 14px 0;
+}
+@media (max-width: 600px) {
+  .ops .stage__sticky {
+    --panel-h: calc(100dvh - 82px - env(safe-area-inset-top));
+  }
+  .ops.s4 .morph {
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .ops .ops-order-card,
+  .ops .ops-financial-card {
+    margin-inline-start: 0;
+    padding: 13px;
+  }
+  .ops .ops-order-card-head {
+    gap: 8px;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .ops .ops-order-card-head .ops-product-photo {
+    width: 50px;
+    height: 50px;
+  }
+  .ops .ops-order-card-head > strong {
+    grid-column: 2;
+  }
+  .ops .ops-approval-dialog {
+    width: calc(100vw - 20px);
+  }
+  .ops .ops-approval-dialog .ops-dialog-body {
+    padding: 10px 18px 18px;
+  }
+  .ops .ops-approval-dialog .ops-primary {
+    min-width: 100%;
+  }
+  .ops .ops-refund-table,
+  .ops .ops-refund-table tbody,
+  .ops .ops-refund-table tr,
+  .ops .ops-refund-table td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .ops .ops-refund-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ops .ops-refund-table tr {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ops.s4 .morph,
+  .ops.s4 .morph__panel {
+    transition: none;
+  }
+}
+
+.ops .ops-financial-timeline {
+  list-style: none;
+  padding: 0 0 0 12px;
+  margin: 12px 0;
+  border-left: 1px solid var(--line);
+}
+.ops .ops-financial-timeline li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+}
+.ops .ops-financial-timeline li[data-warning="true"] {
+  color: var(--status-unknown);
+}
+.ops .ops-financial-timeline time {
+  color: var(--muted);
+  font-size: 12px;
+}
+.ops .ops-security blockquote {
+  margin: 10px 0;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--blue-2);
+  overflow-wrap: anywhere;
+}
+
+.ops .ops-refund-sources {
+  margin-block: 14px;
+  font-size: 13px;
+}
+.ops .ops-refund-sources > summary {
+  color: var(--blue-2);
+  cursor: pointer;
+}
+.ops .ops-refund-sources p {
+  margin: 6px 0;
+}
+.ops .ops-controlling-rule {
+  padding: 8px 12px;
+  margin-top: 8px;
+  border-radius: 12px;
+  background: rgba(0, 113, 227, 0.12);
+}
+
+.ops .ops-retry-progress {
+  display: inline-block;
+  width: min(130px, 38%);
+  height: 2px;
+  background: var(--line);
+}
+.ops .ops-retry-progress span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--blue-2);
+  transform-origin: left;
+  animation: ops-retry-elapsed linear both;
+}
+@keyframes ops-retry-elapsed { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .ops .ops-retry-progress span { animation: none; }
+}

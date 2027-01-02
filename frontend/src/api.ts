@@ -15,6 +15,9 @@ export interface Order {
   id: string;
   account_id: string;
   product_name: string;
+  sku?: string;
+  shipment_status?: string | null;
+  refund_amount_minor?: number | null;
   total_minor: number;
   currency: string;
   status: string;
@@ -50,14 +53,45 @@ export interface Financial {
   eligible_refund_minor: number;
   currency: string;
 }
+export interface RefundRequest {
+  order_id: string;
+  reason: string;
+  merchandise_condition: string;
+}
+export interface RefundReview {
+  request: RefundRequest;
+  financial: Financial;
+  policy_citations: string[];
+  superseded_citations?: string[];
+  quote_reference: string;
+}
+export interface Receipt {
+  refund_id: string;
+  order_id: string;
+  amount_minor: number;
+  currency: string;
+  created_at?: string;
+}
 export interface Proposal {
   proposal_id: string;
   operation_id: string;
+  conversation_id: string;
+  revision: number;
+  order_id?: string | null;
+  snapshot: {
+    order_id: string;
+    product_name: string;
+    account_label: string;
+    quantity: number;
+    shipment_cancellation: boolean;
+    payment_destination: string | null;
+  } | null;
   approval_id: string;
   status: string;
   expires_at: string;
   financial: Financial;
   policy_citations: string[];
+  superseded_citations?: string[];
   conditions: string[];
   requires_inspection: boolean;
   idempotency_key: string;
@@ -78,12 +112,7 @@ export interface Execution {
   status: string;
   phase: string;
   summary: string;
-  receipt: {
-    refund_id: string;
-    amount_minor: number;
-    currency: string;
-    order_id: string;
-  } | null;
+  receipt: Receipt | null;
   lookup_attempts: number;
   payment_attempts: number;
   artificial_backoff_ms: number;
@@ -94,6 +123,7 @@ export interface Operation {
   approval_status: string;
   proposal_id: string;
   outcome: Execution | null;
+  can_resume?: boolean;
 }
 export interface Chat {
   response_source?: "agent" | "conversation";
@@ -129,6 +159,14 @@ export interface Trace {
 export interface SupportOrder {
   id: string;
   product_name: string;
+  sku: string;
+  account_tier: string;
+  quantity: number;
+  purchased_at: string | null;
+  total_minor: number | null;
+  currency: string;
+  verified_defective: boolean;
+  flagged_note?: string | null;
   status: string;
   shipments: {
     shipment_id: string;
@@ -155,6 +193,7 @@ export interface Conversation {
   current_proposal: Proposal | null;
   latest_response: Chat | null;
   active_run: Trace | null;
+  receipts?: Receipt[];
 }
 export interface Preset {
   id: string;
