@@ -4,7 +4,7 @@ import { mkdirSync } from "node:fs";
 async function ledger(page: Page) {
   if (await page.getByRole("button", { name: "Workspace menu" }).isVisible()) {
     await page.getByRole("button", { name: "Workspace menu" }).click();
-    await page.getByRole("button", { name: "Ledger & tools" }).click();
+    await page.getByRole("button", { name: "Ledger", exact: true }).click();
   } else
     await page.getByRole("button", { name: "Ledger", exact: true }).click();
 }

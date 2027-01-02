@@ -22,6 +22,7 @@ import {
 } from "./api";
 import {
   Breakdown,
+  displayDate,
   ErrorNotice,
   Icon,
   Source,
@@ -64,10 +65,20 @@ function State({ error, loading }: { error: string; loading: boolean }) {
     <ErrorNotice>{error}</ErrorNotice>
   ) : loading ? (
     <p role="status" className="ops-empty">
-      Loading backend records…
+      Loading records…
     </p>
   ) : null;
 }
+
+const missingEvidenceLabels: Record<string, string> = {
+  request_date_on_or_after_purchase_and_not_in_future: "A valid request date",
+  supported_verified_order_facts: "Verified order details",
+  existing_operation_reconciliation: "Confirmation of the existing refund",
+  staff_verified_cancellation_settlement: "Staff confirmation of cancellation",
+  consistent_completed_shipment_timestamps: "A verified shipment date",
+  staff_verified_defect: "Staff inspection of the reported defect",
+  customer_reported_merchandise_condition: "Item condition",
+};
 
 function Orders({
   metadata,
@@ -165,7 +176,7 @@ function Orders({
       <div className="ops-section-heading">
         <div>
           <h3>Order Ledger</h3>
-          <p>Browse products, track shipments and inspect order details.</p>
+          <p>Find orders and check their shipment and refund status.</p>
         </div>
         <span className="ops-muted">
           {visible?.length ?? "—"} {visible?.length === 1 ? "order" : "orders"}
@@ -195,7 +206,9 @@ function Orders({
           >
             <option value="">All statuses</option>
             {["delivered", "shipped", "cancelled"].map((v) => (
-              <option key={v}>{v}</option>
+              <option key={v} value={v}>
+                {v.charAt(0).toUpperCase() + v.slice(1)}
+              </option>
             ))}
           </select>
         </label>
@@ -210,7 +223,9 @@ function Orders({
           >
             <option value="">All tiers</option>
             {["standard", "premium", "enterprise"].map((v) => (
-              <option key={v}>{v}</option>
+              <option key={v} value={v}>
+                {v.charAt(0).toUpperCase() + v.slice(1)}
+              </option>
             ))}
           </select>
         </label>
@@ -235,16 +250,14 @@ function Orders({
       <State error={error} loading={loading} />
       <div className="ops-table-wrap ops-product-table">
         <table>
-          <caption className="sr-only">
-            Synthetic orders from the backend
-          </caption>
+          <caption className="sr-only">Orders and shipment status</caption>
           <thead>
             <tr>
               <th>Order / product</th>
               <th className="ops-hide-phone">Account / tier</th>
               <th>Shipment</th>
-              <th>Total</th>
-              {scoped && <th>Refund</th>}
+              <th className="ops-amount">Total</th>
+              {scoped && <th className="ops-amount">Refund</th>}
               <th>Status</th>
             </tr>
           </thead>
@@ -280,16 +293,20 @@ function Orders({
                     · {o.region}
                   </small>
                 </td>
-                <td>{readable(o.shipment_status ?? o.status)}</td>
-                <td>{money(o.total_minor, o.currency)}</td>
+                <td data-label="Shipment">
+                  {readable(o.shipment_status ?? o.status)}
+                </td>
+                <td className="ops-amount" data-label="Total">
+                  {money(o.total_minor, o.currency)}
+                </td>
                 {scoped && (
-                  <td>
+                  <td className="ops-amount" data-label="Refund">
                     {o.refund_amount_minor == null
                       ? "—"
                       : money(o.refund_amount_minor, o.currency)}
                   </td>
                 )}
-                <td>
+                <td data-label="Status">
                   <Status
                     value={
                       o.refund_amount_minor == null ? o.status : "refunded"
@@ -321,8 +338,7 @@ function Orders({
       )}
       {visible?.length === 0 && (
         <p className="ops-empty">
-          No orders match these filters. Try another product, order ID or
-          filter.
+          No orders match these filters. Try a different search or filter.
         </p>
       )}
       <State error={detail.error} loading={detail.loading} />
@@ -354,8 +370,7 @@ function Orders({
             <div>
               <dt>Purchased</dt>
               <dd>
-                {new Date(detail.data.purchased_at).toLocaleDateString()} ·{" "}
-                {detail.data.region}
+                {displayDate(detail.data.purchased_at)} · {detail.data.region}
               </dd>
             </div>
             <div>
@@ -432,7 +447,10 @@ function Orders({
                 <Breakdown financial={eligibility.financial} />
               )}
               {eligibility.missing_evidence.map((v) => (
-                <p key={v}>{v}</p>
+                <p key={v}>
+                  Needed:{" "}
+                  {missingEvidenceLabels[v] ?? "Additional verification"}
+                </p>
               ))}
               {eligibility.citations.map((c) => (
                 <Source key={c.citation} id={c.citation} />
@@ -477,6 +495,21 @@ function RefundLedger({
   receiptId: string | null;
   back: () => void;
 }) {
+  const [copyNotice, setCopyNotice] = useState<{
+    id: string;
+    text: string;
+  } | null>(null);
+  async function copyReference(id: string) {
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopyNotice({ id, text: "Receipt reference copied." });
+    } catch {
+      setCopyNotice({
+        id,
+        text: "Couldn’t copy. You can select the reference above.",
+      });
+    }
+  }
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const [retry, setRetry] = useState(0);
@@ -548,7 +581,7 @@ function RefundLedger({
             <thead>
               <tr>
                 <th>Order / account</th>
-                <th>Refund</th>
+                <th className="ops-amount">Refund</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -569,12 +602,7 @@ function RefundLedger({
                           <code>{r.refund_id}</code>
                         </dd>
                         <dt>Recorded</dt>
-                        <dd>
-                          {new Intl.DateTimeFormat("en", {
-                            dateStyle: "medium",
-                            timeZone: "UTC",
-                          }).format(new Date(r.created_at))}
-                        </dd>
+                        <dd>{displayDate(r.created_at)}</dd>
                         <dt>Recovery</dt>
                         <dd>
                           {r.recovery_phase
@@ -585,19 +613,22 @@ function RefundLedger({
                       {navigator.clipboard && (
                         <button
                           className="ops-text-button"
-                          onClick={() =>
-                            void navigator.clipboard
-                              .writeText(r.refund_id)
-                              .catch(() => {})
-                          }
+                          onClick={() => void copyReference(r.refund_id)}
                         >
                           Copy receipt reference
                         </button>
                       )}
+                      {copyNotice?.id === r.refund_id && (
+                        <p role="status" className="ops-muted">
+                          {copyNotice.text}
+                        </p>
+                      )}
                     </details>
                   </td>
-                  <td>{money(r.amount_minor, r.currency)}</td>
-                  <td>
+                  <td className="ops-amount" data-label="Refund">
+                    {money(r.amount_minor, r.currency)}
+                  </td>
+                  <td data-label="Status">
                     <Status value="refunded" />
                   </td>
                 </tr>
@@ -607,7 +638,7 @@ function RefundLedger({
         </div>
       )}
       {data?.length === 0 && (
-        <p className="ops-empty">No refund matches this view.</p>
+        <p className="ops-empty">No refunds match this search.</p>
       )}
       {!receiptId && (page > 0 || data?.length === limit) && (
         <nav className="ops-card-footer" aria-label="Refund pages">

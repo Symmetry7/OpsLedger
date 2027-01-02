@@ -22,7 +22,7 @@ async function send(page: Page, text: string) {
 async function openLedger(page: Page) {
   if (await page.getByRole("button", { name: "Workspace menu" }).isVisible()) {
     await page.getByRole("button", { name: "Workspace menu" }).click();
-    await page.getByRole("button", { name: "Ledger & tools" }).click();
+    await page.getByRole("button", { name: "Ledger", exact: true }).click();
   } else
     await page.getByRole("button", { name: "Ledger", exact: true }).click();
 }
@@ -97,7 +97,7 @@ test("policy preset, exact source expansion, policy versions and real search", a
   });
   await source.click();
   await expect(page.locator(".ops-source[open]")).toContainText(
-    "effective 2026-12-15",
+    "Effective Dec 15, 2026",
   );
   await shot(page, "workspace-citation");
   await openLedger(page);
@@ -377,8 +377,11 @@ test("orders filters, missing evidence, analytics provenance and mobile views", 
     .getByRole("button", { name: "Check eligibility", exact: true })
     .click();
   await expect(page.locator(".ops-result")).toContainText(
-    "insufficient evidence",
+    "Insufficient evidence",
   );
+  await expect(
+    page.getByText("Needed: Item condition", { exact: true }),
+  ).toBeVisible();
   await page.getByLabel("Declared condition").selectOption("unused");
   await page
     .getByRole("button", { name: "Check eligibility", exact: true })

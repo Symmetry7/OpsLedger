@@ -1,3 +1,35 @@
+## Part 4 — frontend polish
+
+The polish branch starts from Part 2 commit
+`bec2743e206d991aea376d093e24db26aac434d4`. The browser used local FastAPI, a
+disposable SQLite database and the simulated payment provider.
+
+Playwright ran 116 cases. The suite passed 114 and skipped the PostgreSQL-only
+case. One identifier case timed out during a Vite hot reload and passed on an
+isolated rerun, giving 115 cases verified across both runs. The final two
+screenshot cases also passed on a separate run. TypeScript and the Vite
+production build passed.
+
+- Before and after homepage screenshots cover 1920×1080, 1440×900, 1366×768,
+  768×1024, 390×844 and 360×800. The heading-to-composer gap measured 28px on
+  desktop and 20px on mobile. Tablet Ledger navigation remains visible.
+- The WebGL source, original stylesheets and React orb renderer match the
+  baseline. Reduced-motion orb center crops matched pixel for pixel at all six
+  sizes.
+- The welcome tests cover first visit, returning visitors, unavailable storage,
+  Escape, focus trapping and restoration, Help reopening, 200% zoom on a short
+  viewport, reduced motion, and the fallback link with the embed blocked.
+  Live YouTube playback could not be confirmed in the test environment.
+- The capture test tracks an order through natural chat, verifies the unchecked
+  inspection requirement, confirms once, and verifies one recorded refund at
+  INR 237.49 in the chat receipt and accessible Ledger table. The short mobile
+  approval and mobile Ledger are included in the captures.
+
+Set `OPSLEDGER_POLISH_EVIDENCE` to a local output directory when running the
+browser suite to save the screenshots. Set `OPSLEDGER_POLISH_CAPTURE_STAGE=before`
+when running the homepage capture spec against the baseline. The capture
+directory and disposable databases stay outside the commit.
+
 ## Part 2 — unified refund review, recovery and receipt
 
 Part 2 starts from Part 1 commit `8868892ed82d5dbd0e4852ba8bf494ef73ccacc1`.

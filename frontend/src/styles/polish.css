@@ -1,0 +1,426 @@
+/* Finishing rules for the workspace controls and data surfaces. */
+.ops {
+  --control-fast: 120ms;
+  --control-hover: 160ms;
+  --dialog-enter: 270ms;
+}
+
+.ops :is(.btn, .ops-icon-button, .ops-ledger-link, .ops-text-button) {
+  transition:
+    background-color var(--control-hover),
+    color var(--control-hover),
+    filter var(--control-fast),
+    opacity var(--control-fast);
+}
+
+.ops :is(.ops-ledger-link, .ops-chaos-toggle, .ops-text-button) {
+  font-weight: 550;
+}
+
+.ops :is(.ops-text-button, .ops-ledger-link):hover:not(:disabled) {
+  color: var(--text);
+}
+
+.ops .gnb__inner {
+  gap: 18px;
+}
+
+.ops .gnb__nav {
+  display: flex;
+  align-items: center;
+}
+
+.ops .ops-chaos {
+  gap: 4px;
+}
+
+.ops .ops-switch-track {
+  flex: 0 0 30px;
+}
+
+.ops .ops-switch-track i {
+  transition-duration: var(--control-hover);
+}
+
+.ops .ops-help-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.ops .ops-chaos-panel h2 {
+  margin-bottom: 8px;
+}
+
+.ops .ops-composer {
+  align-items: center;
+  padding-inline: 20px 54px;
+}
+
+.ops .ops-composer textarea {
+  field-sizing: content;
+  min-height: 22px;
+  max-height: 44px;
+  padding: 0;
+}
+
+.ops .ops-composer textarea::placeholder,
+.ops input::placeholder {
+  color: var(--muted);
+}
+
+.ops .ops-composer textarea:placeholder-shown {
+  white-space: nowrap;
+}
+
+.ops .ops-composer:has(textarea:focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--blue-2);
+}
+
+.ops .ops-presets .stage__hint {
+  color: var(--text-2);
+  margin-block-start: 16px;
+}
+
+.ops .ops-presets .ops-preset {
+  font-weight: 520;
+}
+
+.ops .ops-dialog-head {
+  align-items: flex-start;
+}
+
+.ops .ops-dialog-heading {
+  min-width: 0;
+  padding-block: 6px;
+}
+
+.ops .ops-dialog-heading h2 {
+  font-size: 19px;
+  font-weight: 620;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.ops .ops-dialog-heading p {
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ops .ops-welcome {
+  inset: 0;
+  margin: auto;
+  width: min(640px, calc(100% - 32px));
+  max-height: calc(
+    100% - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+  display: flex;
+  flex-direction: column;
+  border-color: var(--line-2);
+  background: rgba(13, 17, 28, 0.97);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.24);
+  animation: ops-welcome-in var(--dialog-enter) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ops .ops-welcome .ops-dialog-head {
+  padding-block-start: 20px;
+}
+
+.ops .ops-welcome .ops-dialog-heading h2 {
+  font-size: clamp(22px, 4vw, 28px);
+}
+
+.ops .ops-welcome .ops-dialog-heading p {
+  max-width: 46ch;
+  font-size: 14px;
+}
+
+.ops .ops-welcome .ops-dialog-body {
+  min-height: 0;
+  max-height: none;
+  overscroll-behavior: contain;
+}
+
+.ops-welcome-player {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #080b11;
+  outline: 1px solid var(--line-2);
+  outline-offset: -1px;
+  border-radius: 14px;
+}
+
+.ops-welcome-player iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.ops-welcome-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 12px 28px 24px;
+}
+
+.ops .ops-welcome .ops-dialog-body {
+  padding-bottom: 4px;
+}
+
+.ops .ops-welcome-actions .ops-text-button {
+  display: inline-flex;
+  align-items: center;
+}
+
+@keyframes ops-welcome-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ops .ops-message {
+  padding-block: 12px;
+}
+
+.ops .ops-message .turn__q {
+  width: fit-content;
+  max-width: min(100%, 54ch);
+  margin-inline-start: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.ops .ops-grounded {
+  max-width: 65ch;
+  line-height: 1.6;
+}
+
+.ops .ops-source > summary {
+  text-decoration-color: var(--blue-2);
+  text-underline-offset: 0.22em;
+}
+
+.ops .ops-source > summary:hover {
+  color: var(--text);
+}
+
+.ops
+  :is(
+    .ops-amount,
+    .ops-facts dd,
+    .ops-receipt-facts dd,
+    .ops-order-card-head > strong,
+    .ops-financial-timeline time
+  ) {
+  font-variant-numeric: tabular-nums;
+}
+
+.ops .ops-amount {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.ops .ops-section-heading h3 {
+  font-weight: 620;
+  line-height: 1.35;
+}
+
+.ops .ops-table-wrap :is(th, td) {
+  padding-block: 12px;
+}
+
+.ops .ops-table-wrap th {
+  font-size: 12px;
+  font-weight: 620;
+}
+
+.ops .ops-refund-table tr[data-highlighted="true"] {
+  box-shadow: inset 0 0 0 1px rgba(156, 200, 244, 0.2);
+}
+
+.ops .ops-status {
+  font-weight: 550;
+}
+
+.ops
+  .ops-status:is(
+    [data-state="refunded"],
+    [data-state="succeeded"],
+    [data-state="recovered"]
+  ) {
+  color: var(--status-confirmed);
+}
+
+.ops
+  .ops-status:is(
+    [data-state="pending"],
+    [data-state="awaiting_approval"],
+    [data-state="payment_pending"],
+    [data-state="reconciling"],
+    [data-state="in_progress"],
+    [data-state="recoverable"]
+  ) {
+  color: var(--status-unknown);
+}
+
+.ops .ops-approval-dialog .ops-facts > div:last-child {
+  align-items: baseline;
+  margin-top: 4px;
+  padding-block: 12px;
+  border-bottom: 0;
+}
+
+.ops .ops-approval-dialog .ops-facts > div:last-child dd {
+  font-size: clamp(21px, 4vw, 28px);
+  font-weight: 670;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.ops .ops-approval-dialog > .ops-dialog-actions {
+  flex-shrink: 0;
+  margin-top: 0;
+  padding: 12px 28px 24px;
+  border-top: 1px solid var(--line);
+}
+
+.ops .ops-approval-dialog .ops-dialog-body {
+  padding-bottom: 12px;
+}
+
+.ops .ops-approval-dialog .ops-checkbox {
+  align-items: flex-start;
+  line-height: 1.5;
+  gap: 10px;
+}
+
+.ops .ops-approval-dialog .ops-checkbox input {
+  margin-block-start: 0;
+}
+
+@media (max-width: 900px) {
+  .ops .gnb__inner {
+    width: min(var(--col), calc(100% - 32px));
+    padding-inline: 0;
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+@media (max-width: 640px) {
+  .ops .gnb__inner {
+    gap: 8px;
+    height: calc(56px + env(safe-area-inset-top));
+  }
+
+  .ops .gnb__nav {
+    display: none;
+  }
+
+  .ops .ops-composer {
+    padding-inline: 14px 46px;
+  }
+
+  .ops .ops-composer textarea {
+    font-size: 14px;
+  }
+
+  .ops .ops-presets .stage__hint {
+    display: block;
+    margin-block-start: 12px;
+  }
+
+  .ops .ops-welcome {
+    width: calc(100% - 20px);
+  }
+
+  .ops .ops-welcome .ops-dialog-head {
+    padding-block-start: 12px;
+  }
+
+  .ops .ops-welcome .ops-dialog-body {
+    padding-block-start: 10px;
+  }
+
+  .ops-welcome-actions,
+  .ops .ops-approval-dialog > .ops-dialog-actions {
+    padding-inline: 18px;
+    padding-bottom: 16px;
+  }
+}
+
+@media (max-width: 460px) {
+  .ops .ops-product-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ops .ops-product-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ops .ops-product-table td {
+    border-bottom: 0;
+    padding: 5px 0;
+  }
+
+  .ops .ops-product-table td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .ops :is(.ops-product-table, .ops-refund-table) td[data-label] {
+    text-align: start;
+  }
+
+  .ops :is(.ops-product-table, .ops-refund-table) td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+  }
+}
+
+@media (max-width: 420px) {
+  .ops-welcome-actions {
+    flex-wrap: wrap;
+    justify-content: stretch;
+  }
+
+  .ops-welcome-actions .btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ops .ops-welcome {
+    animation: none;
+  }
+
+  .ops
+    :is(
+      .btn,
+      .ops-icon-button,
+      .ops-ledger-link,
+      .ops-text-button,
+      .ops-switch-track i
+    ) {
+    transition: none;
+  }
+}

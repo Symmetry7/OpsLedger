@@ -13,7 +13,7 @@ const metadata = {
       reason: "return",
     },
   ],
-  retrieval_modes: ["bm25"],
+  retrieval_modes: ["hybrid"],
   model: "test",
   inference_source: "explicit_test_provider",
   posthog_status: "disabled",
@@ -63,7 +63,7 @@ for (const failure of ["gateway", "html"] as const) {
     const mock = await startupRoutes(page, failure);
     await page.goto("/");
     await expect(
-      page.getByText("Connecting to the backend…", { exact: false }),
+      page.getByText("Connecting to OpsLedger…", { exact: false }),
     ).toBeVisible();
     await expect(page.locator(".ops-global-error")).toHaveCount(0);
     await expect(
@@ -78,7 +78,7 @@ for (const failure of ["gateway", "html"] as const) {
     ).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(".ops-global-error")).toHaveCount(0);
     await expect(
-      page.getByText("Connecting to the backend…", { exact: false }),
+      page.getByText("Connecting to OpsLedger…", { exact: false }),
     ).toHaveCount(0);
     expect(mock.writes).toEqual([]);
   });
@@ -110,11 +110,11 @@ test("a persistent outage has a bounded wait and still offers manual recovery", 
   await page.goto("/");
   await expect.poll(mock.attempts).toBeGreaterThanOrEqual(1);
   await expect(
-    page.getByText("Connecting to the backend…", { exact: false }),
+    page.getByText("Connecting to OpsLedger…", { exact: false }),
   ).toBeVisible();
   await page.clock.fastForward(151_000);
   await expect(
-    page.getByText("The backend is taking longer than expected.", {
+    page.getByText("Connecting is taking longer than expected.", {
       exact: false,
     }),
   ).toBeVisible();
