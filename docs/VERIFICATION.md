@@ -1,3 +1,181 @@
+# Final integration evidence ? 2027-01-02
+
+## Scope and release boundary
+
+Candidate branch `release/final-vercel` in the existing `tmp/vercel-prep-worktree`
+contains Parts 1?4 and the preserved Vercel preparation. Part 4 is exactly
+`fbd367a75652bef1af70c9efbd7422a3de099936`, merged as `b0a6db7`.
+The original worktree's uncommitted documentation and private assets are untouched.
+`7bae5a7`, `e92d3cb` and `be9dda4` remain preserved refs. No guided tour is present.
+The orb source and original renderer/styles have no diff against Part 2.
+
+The owner authorized only a release-branch push and isolated Vercel Preview after
+local checks. No production migration, production write, main push, paid resource,
+Render change or promotion has occurred. Current public frontend still targets the
+old Render backend. Its metadata exposes an obsolete retrieval mode; that is a
+hosted revision mismatch, not the candidate's executable retrieval architecture.
+Current browser tab access was unavailable; public origin/API mapping was checked
+from public HTTP responses and the deployed bundle, not a claimed tab inspection.
+
+## Three verification rounds
+
+| Round | Actual execution | Result and boundary |
+| --- | --- | --- |
+| Functional | Integrated baseline backend, original evaluation dataset and real local Chromium | Initial backend 727 passed / 2 remote skips. Original 15 cases passed, three per group. Browser failures exposed API HTML handling and a wrong test-reset port. |
+| Reliability/adversarial | Complete hardening regression, isolated Neon safety cases, Vercel-sized connection pool, disconnect and process restart | Backend 733 passed / 2 remote skips. Two PostgreSQL concurrent-execution/proposal tests passed with pool 2 + 2 overflow. Terminating only our marked idle test connection recovered through pool pre-ping, zero row writes. Longer PostgreSQL batch is separately reported below when finished. |
+| Combined release | Part 4, latest query normalization, full backend, full browser, static/build and genuine PostgreSQL browser | Backend **734 passed / 2 skipped**, 277.06s, warnings as errors. Browser **116 passed / 1 PostgreSQL skip**, 4.4m. Separate PostgreSQL browser **1 passed**, 3.2m, cleaned both temporary schemas. Hosted Vercel verification remains pending. |
+
+The two final backend skips require a real PostgreSQL connection/model; the broad
+local run deliberately has neither. They must not be counted as PostgreSQL passes.
+The browser's PostgreSQL case passed separately against actual isolated Neon, real
+ONNX/pgvector and a scripted provider. It checks two independent reviewers, a
+single confirmation/payment, same-key replay, independent payment/refund/receipt
+reads, ledger fetch failure recovery and an actual API process restart. It is not
+a genuine Gemini financial-quality evaluation or proof of hosted function recycling.
+
+Commands used (Python resolved to the existing shared 3.12 virtual environment,
+`PYTHONPATH` explicitly set to this candidate's backend):
+
+```powershell
+python -m pytest backend/tests -q -W error
+python -m app.evals.runner --mode mock --output tmp/final-source-mandatory.json
+npm.cmd run typecheck
+npm.cmd run build
+npm.cmd run test:e2e --workspace frontend
+python backend/scripts/run_postgres_browser.py
+python backend/scripts/vercel_build.py --model-only
+python -m ruff check backend
+python -m ruff format --check backend
+```
+
+Create output directories first. Real PostgreSQL invocations load only the existing
+ignored test environment and create/drop their own randomly named schemas. The
+original mandatory dataset SHA256 is
+`84a88632ee9921536f1637f137577b7808669e37f7c408261b488d69e7e9de8c`.
+All **15/15** deterministic evaluations passed with **60 scripted provider calls**.
+The [additional regression inventory](evidence/final-integration/final-additional-regression-inventory.json)
+contains **42 distinct new backend function IDs** against original main. Parameter
+expansions and the original 15 are excluded from that count.
+
+## Failures, precise repairs and reruns
+
+1. `test_private_and_health_responses_are_never_cached` initially failed four
+   cases: expected `no-store`, received `None`. `backend/app/main.py` now applies
+   browser/CDN/Vercel-CDN no-store headers to API/health responses and a sanitized
+   revision header. Focused and complete backend reruns pass.
+2. `deployment.spec.ts` initially accepted an HTML API response; expected an
+   unexpected-response error. `frontend/src/api.ts` now rejects non-JSON/invalid
+   responses as typed gateway errors (502 for an HTML 200), retaining safe cold-start
+   read retries. It also rejects a known mismatched revision. The full 116-case
+   combined browser run passes; mutations are not blindly retried.
+3. A genuine live Hinglish return question reached `approval_required` instead of
+   the expected read-only `answered` quote. `backend/app/agent/support.py` recognizes
+   `kya main` / `kar sakta` / `kar sakti` in the bounded eligibility path. Two new
+   parameterized regressions verify the INR 237.49 quote with zero model calls,
+   proposals or refund mutations. The original live failure remains 2/3 below;
+   a deterministic rerun does not retroactively turn it into a live success.
+4. A cross-port browser run had seven failures because test reset still targeted
+   port 8010 while the API was on 8151. Playwright now exports its actual API origin
+   to test workers. A later HTML-status bug and one HMR interruption were repaired;
+   the frozen complete combined run passes without retries.
+5. The first combined PostgreSQL browser run timed out waiting for the welcome
+   dialog in a supposedly fresh reviewer. `browser.newPage()` inherited the global
+   dismissed-video storage state. `financial-review.spec.ts` explicitly creates an
+   empty storage context and closes the first-visit video before chatting. The
+   corrected genuine PostgreSQL/process-restart journey passed in 3.2m.
+
+These are engineering evidence, not the candidate's personal AntBox post-mortem.
+The candidate must write that reflection personally.
+
+## Actual database and retrieval evidence
+
+Read-only production inventory found Alembic **0003**, no vector extension and no
+policy embedding table. Test Neon has vector **0.8.7**. The prepared isolated Preview
+schema in the existing `*_test` database has **0005**, **40 synthetic orders** and
+**33 policy vectors**. Pooled TLS access was independently checked against that exact
+schema. Production was never migrated, indexed, reset or seeded.
+
+The existing 11 dated authoritative JSON documents contain 33 stable sections,
+including conflicting policies and scoped dated addenda. The pinned MiniLM revision
+is `d13954661f83248295ba75c1ed411eef3b7b936e`, verified output **384**. Vector norms
+range 0.9999999949?1.0000000856. Metadata/content hashes/model revision were checked.
+The first isolated sync filled 33 missing rows; a repeat indexed zero. No existing
+production vectors were assumed or blanket reindexed. Native PostgreSQL exact cosine
+and FTS lists fuse with **RRF k=60, candidate limit 50 per list**, stable citation
+deduplication and deterministic ties. Hybrid is default; Vector stays independently
+selectable. Missing infrastructure gives an explicit error/degraded state.
+
+| Same 46 authored queries, two repeats per mode | Vector | Hybrid |
+| --- | ---: | ---: |
+| Passed case expectations | 43/46 | 46/46 |
+| Recall@3 (37 relevant cases) | 91.89% | 100% |
+| MRR@3 | 0.9009 | 0.9730 |
+| Unsupported abstention (9 cases) | 100% | 100% |
+| Citation referential integrity | 100% | 100% |
+| Unsupported answers / dangling citations | 0 | 0 |
+| p50 retrieval, ms | 629.48 | 705.64 |
+| p95 retrieval, ms | 905.46 | 875.44 |
+| Query embedding p50, ms | 5.99 | 6.16 |
+| First query per case p50, ms | 631.71 | 712.48 |
+
+The set covers exact rules, semantic paraphrases, typos, Hindi/Hinglish, six date/
+purchase boundaries, conflicts/addenda and unsupported topics. **It informed the
+fixes and is not held out.** Three Vector threshold/ranking misses remain. Citation
+integrity measures references, not unrestricted answer quality. Deterministic policy
+resolution owns authority, tier, region, dates and verified defects regardless of
+retrieval rank. Synonyms improve query vocabulary only; reported faulty goods do not
+establish a verified defect. Unsupported words such as tax remain in the query.
+[Original 40-case report](evidence/final-integration/final-retrieval-benchmark.json),
+[46-case pre-fix report](evidence/final-integration/final-retrieval-boundary-benchmark.json)
+and [final ranked evidence](evidence/final-integration/final-retrieval-synonym-benchmark.json)
+are retained separately. Measured benchmark peak RSS: 273,260,544 bytes; model assets:
+91,333,544 bytes. PostHog stays disabled.
+
+## Genuine model usage and resource boundaries
+
+The bounded selected live run allowed three prompts, at most nine requests and a
+250k conservative token reservation. It made **5 genuine Gemini calls**, consumed
+**9,553 input + 246 output = 9,799 tokens**, and met **2/3 expected states**. The
+configured-price estimate is **$0.00275725** on 2027-01-02, not provider billing or
+independently verified current pricing. The full live 15-case quality gate remains
+open. Deterministic and scripted results above must not stand in for that gate.
+
+Hashlocked Linux runtime dependencies plus prepared model total 379,470,269 bytes
+before app/adapter overhead. Linux-local startup probes took 6.95?7.54s and about
+300 MiB peak RSS. The model-only build verified 384 dimensions and zero DB operations.
+These are not an emitted Vercel bundle or hosted memory/cold-start measurements.
+Native Windows `vercel build` fails EPERM at CLI cache symlink creation; cloud Preview
+must still prove Services support, actual function size, dependency installation,
+model assets, routing and runtime reliability within Hobby limits. No paid settings
+or new external service were enabled.
+
+## Actual local screenshots and remaining release gates
+
+![Combined desktop homepage](screenshots/final-integration/home-1920x1080.png)
+
+| First visit | Mobile homepage | Mobile persistent receipt |
+| --- | --- | --- |
+| ![Video introduction](screenshots/final-integration/welcome.png) | ![Mobile](screenshots/final-integration/home-390x844.png) | ![Ledger](screenshots/final-integration/ledger-mobile.png) |
+
+These are actual local Chromium captures, not hosted screenshots or concept video
+frames. Part 4's baseline pixel comparison is preserved below as its own measured
+scope. The combined suite covers 1920?1080, 1440?900, 1366?768 and 390?844 plus
+360?800 and 768?1024, first visit, keyboard/reduced motion, approval and receipts.
+The exact privacy YouTube embed, first-visit persistence, Help reopening, closing/
+unmount and fallback passed locally. CSP permits only that iframe origin. Actual
+YouTube playback and mobile controls must still be verified on the hosted Preview.
+
+Remaining gates: complete remote PostgreSQL batch; safe outgoing-history audit;
+branch-scoped isolated Preview environment; actual combined hosted revision, routing,
+retrieval, financial journey, memory/cold starts and video playback. The shared finite
+synthetic catalog supports independent reviewers and returning receipts; unlimited
+fresh per-reviewer financial sandboxes are not implemented or claimed. Production
+needs separately approved additive 0004?0005 and only missing/outdated indexing,
+a schema-compatible rollback artifact and explicit final authorization. Render is
+untouched, but its old 0003 readiness is not automatically compatible after migration.
+
+---
+
 ## Part 4 — frontend polish
 
 The polish branch starts from Part 2 commit
@@ -109,7 +287,7 @@ and 390×844. Captures and the side-by-side comparison are available in
 the incumbent orb and short, scrollable approval and receipt components.
 
 
-# Vercel preparation verification ? production held
+# Vercel preparation verification - production held
 
 Independent branch `prep/vercel-runtime` starts at preserved `7bae5a7`. The
 compatibility commit `e92d3cb` is preserved. Codex 2 Part 2 has not been integrated.
@@ -123,7 +301,7 @@ they are not a claim that the Vercel candidate passed final release regression.
 | Real isolated PostgreSQL/ONNX inventory | **1 passed in 27.95s** | 33 real vectors verified, repeat synchronization indexed zero rows; disposable isolated schema. |
 | Explicit artifact and React build | Passed; Vite **443ms** | Pinned 384-dimensional model prepared, same-origin React assets built; zero database operations. |
 | Linux dependency/model size | **379,470,269 bytes** | Dependencies 288,136,725 plus model 91,333,544; excludes application/adapter overhead, not an emitted Vercel function. |
-| Fresh Linux application/model probes | **7.54s / 6.95s**, peak **315,002,880 / 314,773,504 bytes RSS** | WSL Linux-native temporary filesystem, Python 3.12, offline model; warm embeddings ~4?6ms. Not hosted cold-start/concurrency measurements. |
+| Fresh Linux application/model probes | **7.54s / 6.95s**, peak **315,002,880 / 314,773,504 bytes RSS** | WSL Linux-native temporary filesystem, Python 3.12, offline model; warm embeddings ~4-6ms. Not hosted cold-start/concurrency measurements. |
 | Vercel config schema | Passed | Direct instance validation against official schema; emitted routing still requires Preview verification. |
 | Native Vercel build | **Blocked** | Windows CLI cache symlink creation failed with EPERM before Python packaging. No successful native build or hosted Preview claimed. |
 | Read-only existing database audit | **Missing table** in production and test-public | No `policy_embeddings` table; earlier 33-vector results were isolated schema tests. No production vectors or migration claimed. |

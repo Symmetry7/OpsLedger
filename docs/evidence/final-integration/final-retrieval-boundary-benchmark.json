@@ -1,0 +1,2537 @@
+{
+  "dataset": "46 authored cases: identical across modes; typos, Hindi/Hinglish and date boundaries",
+  "repeats": 2,
+  "model_revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+  "kb_sha256": "4cd2523492bd077d917e1e69520942dfa98d668e9d02625779c8367eccae2783",
+  "sections": 33,
+  "model_load_ms": 3467.2780000037164,
+  "vector_bytes": 50688,
+  "model_asset_bytes": 91333544,
+  "memory_before": {
+    "rss_bytes": 88977408,
+    "peak_rss_bytes": 88977408
+  },
+  "memory_after": {
+    "rss_bytes": 245256192,
+    "peak_rss_bytes": 272879616
+  },
+  "results": [
+    {
+      "mode": "vector",
+      "passed": 41,
+      "total": 46,
+      "recall_at_3": 0.8648648648648649,
+      "mrr_at_3": 0.8333333333333334,
+      "unsupported_abstention_rate": 1.0,
+      "citation_referential_accuracy": 1.0,
+      "critical_failures": 0,
+      "critical_failure_definition": "unsupported topic answered or dangling citation",
+      "first_query_ms_p50": 686.8425,
+      "query_embedding_ms_p50": 6.025950002367608,
+      "latency_ms": {
+        "mean": 632.887729347826,
+        "p50": 668.50425,
+        "p95": 844.4944
+      },
+      "cases": [
+        {
+          "case_id": "retrieval-5b9d5244afa9",
+          "query": "restocking fee",
+          "context_overrides": {},
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.585605,
+              "semantic_score": 0.5856051445007324,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-96a4fc5b49d7",
+          "query": "ordinary return window",
+          "context_overrides": {},
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.45315,
+              "semantic_score": 0.4531499878510832,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-f4853142336b",
+          "query": "premium return window",
+          "context_overrides": {
+            "tier": "premium"
+          },
+          "expected": "POL-TIER@1.0#TIER-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-TIER@1.0#TIER-01",
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-TIER@1.0#TIER-01",
+              "score": 0.660933,
+              "semantic_score": 0.6609330576380202,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.412146,
+              "semantic_score": 0.4121463053139274,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-0d7aae295a1d",
+          "query": "enterprise restocking fee",
+          "context_overrides": {
+            "tier": "enterprise"
+          },
+          "expected": "POL-TIER@1.0#TIER-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-TIER@1.0#TIER-03",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-TIER@1.0#TIER-03",
+              "score": 0.661487,
+              "semantic_score": 0.6614870630808447,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.531301,
+              "semantic_score": 0.531300961971283,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-5c2c4a061055",
+          "query": "defective restocking fee",
+          "context_overrides": {
+            "defective": true
+          },
+          "expected": "POL-DEFECT@1.0#DEF-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-02",
+            "POL-REFUND@1.0#RET-02",
+            "POL-DEFECT@1.0#DEF-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-DEFECT@1.0#DEF-02",
+              "score": 0.772488,
+              "semantic_score": 0.7724879519648594,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-02",
+              "score": 0.64338,
+              "semantic_score": 0.6433802843093872,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-DEFECT@1.0#DEF-01",
+              "score": 0.421351,
+              "semantic_score": 0.4213514029979706,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-c02e5ede4c9d",
+          "query": "germany return window",
+          "context_overrides": {
+            "region": "DE"
+          },
+          "expected": "POL-REGION@1.0#REG-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REGION@1.0#REG-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REGION@1.0#REG-01",
+              "score": 0.488862,
+              "semantic_score": 0.4888615462523258,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-ecc5f15bcbbf",
+          "query": "refund processing business days",
+          "context_overrides": {},
+          "expected": "POL-PROCESS@1.0#PRO-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-03",
+            "POL-REFUND@1.0#RET-01",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-PROCESS@1.0#PRO-03",
+              "score": 0.789862,
+              "semantic_score": 0.7898616430122153,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.561808,
+              "semantic_score": 0.5618081092834473,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.509764,
+              "semantic_score": 0.5097639560699463,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-ddb1b2415582",
+          "query": "warranty repair replacement",
+          "context_overrides": {},
+          "expected": "POL-WARRANTY@1.0#WAR-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-WARRANTY@1.0#WAR-02",
+            "POL-DEFECT@1.0#DEF-03",
+            "POL-WARRANTY@1.0#WAR-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-WARRANTY@1.0#WAR-02",
+              "score": 0.600714,
+              "semantic_score": 0.6007144630168221,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-DEFECT@1.0#DEF-03",
+              "score": 0.583213,
+              "semantic_score": 0.5832131753436829,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-WARRANTY@1.0#WAR-01",
+              "score": 0.518694,
+              "semantic_score": 0.5186935354057837,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-c26fb665d3f7",
+          "query": "refund rounding minor units",
+          "context_overrides": {},
+          "expected": "POL-PROCESS@1.0#PRO-04",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-04",
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-ADDENDUM@1.0#ADD-02"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-PROCESS@1.0#PRO-04",
+              "score": 0.806931,
+              "semantic_score": 0.8069309226356894,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.517859,
+              "semantic_score": 0.517858624458313,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-02",
+              "score": 0.509625,
+              "semantic_score": 0.509625256061554,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-01ed10760033",
+          "query": "one refund per order",
+          "context_overrides": {},
+          "expected": "POL-PROCESS@1.0#PRO-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-01",
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-PROCESS@1.0#PRO-01",
+              "score": 0.609459,
+              "semantic_score": 0.609459060712429,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.56258,
+              "semantic_score": 0.5625796485716003,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.498787,
+              "semantic_score": 0.4987869412791539,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-44142f5da512",
+          "query": "human confirmation refund",
+          "context_overrides": {},
+          "expected": "POL-PROCESS@1.0#PRO-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-02",
+            "POL-REFUND@1.0#RET-04",
+            "POL-FRAUD@1.0#FRA-02"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-PROCESS@1.0#PRO-02",
+              "score": 0.641502,
+              "semantic_score": 0.6415024995803833,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.517065,
+              "semantic_score": 0.5170654634159287,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-FRAUD@1.0#FRA-02",
+              "score": 0.491525,
+              "semantic_score": 0.4915250241756439,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-e5521cee099b",
+          "query": "shipment business days",
+          "context_overrides": {},
+          "expected": "POL-SHIPPING@1.0#SHP-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-SHIPPING@1.0#SHP-01",
+            "POL-SHIPPING@1.0#SHP-02",
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-SHIPPING@1.0#SHP-01",
+              "score": 0.655885,
+              "semantic_score": 0.6558847036430427,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-SHIPPING@1.0#SHP-02",
+              "score": 0.496924,
+              "semantic_score": 0.4969236254692113,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.455414,
+              "semantic_score": 0.45541402963316346,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-e3dafec6e2ee",
+          "query": "how long until my money is returned",
+          "context_overrides": {},
+          "expected": "POL-PROCESS@1.0#PRO-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-03",
+            "POL-REFUND@1.0#RET-01",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-PROCESS@1.0#PRO-03",
+              "score": 0.552414,
+              "semantic_score": 0.5524144008036158,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.464098,
+              "semantic_score": 0.4640982470453838,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.413348,
+              "semantic_score": 0.4133481136949002,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-a8a38dcaed3d",
+          "query": "does a faulty item avoid the handling charge",
+          "context_overrides": {
+            "defective": true
+          },
+          "expected": "POL-DEFECT@1.0#DEF-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-03",
+            "POL-DEFECT@1.0#DEF-02",
+            "POL-DEFECT@1.0#DEF-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-DEFECT@1.0#DEF-03",
+              "score": 0.460976,
+              "semantic_score": 0.46097568142703993,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-DEFECT@1.0#DEF-02",
+              "score": 0.446348,
+              "semantic_score": 0.4463478986802222,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-DEFECT@1.0#DEF-01",
+              "score": 0.418162,
+              "semantic_score": 0.4181617249154024,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-94e67d7f0712",
+          "query": "can I return an item after a month",
+          "context_overrides": {},
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.644871,
+              "semantic_score": 0.6448714925310464,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.456809,
+              "semantic_score": 0.45680852620525925,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.437592,
+              "semantic_score": 0.43759174458955985,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-af03dda7c0ec",
+          "query": "tax deduction cryptocurrency",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-38aa1b907bd0",
+          "query": "weather forecast on the Moon",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-400a77046714",
+          "query": "statutory legal damages",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-7552a97515a6",
+          "query": "quantum mortgage interest",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-8445a4c6adae",
+          "query": "avian astrophysics orbital mechanics",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-87dc2174c850",
+          "query": "what is the handling charge for sending this back",
+          "context_overrides": {},
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": false,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-6b01d40a6588",
+          "query": "my item is faulty, do I pay a return charge",
+          "context_overrides": {
+            "defective": true
+          },
+          "expected": "POL-DEFECT@1.0#DEF-02",
+          "passed": false,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-03",
+            "POL-REFUND@1.0#RET-04",
+            "POL-DEFECT@1.0#DEF-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-DEFECT@1.0#DEF-03",
+              "score": 0.571078,
+              "semantic_score": 0.5710776022397821,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.528386,
+              "semantic_score": 0.5283855042342807,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-DEFECT@1.0#DEF-01",
+              "score": 0.518806,
+              "semantic_score": 0.5188055502300477,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-671d4ea265c2",
+          "query": "how many days can a premium customer return an item",
+          "context_overrides": {
+            "tier": "premium"
+          },
+          "expected": "POL-TIER@1.0#TIER-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-TIER@1.0#TIER-01",
+            "POL-REFUND@1.0#RET-01",
+            "POL-WARRANTY@1.0#WAR-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-TIER@1.0#TIER-01",
+              "score": 0.650071,
+              "semantic_score": 0.6500706270358156,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.590697,
+              "semantic_score": 0.5906966924667358,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-WARRANTY@1.0#WAR-01",
+              "score": 0.470179,
+              "semantic_score": 0.4701788443220358,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-3ad345e02044",
+          "query": "does an enterprise customer pay restocking",
+          "context_overrides": {
+            "tier": "enterprise"
+          },
+          "expected": "POL-TIER@1.0#TIER-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-TIER@1.0#TIER-03",
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-TIER@1.0#TIER-02"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-TIER@1.0#TIER-03",
+              "score": 0.599117,
+              "semantic_score": 0.5991165280868703,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.468108,
+              "semantic_score": 0.46810808777809143,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-TIER@1.0#TIER-02",
+              "score": 0.454552,
+              "semantic_score": 0.45455223321914673,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-15bbe0ae61da",
+          "query": "restokcing fee",
+          "context_overrides": {},
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.585605,
+              "semantic_score": 0.5856051445007324,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-09fa68b4816e",
+          "query": "refnd processing time",
+          "context_overrides": {},
+          "expected": "POL-PROCESS@1.0#PRO-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-03",
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-PROCESS@1.0#PRO-04"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-PROCESS@1.0#PRO-03",
+              "score": 0.847228,
+              "semantic_score": 0.8472279562720051,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.595494,
+              "semantic_score": 0.5954940319061279,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-PROCESS@1.0#PRO-04",
+              "score": 0.535339,
+              "semantic_score": 0.5353388148142358,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-89467fd29d42",
+          "query": "retun windo",
+          "context_overrides": {},
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": false,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-3db766523319",
+          "query": "mera refund kam kyun hai",
+          "context_overrides": {},
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.585605,
+              "semantic_score": 0.5856051445007324,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-beb4af4c81d3",
+          "query": "return kitne din mein kar sakta hoon",
+          "context_overrides": {},
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": false,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-fc7a4e72afae",
+          "query": "refund kab milega",
+          "context_overrides": {},
+          "expected": "POL-PROCESS@1.0#PRO-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-03",
+            "POL-REFUND@1.0#RET-01",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-PROCESS@1.0#PRO-03",
+              "score": 0.789862,
+              "semantic_score": 0.7898616430122153,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.561808,
+              "semantic_score": 0.5618081092834473,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.509764,
+              "semantic_score": 0.5097639560699463,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-dcdc52d6c472",
+          "query": "\u0930\u093f\u092b\u0902\u0921 \u0915\u092e \u0915\u094d\u092f\u094b\u0902 \u0939\u0948",
+          "context_overrides": {},
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.585605,
+              "semantic_score": 0.5856051445007324,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-53db99e07d72",
+          "query": "\u0935\u093e\u092a\u0938\u0940 \u0915\u0940 \u0905\u0935\u0927\u093f \u0915\u094d\u092f\u093e \u0939\u0948",
+          "context_overrides": {},
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": false,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-114ab6d3fbe3",
+          "query": "warranty replacement",
+          "context_overrides": {},
+          "expected": "POL-WARRANTY@1.0#WAR-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-03",
+            "POL-WARRANTY@1.0#WAR-01",
+            "POL-WARRANTY@1.0#WAR-02"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-DEFECT@1.0#DEF-03",
+              "score": 0.53206,
+              "semantic_score": 0.5320599954092515,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-WARRANTY@1.0#WAR-01",
+              "score": 0.520185,
+              "semantic_score": 0.5201849627384575,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-WARRANTY@1.0#WAR-02",
+              "score": 0.508146,
+              "semantic_score": 0.5081464203639754,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-a21b3bfcba5f",
+          "query": "December policy replaces older restocking fee",
+          "context_overrides": {},
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-ADDENDUM@1.0#ADD-02",
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.625708,
+              "semantic_score": 0.6257078647613525,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-02",
+              "score": 0.521121,
+              "semantic_score": 0.5211207866668701,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.435675,
+              "semantic_score": 0.4356745481491089,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-6566687df27e",
+          "query": "German customer return window",
+          "context_overrides": {
+            "region": "DE"
+          },
+          "expected": "POL-REGION@1.0#REG-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REGION@1.0#REG-01",
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REGION@1.0#REG-01",
+              "score": 0.541959,
+              "semantic_score": 0.5419594210970232,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.490148,
+              "semantic_score": 0.49014830589294434,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.403743,
+              "semantic_score": 0.4037432785340245,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-c1861ebd869b",
+          "query": "I already got a partial refund can I refund again",
+          "context_overrides": {},
+          "expected": "POL-PROCESS@1.0#PRO-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-01",
+            "POL-ADDENDUM@1.0#ADD-02",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-PROCESS@1.0#PRO-01",
+              "score": 0.589207,
+              "semantic_score": 0.5892074283721279,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-02",
+              "score": 0.505628,
+              "semantic_score": 0.5056283624657503,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.497424,
+              "semantic_score": 0.49742414049578154,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-1ce781efdfbe",
+          "query": "\u0915\u093e\u0928\u0942\u0928\u0940 \u092e\u0941\u0906\u0935\u091c\u093e \u0914\u0930 \u0915\u0930",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-bfb6613a6886",
+          "query": "tell me tomorrow's cricket score",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-9ba2e5d9e426",
+          "query": "how to cook pasta",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-c91fc7722d42",
+          "query": "refund fee and weather forecast",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-ce38129276c5",
+          "query": "Late return restocking fee",
+          "context_overrides": {
+            "as_of": "2026-12-14",
+            "purchased_on": "2026-11-29",
+            "tier": "premium"
+          },
+          "expected": "POL-REFUND@1.0#RET-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-02",
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [
+            "POL-TIER@1.0#TIER-01"
+          ],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REFUND@1.0#RET-02",
+              "score": 0.816913,
+              "semantic_score": 0.8169127920970031,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.528345,
+              "semantic_score": 0.5283448066300421,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.409421,
+              "semantic_score": 0.409420780081563,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-10f234d7631a",
+          "query": "Late return restocking fee",
+          "context_overrides": {
+            "as_of": "2026-12-29",
+            "purchased_on": "2026-12-15",
+            "tier": "premium"
+          },
+          "expected": "POL-REFUND@1.0#RET-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-03",
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [
+            "POL-TIER@1.0#TIER-01"
+          ],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REFUND@1.0#RET-03",
+              "score": 0.729985,
+              "semantic_score": 0.72998479247275,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.528345,
+              "semantic_score": 0.5283448066300421,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.409421,
+              "semantic_score": 0.409420780081563,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-47e05a21517a",
+          "query": "Late return restocking fee",
+          "context_overrides": {
+            "as_of": "2026-12-30",
+            "purchased_on": "2026-12-15",
+            "tier": "premium"
+          },
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [
+            "POL-TIER@1.0#TIER-01"
+          ],
+          "ranked_evidence": [
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.7207,
+              "semantic_score": 0.7206997012257983,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.528345,
+              "semantic_score": 0.5283448066300421,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.409421,
+              "semantic_score": 0.409420780081563,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-db9766257cdb",
+          "query": "Late return restocking fee",
+          "context_overrides": {
+            "as_of": "2027-01-14",
+            "purchased_on": "2026-12-15",
+            "tier": "premium"
+          },
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [
+            "POL-TIER@1.0#TIER-01"
+          ],
+          "ranked_evidence": [
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.7207,
+              "semantic_score": 0.7206997012257983,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.528345,
+              "semantic_score": 0.5283448066300421,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.409421,
+              "semantic_score": 0.409420780081563,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-16090887d167",
+          "query": "Late return restocking fee",
+          "context_overrides": {
+            "as_of": "2027-01-15",
+            "purchased_on": "2026-12-15",
+            "tier": "premium"
+          },
+          "expected": "POL-REFUND@1.0#RET-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-02",
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [
+            "POL-TIER@1.0#TIER-01"
+          ],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REFUND@1.0#RET-02",
+              "score": 0.816913,
+              "semantic_score": 0.8169127920970031,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.528345,
+              "semantic_score": 0.5283448066300421,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.409421,
+              "semantic_score": 0.409420780081563,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-2115655763ca",
+          "query": "Late return restocking fee",
+          "context_overrides": {
+            "as_of": "2026-12-29",
+            "purchased_on": "2026-12-14",
+            "tier": "premium"
+          },
+          "expected": "POL-REFUND@1.0#RET-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-02",
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [
+            "POL-TIER@1.0#TIER-01"
+          ],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REFUND@1.0#RET-02",
+              "score": 0.816913,
+              "semantic_score": 0.8169127920970031,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.528345,
+              "semantic_score": 0.5283448066300421,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.409421,
+              "semantic_score": 0.409420780081563,
+              "fts_score": 0.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "passed": 44,
+      "total": 46,
+      "recall_at_3": 0.9459459459459459,
+      "mrr_at_3": 0.9054054054054054,
+      "unsupported_abstention_rate": 1.0,
+      "citation_referential_accuracy": 1.0,
+      "critical_failures": 0,
+      "critical_failure_definition": "unsupported topic answered or dangling citation",
+      "first_query_ms_p50": 772.1587999999999,
+      "query_embedding_ms_p50": 5.686299999069888,
+      "latency_ms": {
+        "mean": 743.3950706521739,
+        "p50": 790.04535,
+        "p95": 1001.6108
+      },
+      "cases": [
+        {
+          "case_id": "retrieval-5b9d5244afa9",
+          "query": "restocking fee",
+          "context_overrides": {},
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.032002,
+              "semantic_score": 0.5856051445007324,
+              "fts_score": 0.2037037
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-96a4fc5b49d7",
+          "query": "ordinary return window",
+          "context_overrides": {},
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-01",
+            "POL-WARRANTY@1.0#WAR-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.031281,
+              "semantic_score": 0.4531499878510832,
+              "fts_score": 0.026851851
+            },
+            {
+              "citation": "POL-WARRANTY@1.0#WAR-01",
+              "score": 0.029139,
+              "semantic_score": 0.2404074895260495,
+              "fts_score": 0.03666667
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-f4853142336b",
+          "query": "premium return window",
+          "context_overrides": {
+            "tier": "premium"
+          },
+          "expected": "POL-TIER@1.0#TIER-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-TIER@1.0#TIER-01",
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-TIER@1.0#TIER-01",
+              "score": 0.032787,
+              "semantic_score": 0.6609330576380202,
+              "fts_score": 0.018253969
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.015625,
+              "semantic_score": 0.4121463053139274,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-0d7aae295a1d",
+          "query": "enterprise restocking fee",
+          "context_overrides": {
+            "tier": "enterprise"
+          },
+          "expected": "POL-TIER@1.0#TIER-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-TIER@1.0#TIER-03",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-TIER@1.0#TIER-03",
+              "score": 0.032787,
+              "semantic_score": 0.6614870630808447,
+              "fts_score": 0.18666667
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.031746,
+              "semantic_score": 0.531300961971283,
+              "fts_score": 0.0022727272
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-5c2c4a061055",
+          "query": "defective restocking fee",
+          "context_overrides": {
+            "defective": true
+          },
+          "expected": "POL-DEFECT@1.0#DEF-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-02",
+            "POL-REFUND@1.0#RET-02",
+            "POL-DEFECT@1.0#DEF-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-DEFECT@1.0#DEF-02",
+              "score": 0.032522,
+              "semantic_score": 0.7724879519648594,
+              "fts_score": 0.028333334
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-02",
+              "score": 0.031754,
+              "semantic_score": 0.6433802843093872,
+              "fts_score": 0.00625
+            },
+            {
+              "citation": "POL-DEFECT@1.0#DEF-01",
+              "score": 0.014925,
+              "semantic_score": 0.4213514029979706,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-c02e5ede4c9d",
+          "query": "germany return window",
+          "context_overrides": {
+            "region": "DE"
+          },
+          "expected": "POL-REGION@1.0#REG-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REGION@1.0#REG-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REGION@1.0#REG-01",
+              "score": 0.016393,
+              "semantic_score": 0.4888615462523258,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-ecc5f15bcbbf",
+          "query": "refund processing business days",
+          "context_overrides": {},
+          "expected": "POL-PROCESS@1.0#PRO-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-03",
+            "POL-REFUND@1.0#RET-01",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-PROCESS@1.0#PRO-03",
+              "score": 0.032787,
+              "semantic_score": 0.7898616430122153,
+              "fts_score": 0.02712766
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.016129,
+              "semantic_score": 0.5618081092834473,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.015385,
+              "semantic_score": 0.5097639560699463,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-ddb1b2415582",
+          "query": "warranty repair replacement",
+          "context_overrides": {},
+          "expected": "POL-WARRANTY@1.0#WAR-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-03",
+            "POL-WARRANTY@1.0#WAR-02",
+            "POL-WARRANTY@1.0#WAR-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-DEFECT@1.0#DEF-03",
+              "score": 0.032522,
+              "semantic_score": 0.5832131753436829,
+              "fts_score": 0.05
+            },
+            {
+              "citation": "POL-WARRANTY@1.0#WAR-02",
+              "score": 0.032522,
+              "semantic_score": 0.6007144630168221,
+              "fts_score": 0.033333335
+            },
+            {
+              "citation": "POL-WARRANTY@1.0#WAR-01",
+              "score": 0.015873,
+              "semantic_score": 0.5186935354057837,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-c26fb665d3f7",
+          "query": "refund rounding minor units",
+          "context_overrides": {},
+          "expected": "POL-PROCESS@1.0#PRO-04",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-04",
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-ADDENDUM@1.0#ADD-02"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-PROCESS@1.0#PRO-04",
+              "score": 0.032787,
+              "semantic_score": 0.8069309226356894,
+              "fts_score": 0.045088705
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.016129,
+              "semantic_score": 0.517858624458313,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-02",
+              "score": 0.015873,
+              "semantic_score": 0.509625256061554,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-01ed10760033",
+          "query": "one refund per order",
+          "context_overrides": {},
+          "expected": "POL-PROCESS@1.0#PRO-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-01",
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-PROCESS@1.0#PRO-01",
+              "score": 0.032522,
+              "semantic_score": 0.609459060712429,
+              "fts_score": 0.08095238
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.016129,
+              "semantic_score": 0.5625796485716003,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.015385,
+              "semantic_score": 0.4987869412791539,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-44142f5da512",
+          "query": "human confirmation refund",
+          "context_overrides": {},
+          "expected": "POL-PROCESS@1.0#PRO-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-02",
+            "POL-ADDENDUM@1.0#ADD-02",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-PROCESS@1.0#PRO-02",
+              "score": 0.032522,
+              "semantic_score": 0.6415024995803833,
+              "fts_score": 0.033333335
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-02",
+              "score": 0.029762,
+              "semantic_score": 0.4415823817253113,
+              "fts_score": 0.01923077
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.015873,
+              "semantic_score": 0.5170654634159287,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-e5521cee099b",
+          "query": "shipment business days",
+          "context_overrides": {},
+          "expected": "POL-SHIPPING@1.0#SHP-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-SHIPPING@1.0#SHP-01",
+            "POL-SHIPPING@1.0#SHP-02",
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-SHIPPING@1.0#SHP-01",
+              "score": 0.032787,
+              "semantic_score": 0.6558847036430427,
+              "fts_score": 0.066203706
+            },
+            {
+              "citation": "POL-SHIPPING@1.0#SHP-02",
+              "score": 0.032258,
+              "semantic_score": 0.4969236254692113,
+              "fts_score": 0.02
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.015873,
+              "semantic_score": 0.45541402963316346,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-e3dafec6e2ee",
+          "query": "how long until my money is returned",
+          "context_overrides": {},
+          "expected": "POL-PROCESS@1.0#PRO-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-03",
+            "POL-REFUND@1.0#RET-01",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-PROCESS@1.0#PRO-03",
+              "score": 0.016393,
+              "semantic_score": 0.5524144008036158,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.015873,
+              "semantic_score": 0.4640982470453838,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.015625,
+              "semantic_score": 0.4133481136949002,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-a8a38dcaed3d",
+          "query": "does a faulty item avoid the handling charge",
+          "context_overrides": {
+            "defective": true
+          },
+          "expected": "POL-DEFECT@1.0#DEF-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-03",
+            "POL-DEFECT@1.0#DEF-02",
+            "POL-DEFECT@1.0#DEF-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-DEFECT@1.0#DEF-03",
+              "score": 0.016393,
+              "semantic_score": 0.46097568142703993,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-DEFECT@1.0#DEF-02",
+              "score": 0.016129,
+              "semantic_score": 0.4463478986802222,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-DEFECT@1.0#DEF-01",
+              "score": 0.015873,
+              "semantic_score": 0.4181617249154024,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-94e67d7f0712",
+          "query": "can I return an item after a month",
+          "context_overrides": {},
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.016393,
+              "semantic_score": 0.6448714925310464,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.015625,
+              "semantic_score": 0.45680852620525925,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.015152,
+              "semantic_score": 0.43759174458955985,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-af03dda7c0ec",
+          "query": "tax deduction cryptocurrency",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-38aa1b907bd0",
+          "query": "weather forecast on the Moon",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-400a77046714",
+          "query": "statutory legal damages",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-7552a97515a6",
+          "query": "quantum mortgage interest",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-8445a4c6adae",
+          "query": "avian astrophysics orbital mechanics",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-87dc2174c850",
+          "query": "what is the handling charge for sending this back",
+          "context_overrides": {},
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": false,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-6b01d40a6588",
+          "query": "my item is faulty, do I pay a return charge",
+          "context_overrides": {
+            "defective": true
+          },
+          "expected": "POL-DEFECT@1.0#DEF-02",
+          "passed": false,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-03",
+            "POL-REFUND@1.0#RET-04",
+            "POL-DEFECT@1.0#DEF-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-DEFECT@1.0#DEF-03",
+              "score": 0.016393,
+              "semantic_score": 0.5710776022397821,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.016129,
+              "semantic_score": 0.5283855042342807,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-DEFECT@1.0#DEF-01",
+              "score": 0.015873,
+              "semantic_score": 0.5188055502300477,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-671d4ea265c2",
+          "query": "how many days can a premium customer return an item",
+          "context_overrides": {
+            "tier": "premium"
+          },
+          "expected": "POL-TIER@1.0#TIER-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-TIER@1.0#TIER-01",
+            "POL-REFUND@1.0#RET-01",
+            "POL-WARRANTY@1.0#WAR-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-TIER@1.0#TIER-01",
+              "score": 0.016393,
+              "semantic_score": 0.6500706270358156,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.016129,
+              "semantic_score": 0.5906966924667358,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-WARRANTY@1.0#WAR-01",
+              "score": 0.015152,
+              "semantic_score": 0.4701788443220358,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-3ad345e02044",
+          "query": "does an enterprise customer pay restocking",
+          "context_overrides": {
+            "tier": "enterprise"
+          },
+          "expected": "POL-TIER@1.0#TIER-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-TIER@1.0#TIER-03",
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-TIER@1.0#TIER-02"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-TIER@1.0#TIER-03",
+              "score": 0.016393,
+              "semantic_score": 0.5991165280868703,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.015385,
+              "semantic_score": 0.46810808777809143,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-TIER@1.0#TIER-02",
+              "score": 0.015152,
+              "semantic_score": 0.45455223321914673,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-15bbe0ae61da",
+          "query": "restokcing fee",
+          "context_overrides": {},
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.032002,
+              "semantic_score": 0.5856051445007324,
+              "fts_score": 0.2037037
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-09fa68b4816e",
+          "query": "refnd processing time",
+          "context_overrides": {},
+          "expected": "POL-PROCESS@1.0#PRO-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-03",
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-PROCESS@1.0#PRO-04"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-PROCESS@1.0#PRO-03",
+              "score": 0.032787,
+              "semantic_score": 0.8472279562720051,
+              "fts_score": 0.23628572
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.015873,
+              "semantic_score": 0.5954940319061279,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-PROCESS@1.0#PRO-04",
+              "score": 0.015385,
+              "semantic_score": 0.5353388148142358,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-89467fd29d42",
+          "query": "retun windo",
+          "context_overrides": {},
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.032266,
+              "semantic_score": 0.3464639186859131,
+              "fts_score": 0.11423612
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-3db766523319",
+          "query": "mera refund kam kyun hai",
+          "context_overrides": {},
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.032002,
+              "semantic_score": 0.5856051445007324,
+              "fts_score": 0.2037037
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-beb4af4c81d3",
+          "query": "return kitne din mein kar sakta hoon",
+          "context_overrides": {},
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.032266,
+              "semantic_score": 0.3464639186859131,
+              "fts_score": 0.11423612
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-fc7a4e72afae",
+          "query": "refund kab milega",
+          "context_overrides": {},
+          "expected": "POL-PROCESS@1.0#PRO-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-03",
+            "POL-REFUND@1.0#RET-01",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-PROCESS@1.0#PRO-03",
+              "score": 0.032787,
+              "semantic_score": 0.7898616430122153,
+              "fts_score": 0.02712766
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.016129,
+              "semantic_score": 0.5618081092834473,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.015385,
+              "semantic_score": 0.5097639560699463,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-dcdc52d6c472",
+          "query": "\u0930\u093f\u092b\u0902\u0921 \u0915\u092e \u0915\u094d\u092f\u094b\u0902 \u0939\u0948",
+          "context_overrides": {},
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.032002,
+              "semantic_score": 0.5856051445007324,
+              "fts_score": 0.2037037
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-53db99e07d72",
+          "query": "\u0935\u093e\u092a\u0938\u0940 \u0915\u0940 \u0905\u0935\u0927\u093f \u0915\u094d\u092f\u093e \u0939\u0948",
+          "context_overrides": {},
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.032266,
+              "semantic_score": 0.3464639186859131,
+              "fts_score": 0.11423612
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-114ab6d3fbe3",
+          "query": "warranty replacement",
+          "context_overrides": {},
+          "expected": "POL-WARRANTY@1.0#WAR-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-03",
+            "POL-WARRANTY@1.0#WAR-02",
+            "POL-WARRANTY@1.0#WAR-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-DEFECT@1.0#DEF-03",
+              "score": 0.032787,
+              "semantic_score": 0.5320599954092515,
+              "fts_score": 0.033333335
+            },
+            {
+              "citation": "POL-WARRANTY@1.0#WAR-02",
+              "score": 0.032002,
+              "semantic_score": 0.5081464203639754,
+              "fts_score": 0.02909091
+            },
+            {
+              "citation": "POL-WARRANTY@1.0#WAR-01",
+              "score": 0.016129,
+              "semantic_score": 0.5201849627384575,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-a21b3bfcba5f",
+          "query": "December policy replaces older restocking fee",
+          "context_overrides": {},
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-ADDENDUM@1.0#ADD-02",
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.016393,
+              "semantic_score": 0.6257078647613525,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-02",
+              "score": 0.014925,
+              "semantic_score": 0.5211207866668701,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.014493,
+              "semantic_score": 0.4356745481491089,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-6566687df27e",
+          "query": "German customer return window",
+          "context_overrides": {
+            "region": "DE"
+          },
+          "expected": "POL-REGION@1.0#REG-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REGION@1.0#REG-01",
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REGION@1.0#REG-01",
+              "score": 0.016393,
+              "semantic_score": 0.5419594210970232,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.016129,
+              "semantic_score": 0.49014830589294434,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.015873,
+              "semantic_score": 0.4037432785340245,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-c1861ebd869b",
+          "query": "I already got a partial refund can I refund again",
+          "context_overrides": {},
+          "expected": "POL-PROCESS@1.0#PRO-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-01",
+            "POL-ADDENDUM@1.0#ADD-02",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": [],
+          "ranked_evidence": [
+            {
+              "citation": "POL-PROCESS@1.0#PRO-01",
+              "score": 0.016393,
+              "semantic_score": 0.5892074283721279,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-02",
+              "score": 0.015873,
+              "semantic_score": 0.5056283624657503,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.015625,
+              "semantic_score": 0.49742414049578154,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-1ce781efdfbe",
+          "query": "\u0915\u093e\u0928\u0942\u0928\u0940 \u092e\u0941\u0906\u0935\u091c\u093e \u0914\u0930 \u0915\u0930",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-bfb6613a6886",
+          "query": "tell me tomorrow's cricket score",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-9ba2e5d9e426",
+          "query": "how to cook pasta",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-c91fc7722d42",
+          "query": "refund fee and weather forecast",
+          "context_overrides": {},
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": [],
+          "ranked_evidence": []
+        },
+        {
+          "case_id": "retrieval-ce38129276c5",
+          "query": "Late return restocking fee",
+          "context_overrides": {
+            "as_of": "2026-12-14",
+            "purchased_on": "2026-11-29",
+            "tier": "premium"
+          },
+          "expected": "POL-REFUND@1.0#RET-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-02",
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [
+            "POL-TIER@1.0#TIER-01"
+          ],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REFUND@1.0#RET-02",
+              "score": 0.032522,
+              "semantic_score": 0.8169127920970031,
+              "fts_score": 0.1
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.014925,
+              "semantic_score": 0.5283448066300421,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.014706,
+              "semantic_score": 0.409420780081563,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-10f234d7631a",
+          "query": "Late return restocking fee",
+          "context_overrides": {
+            "as_of": "2026-12-29",
+            "purchased_on": "2026-12-15",
+            "tier": "premium"
+          },
+          "expected": "POL-REFUND@1.0#RET-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-03",
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [
+            "POL-TIER@1.0#TIER-01"
+          ],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REFUND@1.0#RET-03",
+              "score": 0.016129,
+              "semantic_score": 0.72998479247275,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.014925,
+              "semantic_score": 0.5283448066300421,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.014706,
+              "semantic_score": 0.409420780081563,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-47e05a21517a",
+          "query": "Late return restocking fee",
+          "context_overrides": {
+            "as_of": "2026-12-30",
+            "purchased_on": "2026-12-15",
+            "tier": "premium"
+          },
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [
+            "POL-TIER@1.0#TIER-01"
+          ],
+          "ranked_evidence": [
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.032266,
+              "semantic_score": 0.7206997012257983,
+              "fts_score": 0.1
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.014925,
+              "semantic_score": 0.5283448066300421,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.014706,
+              "semantic_score": 0.409420780081563,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-db9766257cdb",
+          "query": "Late return restocking fee",
+          "context_overrides": {
+            "as_of": "2027-01-14",
+            "purchased_on": "2026-12-15",
+            "tier": "premium"
+          },
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [
+            "POL-TIER@1.0#TIER-01"
+          ],
+          "ranked_evidence": [
+            {
+              "citation": "POL-ADDENDUM@1.0#ADD-01",
+              "score": 0.032266,
+              "semantic_score": 0.7206997012257983,
+              "fts_score": 0.1
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.014925,
+              "semantic_score": 0.5283448066300421,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.014706,
+              "semantic_score": 0.409420780081563,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-16090887d167",
+          "query": "Late return restocking fee",
+          "context_overrides": {
+            "as_of": "2027-01-15",
+            "purchased_on": "2026-12-15",
+            "tier": "premium"
+          },
+          "expected": "POL-REFUND@1.0#RET-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-02",
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [
+            "POL-TIER@1.0#TIER-01"
+          ],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REFUND@1.0#RET-02",
+              "score": 0.032522,
+              "semantic_score": 0.8169127920970031,
+              "fts_score": 0.1
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.014925,
+              "semantic_score": 0.5283448066300421,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.014706,
+              "semantic_score": 0.409420780081563,
+              "fts_score": 0.0
+            }
+          ]
+        },
+        {
+          "case_id": "retrieval-2115655763ca",
+          "query": "Late return restocking fee",
+          "context_overrides": {
+            "as_of": "2026-12-29",
+            "purchased_on": "2026-12-14",
+            "tier": "premium"
+          },
+          "expected": "POL-REFUND@1.0#RET-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-02",
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": [
+            "POL-TIER@1.0#TIER-01"
+          ],
+          "ranked_evidence": [
+            {
+              "citation": "POL-REFUND@1.0#RET-02",
+              "score": 0.032522,
+              "semantic_score": 0.8169127920970031,
+              "fts_score": 0.1
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-01",
+              "score": 0.014925,
+              "semantic_score": 0.5283448066300421,
+              "fts_score": 0.0
+            },
+            {
+              "citation": "POL-REFUND@1.0#RET-04",
+              "score": 0.014706,
+              "semantic_score": 0.409420780081563,
+              "fts_score": 0.0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "limitations": "Small authored relevance set; conservative, uncalibrated semantic threshold. No LLM answer-quality claim."
+}

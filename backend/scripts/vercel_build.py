@@ -8,8 +8,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "backend"))
+BACKEND = Path(__file__).resolve().parents[1]
+ROOT = BACKEND.parent
+sys.path.insert(0, str(BACKEND))
 
 from app.policies.embedding import ASSETS, local_model, prepare_model  # noqa: E402
 
@@ -18,7 +19,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model-only", action="store_true")
     args = parser.parse_args()
-    model_dir = ROOT / "backend/.cache/minilm-model"
+    model_dir = BACKEND / ".cache/minilm-model"
     # Downloads are allowed only in this explicit build step, pinned to the existing revision.
     prepare_model(model_dir)
     encoder = local_model(model_dir)

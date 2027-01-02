@@ -27,7 +27,7 @@ The demo contains **40 synthetic orders across 12 accounts**, shipment records, 
 
 > **Demo boundary:** all customers, orders and policies are fictional. Refund and shipment services are internal simulations; no real money moves. The public demo uses free hosting and can take time to wake up.
 
-> **Production release held:** `release/final-vercel` integrates Part 1, Part 2 and the existing Vercel preparation. Part 4 frontend finishing and combined hosted verification are required before release. Both React and FastAPI target one free Vercel project with existing Neon/pgvector. Render remains untouched for rollback. Push, production migration and promotion each require owner authorization. See [deployment](docs/DEPLOYMENT.md) and [actual evidence](docs/VERIFICATION.md).
+> **Production release held:** `release/final-vercel` integrates Part 1, Part 2 and the existing Vercel preparation. Part 4 `fbd367a` is integrated; combined hosted verification is required before release. Both React and FastAPI target one free Vercel project with existing Neon/pgvector. Render remains untouched for rollback. The owner authorized only the release-branch push and isolated Preview. Production migration and promotion require separate authorization. See [deployment](docs/DEPLOYMENT.md) and [actual evidence](docs/VERIFICATION.md).
 
 | Capability | How it works |
 | --- | --- |
@@ -74,7 +74,8 @@ flowchart TB
     STATUS --> LOOKUP["Authorized order lookup"]
     TOOLS --> LOOKUP
     TOOLS --> POLICY["Policy retrieval + deterministic eligibility"]
-    CORPUS["11 JSON policy documents"] --> POLICY
+    CORPUS["11 JSON policy documents ? 33 sections"] --> POLICY
+    POLICY --> VECTOR["Neon pgvector cosine + native FTS ? RRF"]
     TOOLS --> EXEC["Durable refund execution"]
     HUMAN["Separate human approval"] --> EXEC
     EXEC --> SIM["Simulated shipment + payment services"]
@@ -245,15 +246,15 @@ limitations](docs/VERIFICATION.md). The homepage's historical release has a sepa
 
 | Check | Recorded result | Evidence / boundary |
 | --- | --- | --- |
-| Backend regressions | **716 passed, 1 skipped** | Integrated SQLite final round; real PostgreSQL test executed separately. Warnings as errors. |
-| Browser regressions | **101 passed** | Conversation scope/memory, Ledger sizes/photos/fallback, account confirmation, unavailable retrieval, approvals/recovery/chat/startup/orb. |
-| Deterministic evaluations | **15/15 passed** | Offline scripted provider; outcome/trajectory checks, not live-model quality. |
-| PostgreSQL/pgvector integration | **1 comprehensive test passed** | Real pinned ONNX, dimensions, ingestion, cosine/FTS, citations, adversarial parameters, revision failure/recovery. |
-| PostgreSQL safety integration | **12 passed** | Isolated Neon: authorization, migration round-trip, preserved refund history, concurrency and idempotency. |
-| Selected actual live Gemini | **3/3 expected states** | Integrated run: 5 calls, 9,780 tokens, $0.00273 estimated cost; not the complete live mandatory suite. |
-| Retrieval benchmark | **Vector 35/40; Hybrid 38/40** | Identical authored queries; Recall@3 83.87% / 93.55%. Remaining misses documented. |
-| Hero geometry | **28px desktop / 20px mobile** | 1920×1080, 1440×900, 1366×768 and 390×844, plus short viewports and zoom. |
-| Static checks | **Passed** | TypeScript, production build, Ruff lint/format and frontend formatting. |
+| Backend regressions | **734 passed, 2 skipped** | Complete combined local suite, warnings as errors. Two remote PostgreSQL requirements run separately. |
+| Browser regressions | **116 passed, 1 skipped** | Actual local Chromium, scripted provider; PostgreSQL case executed separately. |
+| PostgreSQL browser | **1 passed** | Real isolated Neon, both retrieval paths, two reviewers, one payment, independent receipt reads and API process restart. Provider is scripted. |
+| Deterministic evaluations | **15/15 passed** | Original dataset unchanged; 60 scripted calls, not live-model quality. |
+| Additional regression IDs | **42 distinct functions** | New backend function IDs against original main; no parametrization double counting. [Inventory](docs/evidence/final-integration/final-additional-regression-inventory.json). |
+| Selected actual live Gemini | **2/3 expected states** | 5 genuine calls, 9,799 tokens, $0.00275725 configured-price estimate. Hinglish failure repaired and tested deterministically; hosted recheck pending. |
+| Retrieval benchmark | **Vector 43/46; Hybrid 46/46** | Same authored dataset, two repeats. Recall@3 91.89% / 100%; not held out. [Raw report](docs/evidence/final-integration/final-retrieval-synonym-benchmark.json). |
+| Static checks | **Passed** | TypeScript, production build, Ruff lint/format, frontend formatting and model-only build (384 dimensions, zero DB operations). |
+| Hosted Vercel Preview | **Pending** | Local builds and screenshots do not prove hosted runtime, routing or video playback. |
 
 See [current verification](docs/VERIFICATION.md). Earlier [chat](docs/CHAT_FIXES_VERIFICATION.md),
 [Neon](docs/PHASE7_NEON.md) and [Phase 5](docs/VERIFICATION_PHASE5.md) records retain their historical scope.
@@ -289,7 +290,7 @@ Telemetry remains disabled. See the [migration, rollout and rollback procedure](
 ### Current limits
 
 The complete **live Gemini 15-case quality gate remains open**; the new selected live
-check does not close it. Hybrid missed two of forty authored retrieval queries; the
+check does not close it. The latest authored benchmark still has three Vector ranking misses; the
 English MiniLM model and explicit phrase translations do not cover every language or
 paraphrase. Free hosting can cold-start. Upgraded hosted memory/startup and production
 Vector/Hybrid behavior remain post-approval gates. The walkthrough remains a concept

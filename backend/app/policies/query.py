@@ -10,6 +10,11 @@ PHRASES = {
     "रिफंड कम क्यों है": "restocking fee",
     "वापसी की अवधि क्या है": "return window",
 }
+SYNONYMS = {
+    "handling charge": "restocking fee",
+    "return charge": "restocking fee",
+    "faulty": "defective",
+}
 SPELLINGS = {"restokcing": "restocking", "refnd": "refund", "retun": "return", "windo": "window"}
 
 
@@ -18,4 +23,6 @@ def retrieval_query(query):
     if normalized in PHRASES:
         return PHRASES[normalized]
     # Only exact supported phrases translate. Unknown/mixed domains stay present.
+    for phrase, replacement in SYNONYMS.items():
+        query = re.sub(r"\b" + re.escape(phrase) + r"\b", replacement, query, flags=re.I)
     return re.sub(r"\b[a-z]+\b", lambda m: SPELLINGS.get(m[0], m[0]), query)

@@ -6,7 +6,7 @@ One existing free Vercel project will serve React through the CDN and FastAPI th
 Python 3.12 using Vercel Services (frontend/ and backend/), with same-origin API calls in Singapore near Neon. Relational state,
 pgvector, Vector Search and Hybrid RRF stay in the existing Neon database. Render is
 an untouched temporary rollback service. This preparation is separate from preserved
-`7bae5a7`; Part 2 is integrated on `release/final-vercel`. Part 4 and combined verified Preview remain release gates. See the
+`7bae5a7`; Part 2 is integrated on `release/final-vercel`. Part 4 `fbd367a` is integrated; combined verified Preview remains a release gate. See the
 [current deployment direction](DEPLOYMENT.md) and [actual results](VERIFICATION.md).
 
 ## Current upgrade candidate — 2027-01-02

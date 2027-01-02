@@ -178,10 +178,16 @@ test("PostgreSQL receipt agrees across real payment, ticket, ledger and restart"
 
   const otherPage = await browser.newPage({
     viewport: { width: 1440, height: 810 },
+    storageState: { cookies: [], origins: [] },
   });
   try {
     await otherPage.clock.setFixedTime(new Date("2026-12-31T10:00:00Z"));
-    await otherPage.goto("/");
+    await otherPage.goto("/", { waitUntil: "domcontentloaded" });
+    // This independent reviewer has a fresh storage context, unlike the main fixture.
+    await otherPage
+      .getByRole("dialog", { name: "Meet OpsLedger." })
+      .getByRole("button", { name: "Start exploring" })
+      .click({ timeout: 10000 });
     await say(otherPage, "Can I return an unused item from my order?");
     await say(otherPage, "ord 0004");
     await otherPage

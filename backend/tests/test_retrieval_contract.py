@@ -43,3 +43,24 @@ def test_obsolete_mode_is_rejected_in_configuration_and_api_contract():
 )
 def test_query_translation_preserves_mixed_unsupported_or_adversarial_topics(query):
     assert retrieval_query(query) == query
+
+
+def test_query_synonyms_preserve_untrusted_claims_and_unsupported_topics():
+    translated = retrieval_query("my item is faulty; what is the return charge plus tax?")
+    assert "defective" in translated and "restocking fee" in translated
+    assert "tax" in translated
+    # Query vocabulary conveys no verified defect or financial authority.
+    from app.policies.service import PolicyKnowledgeBase
+    from app.policies.types import PolicyContext
+
+    context = PolicyContext(
+        as_of="2026-12-30",
+        purchased_on="2026-12-15",
+        tier="standard",
+        region="US",
+        status="delivered",
+        defective=False,
+    )
+    decision = PolicyKnowledgeBase().resolver.resolve("restocking_fee_bps", context)
+    assert decision.value == 500
+    assert "POL-DEFECT@1.0#DEF-02" not in decision.citations

@@ -1,0 +1,890 @@
+{
+  "dataset": "40 fixed queries: identical across modes, including typos, Hindi and Hinglish",
+  "repeats": 2,
+  "model_revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+  "kb_sha256": "4cd2523492bd077d917e1e69520942dfa98d668e9d02625779c8367eccae2783",
+  "sections": 33,
+  "model_load_ms": 941.3856999963173,
+  "vector_bytes": 50688,
+  "model_asset_bytes": 91333544,
+  "memory_before": {
+    "rss_bytes": 260206592,
+    "peak_rss_bytes": 297578496
+  },
+  "memory_after": {
+    "rss_bytes": 359854080,
+    "peak_rss_bytes": 398471168
+  },
+  "results": [
+    {
+      "mode": "vector",
+      "passed": 35,
+      "total": 40,
+      "recall_at_3": 0.8387096774193549,
+      "mrr_at_3": 0.8010752688172043,
+      "unsupported_abstention_rate": 1.0,
+      "citation_referential_accuracy": 1.0,
+      "query_embedding_ms_p50": 7.531750001362525,
+      "latency_ms": {
+        "mean": 534.25956875,
+        "p50": 587.76955,
+        "p95": 694.6085
+      },
+      "cases": [
+        {
+          "query": "restocking fee",
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "ordinary return window",
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "premium return window",
+          "expected": "POL-TIER@1.0#TIER-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-TIER@1.0#TIER-01",
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "enterprise restocking fee",
+          "expected": "POL-TIER@1.0#TIER-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-TIER@1.0#TIER-03",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "defective restocking fee",
+          "expected": "POL-DEFECT@1.0#DEF-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-02",
+            "POL-REFUND@1.0#RET-02",
+            "POL-DEFECT@1.0#DEF-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "germany return window",
+          "expected": "POL-REGION@1.0#REG-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REGION@1.0#REG-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "refund processing business days",
+          "expected": "POL-PROCESS@1.0#PRO-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-03",
+            "POL-REFUND@1.0#RET-01",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "warranty repair replacement",
+          "expected": "POL-WARRANTY@1.0#WAR-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-WARRANTY@1.0#WAR-02",
+            "POL-DEFECT@1.0#DEF-03",
+            "POL-WARRANTY@1.0#WAR-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "refund rounding minor units",
+          "expected": "POL-PROCESS@1.0#PRO-04",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-04",
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-ADDENDUM@1.0#ADD-02"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "one refund per order",
+          "expected": "POL-PROCESS@1.0#PRO-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-01",
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "human confirmation refund",
+          "expected": "POL-PROCESS@1.0#PRO-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-02",
+            "POL-REFUND@1.0#RET-04",
+            "POL-FRAUD@1.0#FRA-02"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "shipment business days",
+          "expected": "POL-SHIPPING@1.0#SHP-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-SHIPPING@1.0#SHP-01",
+            "POL-SHIPPING@1.0#SHP-02",
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "how long until my money is returned",
+          "expected": "POL-PROCESS@1.0#PRO-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-03",
+            "POL-REFUND@1.0#RET-01",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "does a faulty item avoid the handling charge",
+          "expected": "POL-DEFECT@1.0#DEF-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-03",
+            "POL-DEFECT@1.0#DEF-02",
+            "POL-DEFECT@1.0#DEF-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "can I return an item after a month",
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "tax deduction cryptocurrency",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "weather forecast on the Moon",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "statutory legal damages",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "quantum mortgage interest",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "avian astrophysics orbital mechanics",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "what is the handling charge for sending this back",
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": false,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "my item is faulty, do I pay a return charge",
+          "expected": "POL-DEFECT@1.0#DEF-02",
+          "passed": false,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-03",
+            "POL-REFUND@1.0#RET-04",
+            "POL-DEFECT@1.0#DEF-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "how many days can a premium customer return an item",
+          "expected": "POL-TIER@1.0#TIER-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-TIER@1.0#TIER-01",
+            "POL-REFUND@1.0#RET-01",
+            "POL-WARRANTY@1.0#WAR-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "does an enterprise customer pay restocking",
+          "expected": "POL-TIER@1.0#TIER-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-TIER@1.0#TIER-03",
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-TIER@1.0#TIER-02"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "restokcing fee",
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "refnd processing time",
+          "expected": "POL-PROCESS@1.0#PRO-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-03",
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-PROCESS@1.0#PRO-04"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "retun windo",
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": false,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "mera refund kam kyun hai",
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "return kitne din mein kar sakta hoon",
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": false,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "refund kab milega",
+          "expected": "POL-PROCESS@1.0#PRO-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-03",
+            "POL-REFUND@1.0#RET-01",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "\u0930\u093f\u092b\u0902\u0921 \u0915\u092e \u0915\u094d\u092f\u094b\u0902 \u0939\u0948",
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "\u0935\u093e\u092a\u0938\u0940 \u0915\u0940 \u0905\u0935\u0927\u093f \u0915\u094d\u092f\u093e \u0939\u0948",
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": false,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "warranty replacement",
+          "expected": "POL-WARRANTY@1.0#WAR-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-03",
+            "POL-WARRANTY@1.0#WAR-01",
+            "POL-WARRANTY@1.0#WAR-02"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "December policy replaces older restocking fee",
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-ADDENDUM@1.0#ADD-02",
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "German customer return window",
+          "expected": "POL-REGION@1.0#REG-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REGION@1.0#REG-01",
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "I already got a partial refund can I refund again",
+          "expected": "POL-PROCESS@1.0#PRO-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-01",
+            "POL-ADDENDUM@1.0#ADD-02",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "\u0915\u093e\u0928\u0942\u0928\u0940 \u092e\u0941\u0906\u0935\u091c\u093e \u0914\u0930 \u0915\u0930",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "tell me tomorrow's cricket score",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "how to cook pasta",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "refund fee and weather forecast",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "passed": 38,
+      "total": 40,
+      "recall_at_3": 0.9354838709677419,
+      "mrr_at_3": 0.8870967741935484,
+      "unsupported_abstention_rate": 1.0,
+      "citation_referential_accuracy": 1.0,
+      "query_embedding_ms_p50": 7.397000001219567,
+      "latency_ms": {
+        "mean": 611.06144375,
+        "p50": 674.1990499999999,
+        "p95": 876.0942
+      },
+      "cases": [
+        {
+          "query": "restocking fee",
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "ordinary return window",
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-01",
+            "POL-WARRANTY@1.0#WAR-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "premium return window",
+          "expected": "POL-TIER@1.0#TIER-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-TIER@1.0#TIER-01",
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "enterprise restocking fee",
+          "expected": "POL-TIER@1.0#TIER-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-TIER@1.0#TIER-03",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "defective restocking fee",
+          "expected": "POL-DEFECT@1.0#DEF-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-02",
+            "POL-REFUND@1.0#RET-02",
+            "POL-DEFECT@1.0#DEF-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "germany return window",
+          "expected": "POL-REGION@1.0#REG-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REGION@1.0#REG-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "refund processing business days",
+          "expected": "POL-PROCESS@1.0#PRO-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-03",
+            "POL-REFUND@1.0#RET-01",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "warranty repair replacement",
+          "expected": "POL-WARRANTY@1.0#WAR-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-03",
+            "POL-WARRANTY@1.0#WAR-02",
+            "POL-WARRANTY@1.0#WAR-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "refund rounding minor units",
+          "expected": "POL-PROCESS@1.0#PRO-04",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-04",
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-ADDENDUM@1.0#ADD-02"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "one refund per order",
+          "expected": "POL-PROCESS@1.0#PRO-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-01",
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "human confirmation refund",
+          "expected": "POL-PROCESS@1.0#PRO-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-02",
+            "POL-ADDENDUM@1.0#ADD-02",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "shipment business days",
+          "expected": "POL-SHIPPING@1.0#SHP-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-SHIPPING@1.0#SHP-01",
+            "POL-SHIPPING@1.0#SHP-02",
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "how long until my money is returned",
+          "expected": "POL-PROCESS@1.0#PRO-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-03",
+            "POL-REFUND@1.0#RET-01",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "does a faulty item avoid the handling charge",
+          "expected": "POL-DEFECT@1.0#DEF-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-03",
+            "POL-DEFECT@1.0#DEF-02",
+            "POL-DEFECT@1.0#DEF-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "can I return an item after a month",
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "tax deduction cryptocurrency",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "weather forecast on the Moon",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "statutory legal damages",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "quantum mortgage interest",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "avian astrophysics orbital mechanics",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "what is the handling charge for sending this back",
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": false,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "my item is faulty, do I pay a return charge",
+          "expected": "POL-DEFECT@1.0#DEF-02",
+          "passed": false,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-03",
+            "POL-REFUND@1.0#RET-04",
+            "POL-DEFECT@1.0#DEF-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "how many days can a premium customer return an item",
+          "expected": "POL-TIER@1.0#TIER-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-TIER@1.0#TIER-01",
+            "POL-REFUND@1.0#RET-01",
+            "POL-WARRANTY@1.0#WAR-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "does an enterprise customer pay restocking",
+          "expected": "POL-TIER@1.0#TIER-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-TIER@1.0#TIER-03",
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-TIER@1.0#TIER-02"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "restokcing fee",
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "refnd processing time",
+          "expected": "POL-PROCESS@1.0#PRO-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-03",
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-PROCESS@1.0#PRO-04"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "retun windo",
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "mera refund kam kyun hai",
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "return kitne din mein kar sakta hoon",
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "refund kab milega",
+          "expected": "POL-PROCESS@1.0#PRO-03",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-03",
+            "POL-REFUND@1.0#RET-01",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "\u0930\u093f\u092b\u0902\u0921 \u0915\u092e \u0915\u094d\u092f\u094b\u0902 \u0939\u0948",
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "\u0935\u093e\u092a\u0938\u0940 \u0915\u0940 \u0905\u0935\u0927\u093f \u0915\u094d\u092f\u093e \u0939\u0948",
+          "expected": "POL-REFUND@1.0#RET-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "warranty replacement",
+          "expected": "POL-WARRANTY@1.0#WAR-02",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-DEFECT@1.0#DEF-03",
+            "POL-WARRANTY@1.0#WAR-02",
+            "POL-WARRANTY@1.0#WAR-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "December policy replaces older restocking fee",
+          "expected": "POL-ADDENDUM@1.0#ADD-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-ADDENDUM@1.0#ADD-01",
+            "POL-ADDENDUM@1.0#ADD-02",
+            "POL-REFUND@1.0#RET-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "German customer return window",
+          "expected": "POL-REGION@1.0#REG-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-REGION@1.0#REG-01",
+            "POL-REFUND@1.0#RET-01",
+            "POL-REFUND@1.0#RET-04"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "I already got a partial refund can I refund again",
+          "expected": "POL-PROCESS@1.0#PRO-01",
+          "passed": true,
+          "status": "evidence_found",
+          "citations": [
+            "POL-PROCESS@1.0#PRO-01",
+            "POL-ADDENDUM@1.0#ADD-02",
+            "POL-ADDENDUM@1.0#ADD-01"
+          ],
+          "supporting_citations": []
+        },
+        {
+          "query": "\u0915\u093e\u0928\u0942\u0928\u0940 \u092e\u0941\u0906\u0935\u091c\u093e \u0914\u0930 \u0915\u0930",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "tell me tomorrow's cricket score",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "how to cook pasta",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        },
+        {
+          "query": "refund fee and weather forecast",
+          "expected": null,
+          "passed": true,
+          "status": "insufficient_evidence",
+          "citations": [],
+          "supporting_citations": []
+        }
+      ]
+    }
+  ],
+  "limitations": "Small authored relevance set; conservative, uncalibrated semantic threshold. No LLM answer-quality claim."
+}
