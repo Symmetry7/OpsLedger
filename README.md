@@ -248,6 +248,7 @@ limitations](docs/VERIFICATION.md). The homepage's historical release has a sepa
 | --- | --- | --- |
 | Backend regressions | **734 passed, 2 skipped** | Complete combined local suite, warnings as errors. Two remote PostgreSQL requirements run separately. |
 | Browser regressions | **116 passed, 1 skipped** | Actual local Chromium, scripted provider; PostgreSQL case executed separately. |
+| PostgreSQL safety batch | **105 passed, zero skips** | Real isolated Neon migration, retrieval, authorization, approval, execution, recovery and idempotency. |
 | PostgreSQL browser | **1 passed** | Real isolated Neon, both retrieval paths, two reviewers, one payment, independent receipt reads and API process restart. Provider is scripted. |
 | Deterministic evaluations | **15/15 passed** | Original dataset unchanged; 60 scripted calls, not live-model quality. |
 | Additional regression IDs | **42 distinct functions** | New backend function IDs against original main; no parametrization double counting. [Inventory](docs/evidence/final-integration/final-additional-regression-inventory.json). |

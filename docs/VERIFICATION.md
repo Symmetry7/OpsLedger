@@ -22,7 +22,7 @@ from public HTTP responses and the deployed bundle, not a claimed tab inspection
 | Round | Actual execution | Result and boundary |
 | --- | --- | --- |
 | Functional | Integrated baseline backend, original evaluation dataset and real local Chromium | Initial backend 727 passed / 2 remote skips. Original 15 cases passed, three per group. Browser failures exposed API HTML handling and a wrong test-reset port. |
-| Reliability/adversarial | Complete hardening regression, isolated Neon safety cases, Vercel-sized connection pool, disconnect and process restart | Backend 733 passed / 2 remote skips. Two PostgreSQL concurrent-execution/proposal tests passed with pool 2 + 2 overflow. Terminating only our marked idle test connection recovered through pool pre-ping, zero row writes. Longer PostgreSQL batch is separately reported below when finished. |
+| Reliability/adversarial | Complete hardening regression, isolated Neon safety cases, Vercel-sized connection pool, disconnect and process restart | Backend 733 passed / 2 remote skips. Two PostgreSQL concurrent-execution/proposal tests passed with pool 2 + 2 overflow. Terminating only our marked idle test connection recovered through pool pre-ping, zero row writes. Real PostgreSQL batch: **105 passed, zero skips**, 2981.93s (49m 41s), covering retrieval, deployment, conversation, approval and execution cases as collected before the final additive query-contract test. |
 | Combined release | Part 4, latest query normalization, full backend, full browser, static/build and genuine PostgreSQL browser | Backend **734 passed / 2 skipped**, 277.06s, warnings as errors. Browser **116 passed / 1 PostgreSQL skip**, 4.4m. Separate PostgreSQL browser **1 passed**, 3.2m, cleaned both temporary schemas. Hosted Vercel verification remains pending. |
 
 The two final backend skips require a real PostgreSQL connection/model; the broad
@@ -165,7 +165,7 @@ The exact privacy YouTube embed, first-visit persistence, Help reopening, closin
 unmount and fallback passed locally. CSP permits only that iframe origin. Actual
 YouTube playback and mobile controls must still be verified on the hosted Preview.
 
-Remaining gates: complete remote PostgreSQL batch; safe outgoing-history audit;
+Remaining gates: safe outgoing-history audit;
 branch-scoped isolated Preview environment; actual combined hosted revision, routing,
 retrieval, financial journey, memory/cold starts and video playback. The shared finite
 synthetic catalog supports independent reviewers and returning receipts; unlimited
